@@ -1,0 +1,17 @@
+Use case: precise-object-edit, extremely strict pixel identity preservation.
+Image 1 is the EDIT TARGET: a 1536x1024 sheet containing EIGHT IDENTICAL COPIES OF THE ACTUAL ORIGINAL GAME SPRITE, arranged in 4 columns and 2 rows. Image 2 is a close view of the exact same original sprite. Image 3 is a screenshot of that same sprite at actual game scale. These are NOT suggestions for a new character design. They are the original pixels that must be preserved.
+Task: edit ONLY the necessary arm/hand pixels to add a small round buckler and create eight forward shield-parry poses. Keep this SAME slim small character, not a redesign. Keep the head shape and its simple flat gray/taupe face pixels, brown outline, tiny burgundy neck scarf, narrow chest with original simple gray trim, exact shoulder width, slim charcoal legs, gray knee patches and small original boots. Do not add a helmet visor, nose, white face stripe, breastplate ridges, wider shoulders, thicker thighs, baggy pants, larger head, or extra shades.
+Absolute priority is matching the ORIGINAL CHARACTER in images 1 and 2. Keep all head and torso pixels pixel-for-pixel at the same scale. Preserve the original 8x8 square pixel grid. The original character is only approximately 21 source pixels wide and 38 source pixels tall. DO NOT increase its logical pixel resolution. Do not introduce small new detailed pixels between the large squares. No anti-aliasing. Same muted palette and simple flat shading.
+Only minimal leg edits are allowed for a slight knee flex: lower the hips by at most 1 to 2 source pixels while bending knees, keeping leg LENGTHS, leg WIDTHS and original gray knee patches. Do not spread feet into a wide squat. This is the same thin character slightly bracing, not a different squat stocky fighter. All frames use the same braced lower-body pose. Keep feet planted, lower torso/head positions consistent across frames.
+New shield: one small simple round gray/taupe buckler with dark edge and muted ochre rim matching the existing gloves, approximately 10-12 source pixels high. Forward arm at chest level; free hand near sternum. NO SWORD. NO OTHER WEAPON.
+Eight chronological frame poses, using all eight frames for a smooth ONE-WAY forward shield motion, never withdrawing:
+1 shield close to lower chest, ready;
+2 lift shield a tiny amount;
+3 shield upright at chest in braced guard;
+4 small elbow extension;
+5 midway forward extension;
+6 farther forward extension;
+7 nearly full outward deflection;
+8 final short forward deflection with slight shield rotation outward, HELD, no return.
+Keep head, chest width, hips, legs, boots and color constant; most motion comes from shield/elbow only. Distinct subtle in-betweens. DO NOT generate recovery or lower the shield after extension.
+Output EXACT same 1536x1024 4x2 grid, each cell384x512. Same original anchor local x184, sole baseline local y480 (global y992 for lower row). No sprite crosses a cell boundary. Use identical body scale in all eight frames. Everything outside sprite pixels is genuinely transparent. No glow, blur, smoky halo, floor, scenery, shadows, labels, grid lines, or text. The result must look like the original game sprite with a buckler arm, NOT the much thicker more detailed knight in a generic AI pixel-art sheet.
