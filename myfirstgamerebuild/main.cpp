@@ -38,6 +38,7 @@ int main()
         enemy.Update(deltaTime, world, player.GetBounds()); // 取出玩家碰撞矩形，传给敌人
         player.Update(deltaTime, input, world, combat, enemy); // 输入和角色物理；身体接触敌人不再扣血
         combat.ResolvePlayerAttack(player, enemy);
+        combat.ResolveEnemyAttack(player, enemy); // 玩家攻击结算后，再检查敌人攻击
         // 玩家移动和状态处理完成后，再结算攻击命中
         camera.Update(player.GetBounds(), world.GetWidth()); // 使用玩家处理后的最新位置
         PlayerVisualState visualState = player.GetVisualState(input.running); // 先取得移动、跳跃等已有外观信息

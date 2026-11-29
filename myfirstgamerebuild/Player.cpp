@@ -27,6 +27,11 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     {
         damageCooldown -= deltaTime; // 每帧减少冷却时间
     }
+    if (hurtTimeLeft > 0.0f)
+    {
+        hurtTimeLeft -= deltaTime; // 只推进外观时长，不锁玩家控制。
+        if (hurtTimeLeft < 0.0f) hurtTimeLeft = 0.0f;
+    }
     directionX = 0.0f;
 
     if (input.running)
@@ -134,6 +139,7 @@ void Player::Reset()
     player.y = (GameConfig::ScreenHeight - player.height) / 2.0f;
     isGrounded = false;
     damageCooldown = 0.0f;
+    hurtTimeLeft = 0.0f; // 重开清掉上一次受击外观
     velocityY = 0.0f;
     dashTimeLeft = 0.0f;
     dashCooldown = 0.0f;
@@ -149,6 +155,8 @@ void Player::TakeDamage(int amount)
         playerHealth -= amount;
         if (playerHealth < 0) playerHealth = 0;
         damageCooldown = GameConfig::DamageCooldown;
+        hurtTimeLeft = playerHealth > 0 && amount > 0 ? GameConfig::PlayerHurtDuration : 0.0f;
+        // 只有这次伤害通过无敌/冷却检查且未死亡，才触发原版受击姿势。
     }
 }
 
@@ -173,6 +181,7 @@ PlayerVisualState Player::GetVisualState(bool running) const
     state.dashTimeLeft = dashTimeLeft;
     state.dashInvincibleTime = dashInvincibleTime;
     state.damageCooldown = damageCooldown;
+    state.hurtTimeLeft = hurtTimeLeft; // 将真实受伤产生的外观计时交给PlayerVisual
     return state; // 只给外观一份快照，它不能通过这份数据改玩家
 }
 

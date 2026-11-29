@@ -138,6 +138,21 @@ void Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
         hasHitEnemy = true; // 记住这一剑已经命中，后续帧不再扣血
     }
 }
+void Combat::ResolveEnemyAttack(Player& player, Enemy& enemy) const
+{
+    if (player.IsDead() || !enemy.IsAttackActive() || enemy.HasHitPlayer())
+    {
+        return; // 玩家已死、敌人不在生效阶段，或者这刀已经命中过，就不再检查
+    }
+
+    Rectangle attackBox = enemy.GetAttackBox(); // 取得敌人这一刀的攻击范围
+
+    if (CheckCollisionRecs(attackBox, player.GetBounds())) // 攻击框与玩家身体重叠
+    {
+        player.TakeDamage(GameConfig::EnemyAttackDamage); // 尝试扣血，仍由玩家受伤函数检查无敌与冷却
+        enemy.MarkPlayerHit(); // 记录本刀已经结算过一次接触，后续帧不再重复
+    }
+}
 
 // Day08 日末复盘：每次新攻击重置hasHitEnemy，真正命中后设true，不能每帧清零。
 // return;只结束当前void函数，不退出整个游戏；未攻击/已命中/死亡/冲刺时提前返回。

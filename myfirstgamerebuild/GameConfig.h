@@ -8,10 +8,12 @@ namespace GameConfig
     constexpr float WorldWidth = 3000.0f;
     constexpr float PlayerWidth = 40.0f;
     constexpr float PlayerHeight = 40.0f;
+    constexpr float PlayerHurtDuration = 0.18f; // 原版单帧受击姿势的显示时间，独立于1秒受伤冷却
     constexpr int PlayerMaxHealth = 100;
     constexpr int EnemyMaxHealth = 100;
     constexpr float EnemyPatrolDuration = 2.0f;     // 每段巡逻行走2秒
     constexpr float EnemyAttackDuration = 0.72f; // 原0.48秒延长1.5倍，玩法计时与8帧动画共用
+    constexpr int EnemyAttackDamage = 10; // 敌人每刀命中造成10点伤害
     constexpr float EnemyPatrolWaitDuration = 1.5f; // 每段行走结束后，原地等待1.5秒
     constexpr float WalkSpeed = 200.0f;
     constexpr float RunSpeed = 300.0f;

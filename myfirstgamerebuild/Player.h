@@ -32,6 +32,7 @@ private:
     bool isGrounded = false;
     int airJumpsLeft = GameConfig::AirJumps;
     float coyoteTimeLeft = 0.0f;
+    float hurtTimeLeft = 0.0f; // 实际扣血后短暂显示原版受击姿势
     float damageCooldown = 0.0f;
     float dashTimeLeft = 0.0f;
     float dashCooldown = 0.0f;

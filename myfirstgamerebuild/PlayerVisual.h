@@ -13,6 +13,7 @@ struct PlayerVisualState
     float dashDirection = 1.0f;  // 冲刺发动时锁定的方向
     float dashTimeLeft = 0.0f;
     float dashInvincibleTime = 0.0f;
+    float hurtTimeLeft = 0.0f; // 受击姿势剩余显示时间
     float damageCooldown = 0.0f;
     bool attacking = false;     // 是否正在攻击，供动画模块选择攻击动作
     float attackTimeLeft = 0.0f; // 本次攻击剩余时间，后面用于计算播放到哪一帧
@@ -38,9 +39,9 @@ public: // 外部使用这些函数；main不需要知道内部怎样截帧和�
 private: // 数据归对象自己管理，类外通过函数使用它们
     enum class Motion {
         Idle, Walk, Run, Dash, Rise, Fall, Land, Dead,
-        AttackChop, AttackSlash, AttackThrust // 竖劈、横劈、突刺
+        AttackChop, AttackSlash, AttackThrust, Hurt // 三段攻击与原版受击
     };
-    Texture2D heroTextures[10] = {}; // 前5项是移动图片，下标5竖劈、6横劈、7突刺
+    Texture2D heroTextures[11] = {}; // 前5项是移动图片，下标5竖劈、6横劈、7突刺
     Shader paletteShader = {}; // 只负责外观颜色统一，不改原始图集
     bool paletteReady = false;
     int clothGainLocation = -1;

@@ -18,6 +18,7 @@ public:
     Rectangle GetAttackBox(const Rectangle& player) const;
     void DrawAttackBox(const Player& player) const;
     void ResolvePlayerAttack(const Player& player, Enemy& enemy);
+    void ResolveEnemyAttack(Player& player, Enemy& enemy) const; // 检查敌人挥刀，修改玩家血量和敌人命中记录
     // 读取玩家状态，检查攻击是否命中，并修改敌人血量
 private:
     float attackTimeLeft = 0.0f;

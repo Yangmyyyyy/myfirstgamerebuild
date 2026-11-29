@@ -99,6 +99,10 @@ namespace HeroAnimationData
             { { 960.0f, 0, 120, 80 }, { 1015.0f, 80 } },
             { { 1080.0f, 0, 120, 80 }, { 1135.0f, 80 } }
         } };
+    // 原包自带的单帧受击，原图/缩放/脚底参考与其他动作一致，不重绘模型。
+    inline constexpr Clip Hurt = { "free_knight/_Hit.png", 1, 0.1800f, 2.0f, {
+        { { 0, 0, 120, 80 }, { 55, 80 } }
+    } };
     // 第三段暂用蹲姿横扫占位：素材包没有突刺动画，不改变三连击功能。
     inline const Clip& GetClip(int animation)
     {
@@ -107,6 +111,7 @@ namespace HeroAnimationData
         if (animation == 7) return AttackThrust;
         if (animation == 8) return Fall;
         if (animation == 9) return Death;
+        if (animation == 10) return Hurt;
         if (animation >= 0 && animation < 5) return Clips[animation];
         return Clips[0];
     }

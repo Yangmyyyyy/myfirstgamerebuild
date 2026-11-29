@@ -4,11 +4,57 @@
 
 const Rectangle& Enemy::GetBounds() const { return body; }
 int Enemy::GetHealth() const { return health; }
+bool Enemy::HasHitPlayer() const
+{
+    return hasHitPlayer; // 返回已经保存的真假，不改变它
+}
+
+void Enemy::MarkPlayerHit()
+{
+    hasHitPlayer = true; // 记住这一刀已经命中过
+}
 void Enemy::Load(const char* resourceDirectory) { visual.Load(resourceDirectory); }
+Rectangle Enemy::GetAttackBox() const
+{
+    Rectangle box = {}; // 创建临时矩形，各项先初始化为0
+
+    box.width = 60.0f; // 攻击范围向前延伸60像素
+    box.height = body.height; // 暂时与敌人身体等高
+    box.y = body.y; // 顶部与身体顶部对齐
+    box.x = body.x + body.width; // 默认从身体右边缘开始
+
+    if (facingDirection < 0.0f) // 面向左边时，改放到身体左侧
+    {
+        box.x = body.x - box.width;
+    }
+
+    return box; // 把算好的矩形交给调用者
+}
+bool Enemy::IsAttackActive() const
+{
+    if (health <= 0 || !isAttacking || visual.IsHurt())
+    {
+        return false; // 死亡、没有出刀或正在受击，都不能造成攻击伤害
+    }
+
+    float elapsed = GameConfig::EnemyAttackDuration - attackTimeLeft; // 出刀已经过的时间
+    float activeStart = GameConfig::EnemyAttackDuration * 0.75f; // 后25%时间开始生效
+    float activeEnd = GameConfig::EnemyAttackDuration; // 出刀结束时关闭
+
+    bool reachedStart = elapsed >= activeStart; // 是否已经到达生效开始点
+    bool beforeEnd = elapsed < activeEnd; // 是否还没有到结束点
+
+    return reachedStart && beforeEnd; // 两个条件都成立，才返回true
+}
 void Enemy::Unload() { visual.Unload(); }
 void Enemy::Draw() const
 {
     visual.Draw(body); // 零血时允许播放一次死亡，结束后隐藏。
+    if (IsAttackActive()) // 只在伤害生效阶段显示红框
+    {
+        Rectangle attackBox = GetAttackBox(); // 调用刚写的函数，接收它返回的矩形
+        DrawRectangleLinesEx(attackBox, 1.0f, RED); // 按这个范围画红框，线宽1像素
+    }
 }
 void Enemy::TakeDamage(int damage) // 实现敌人的受伤功能
 {
@@ -35,7 +81,7 @@ void Enemy::Update(float deltaTime, const World& world,
     float enemyCenterX = body.x + body.width / 2.0f; // 敌人左边坐标加一半宽度，得到中心横坐标
     float playerCenterX = playerBounds.x + playerBounds.width / 2.0f; // 玩家中心横坐标
     float distanceX = playerCenterX - enemyCenterX; // 玩家中心减敌人中心，保留左右方向
-    if (!isChasing) // 没有追击时，才更新巡逻计时和等待状态
+    if (!isChasing && !isWindingUp && !isAttacking) // 没追击、没准备、没出刀，才更新巡逻
     {
     patrolTimeLeft -= deltaTime; // 每帧减去实际经过的时间
 
@@ -91,7 +137,7 @@ void Enemy::Update(float deltaTime, const World& world,
         isChasing = true; // 开始追击
         chaseTimeLeft = 5.0f; // 为本次追击设置5秒
     }
-    if (isChasing) // 已进入追击，才根据玩家位置更新朝向
+    if (isChasing && !isWindingUp && !isAttacking) // 正在追击，且没有准备或出刀，才调整朝向
     {
         if (distanceX > 0.0f) // 比较得到true，表示玩家在右边
         {
@@ -127,6 +173,7 @@ void Enemy::Update(float deltaTime, const World& world,
 
             isAttacking = true; // 进入出刀阶段
             attackTimeLeft = GameConfig::EnemyAttackDuration; // 使用集中配置的0.72秒出刀时长
+            hasHitPlayer = false; // 新的一刀开始，清除上一刀的命中记录
         }
     }
     else if (isChasing && !isPlayerFar && isPlayerNearHeight &&

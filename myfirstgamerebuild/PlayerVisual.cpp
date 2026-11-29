@@ -9,7 +9,7 @@ void PlayerVisual::Load(const char* resourceDirectory)
 {
     Unload(); // 重新加载前先释放旧纹理；窗口必须已创建
     const std::filesystem::path folder = std::filesystem::path(resourceDirectory) / "hero";
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < 11; ++i)
     {
         const auto& clip = HeroAnimationData::GetClip(i);
         heroTextures[i] = LoadTexture((folder / clip.file).string().c_str());
@@ -26,6 +26,8 @@ void PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
     tint = ((state.dashInvincibleTime > 0 && flashStep % 2 == 0) ||
         (state.damageCooldown > 0 && damageStep % 2 == 0)) ? YELLOW : WHITE;
 
+    if (state.hurtTimeLeft > 0.0f) tint = WHITE; // 显示受击姿势时保留原图配色，结束后沿用原有冷却闪烁。
+
     // 使用物理报告的落地变化，只播放外观缓冲，不改速度/跳跃/碰撞。
     if (!grounded && state.grounded && (motion == Motion::Rise || motion == Motion::Fall))
         landingTimeLeft = 0.12f;
@@ -34,6 +36,7 @@ void PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
 
     motion = Motion::Idle;
     if (state.dead) motion = Motion::Dead;
+    else if (state.hurtTimeLeft > 0.0f) motion = Motion::Hurt; // 死亡优先，其次显示本次受击
     else if (state.dashTimeLeft > 0) motion = Motion::Dash;
     else if (state.attacking)
     {
@@ -70,6 +73,7 @@ void PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
     else if (motion == Motion::Run) animation = 2;
     else if (motion == Motion::Rise) animation = 3;
     else if (motion == Motion::Fall) animation = 8;
+    else if (motion == Motion::Hurt) animation = 10; // 原作者自带的受击图
     else if (motion == Motion::Dead) animation = 9; // 独立死亡动画，播放结束后保持倒地。
     else if (motion == Motion::Land) animation = 0; // 包内没有落地动画，回到待机。
     else if (motion == Motion::Dash) animation = 4;
@@ -178,7 +182,7 @@ const char* PlayerVisual::GetMotionName() const
 {
     const char* names[] = {
      "Idle", "Walk", "Run", "Dash", "Rise", "Fall", "Land", "Dead",
-     "AttackChop", "AttackSlash", "AttackThrust"
+     "AttackChop", "AttackSlash", "AttackThrust", "Hurt"
     }; // 名称顺序必须与Motion中的顺序一致
     return names[static_cast<int>(motion)];
 }
@@ -220,3 +224,5 @@ int PlayerVisual::GetFrameCount() const
 // footY与碰撞底部一致，原图每格脚底锚点80；地块顶面同样画在碰撞面。
 // 死亡10帧播完保持末帧。当前关闭旧色板Shader，保留原作者颜色。
 // 素材接入、锚点、死亡适配和最终滑铲均为助手代做，未算用户独立掌握。
+
+// Day12助手接入：原_Hit.png单帧受击显示0.18秒，独立计时；原PNG不改，死亡优先，未改变控制/攻击/无敌规则。

@@ -12,6 +12,10 @@ public:
     void Unload(); // 窗口关闭前释放纹理
     const Rectangle& GetBounds() const;
     int GetHealth() const;
+    Rectangle GetAttackBox() const; // 返回攻击矩形，查询时不修改敌人状态
+    bool IsAttackActive() const; // 返回当前是否处于伤害生效阶段
+    bool HasHitPlayer() const; // 查询：这一刀是否已经命中过玩家
+    void MarkPlayerHit(); // 修改：把这一刀记为已经命中过
     void TakeDamage(int damage); // 接收本次伤害数值，修改敌人的当前血量
     void Draw() const;
     void Update(float deltaTime, const World& world,
@@ -31,4 +35,5 @@ private:
     float windupTimeLeft = 0.0f; // 攻击准备还剩多少秒，初始为0
     bool isAttacking = false; // 是否正在出刀，初始没有攻击
     float attackTimeLeft = 0.0f; // 本次出刀剩余秒数
+    bool hasHitPlayer = false; // 当前这一刀是否已经命中过玩家，初始没有
 };
