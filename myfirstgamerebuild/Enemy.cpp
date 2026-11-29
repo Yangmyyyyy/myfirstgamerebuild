@@ -32,6 +32,8 @@ void Enemy::Update(float deltaTime, const World& world,
     float enemyCenterX = body.x + body.width / 2.0f; // 敌人左边坐标加一半宽度，得到中心横坐标
     float playerCenterX = playerBounds.x + playerBounds.width / 2.0f; // 玩家中心横坐标
     float distanceX = playerCenterX - enemyCenterX; // 玩家中心减敌人中心，保留左右方向
+    if (!isChasing) // 没有追击时，才更新巡逻计时和等待状态
+    {
     patrolTimeLeft -= deltaTime; // 每帧减去实际经过的时间
 
     if (patrolTimeLeft <= 0.0f)
@@ -50,6 +52,7 @@ void Enemy::Update(float deltaTime, const World& world,
             ? GameConfig::EnemyPatrolWaitDuration // true：刚进入等待，设置1.5秒
             : GameConfig::EnemyPatrolDuration;    // false：刚恢复行走，设置2秒
     }
+    } // 结束“没有追击才更新巡逻”的判断
     float forwardDistance = distanceX * facingDirection; // 把横向间距转换为相对朝向的间距：前方为正，后方为负
     bool isPlayerInFront = forwardDistance > 0.0f; // 大于0得到true，表示玩家中心在敌人面前
     const float detectionRange = 300.0f; // 索敌的水平距离，单位像素
@@ -58,20 +61,61 @@ void Enemy::Update(float deltaTime, const World& world,
     float playerCenterY = playerBounds.y + playerBounds.height / 2.0f; // 玩家中心纵坐标
     float distanceY = playerCenterY - enemyCenterY; // 正数表示玩家在下方，负数表示在上方
 
-    const float detectionHeight = 100.0f; // 允许玩家中心在敌人中心上下100像素以内
-    bool isPlayerNearHeight =
-        distanceY >= -detectionHeight && distanceY <= detectionHeight; // 高度差必须在-100到100之间
+    bool playerBottomBelowEnemyTop =
+        playerBounds.y + playerBounds.height > body.y; // 玩家底部是否低于敌人顶部
 
-    canSeePlayer = isPlayerInRange && isPlayerNearHeight; // 更新头文件里声明的成员变量
-    if (!isPatrolWaiting)
+    bool playerTopAboveEnemyBottom =
+        playerBounds.y < body.y + body.height; // 玩家顶部是否高于敌人底部
+
+    bool isPlayerNearHeight =
+        playerBottomBelowEnemyTop && playerTopAboveEnemyBottom; // 两个条件都成立，身体才在高度上重叠
+    if (isChasing) // 只有正在追击，才减少追击剩余时间
     {
-        Collision::MoveX(
-            body,                              // 要移动的敌人，函数会直接修改它的位置
-            facingDirection * 60.0f * deltaTime, // 本帧横向位移：正数向右，负数向左
-            platforms.data(),                  // 从这里读取平台数组
-            static_cast<int>(platforms.size())  // 需要检查的平台数量
-        );
+        chaseTimeLeft -= deltaTime; // 减去这一帧经过的秒数
+
+        if (chaseTimeLeft <= 0.0f) // 比较得到true，表示时间已用完
+        {
+            chaseTimeLeft = 0.0f; // 归零，避免保留负数
+            isChasing = false; // 放弃本次追击
+            isPatrolWaiting = true; // 先原地等待
+            patrolTimeLeft = GameConfig::EnemyPatrolWaitDuration; // 设置1.5秒等待
+        }
     }
+    canSeePlayer = isPlayerInRange && isPlayerNearHeight; // 用本帧的距离和高度，重新计算是否看见玩家
+
+    if (canSeePlayer && !isChasing && !isPatrolWaiting) // 看见玩家、尚未追击、也不在等待
+    {
+        isChasing = true; // 开始追击
+        chaseTimeLeft = 5.0f; // 为本次追击设置5秒
+    }
+    if (isChasing) // 已进入追击，才根据玩家位置更新朝向
+    {
+        if (distanceX > 0.0f) // 比较得到true，表示玩家在右边
+        {
+            facingDirection = 1.0f; // 改为朝右
+        }
+        else if (distanceX < 0.0f) // 比较得到true，表示玩家在左边
+        {
+            facingDirection = -1.0f; // 改为朝左
+        }
+    }
+    float enemyMoveSpeed = 0.0f; // 本帧默认不移动，单位像素/秒
+
+    if (isChasing) // 追击优先，不受巡逻等待限制
+    {
+        enemyMoveSpeed = 120.0f; // 追击时使用较快的速度
+    }
+    else if (!isPatrolWaiting) // 没有追击，并且巡逻没有在等待
+    {
+        enemyMoveSpeed = 60.0f; // 正常巡逻速度
+    }
+
+    Collision::MoveX(
+        body,                                       // 移动敌人的碰撞矩形
+        facingDirection * enemyMoveSpeed * deltaTime, // 方向×速度×本帧秒数，得到位移
+        platforms.data(),                           // 用地图平台检查碰撞
+        static_cast<int>(platforms.size())           // 平台数量
+    );
 
     velocityY += GameConfig::Gravity * deltaTime; // 重力让向下的速度逐渐增加
 

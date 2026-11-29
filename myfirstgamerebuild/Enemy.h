@@ -21,4 +21,6 @@ private:
     bool isPatrolWaiting = false; // false表示正在走，true表示原地等待
     float velocityY = 0.0f; // 敌人的纵向速度，单位像素/秒；初始没有向上或向下的速度
     bool canSeePlayer = false; // 保存索敌结果，让Update更新、Draw读取；初始未发现玩家
+    bool isChasing = false; // 是否正在追击；初始没有追击
+    float chaseTimeLeft = 0.0f; // 本次追击还剩多少秒，初始没有追击
 };
