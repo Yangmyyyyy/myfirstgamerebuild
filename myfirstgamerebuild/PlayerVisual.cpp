@@ -9,7 +9,7 @@ void PlayerVisual::Load(const char* resourceDirectory)
 {
     Unload(); // 重新加载前先释放旧纹理；窗口必须已创建
     const std::filesystem::path folder = std::filesystem::path(resourceDirectory) / "hero";
-    for (int i = 0; i < 11; ++i)
+    for (int i = 0; i < 12; ++i) // 依次加载编号0～11的动作图集
     {
         const auto& clip = HeroAnimationData::GetClip(i);
         heroTextures[i] = LoadTexture((folder / clip.file).string().c_str());
@@ -38,6 +38,7 @@ void PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
     if (state.dead) motion = Motion::Dead;
     else if (state.hurtTimeLeft > 0.0f) motion = Motion::Hurt; // 死亡优先，其次显示本次受击
     else if (state.dashTimeLeft > 0) motion = Motion::Dash;
+    else if (state.parryTimeLeft > 0.0f) motion = Motion::Parry; // 弹反时间没结束，显示挥盾
     else if (state.attacking)
     {
         if (state.comboStep == 2)
@@ -46,7 +47,7 @@ void PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
         }
         else if (state.comboStep == 3)
         {
-            motion = Motion::AttackThrust; // 第三段播放突刺
+            motion = Motion::AttackThrust; // 第三段播放下蹲横扫，Thrust是历史名称
         }
         else
         {
@@ -74,17 +75,28 @@ void PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
     else if (motion == Motion::Rise) animation = 3;
     else if (motion == Motion::Fall) animation = 8;
     else if (motion == Motion::Hurt) animation = 10; // 原作者自带的受击图
+    else if (motion == Motion::Parry) animation = 11; // 弹反动作使用第11号盾牌图集
     else if (motion == Motion::Dead) animation = 9; // 独立死亡动画，播放结束后保持倒地。
     else if (motion == Motion::Land) animation = 0; // 包内没有落地动画，回到待机。
     else if (motion == Motion::Dash) animation = 4;
     else if (motion == Motion::AttackChop) animation = 5; // 第六张纹理是竖劈图片
     else if (motion == Motion::AttackSlash) animation = 6; // 横劈纹理与数据的编号
-    else if (motion == Motion::AttackThrust) animation = 7; // 突刺纹理与数据的编号
+    else if (motion == Motion::AttackThrust) animation = 7; // 下蹲横扫纹理与数据的编号
 
     const auto& clip = HeroAnimationData::GetClip(animation); // 按编号取得对应动作数据
     frame = static_cast<int>(animationTime / clip.seconds) % clip.count;
     // 跳跃跟随实际物理阶段，不循环整段动画，也不再叠加预览页模拟的位移。
     if (locomoting) frame = std::min(clip.count - 1, static_cast<int>(locomotionPhase * clip.count)); // 用共享步态进度选择走跑帧
+    else if (motion == Motion::Parry)
+    {
+        float elapsed = GameConfig::ParryDuration - state.parryTimeLeft; // 总时间减剩余时间，得到已过时间
+        frame = static_cast<int>(elapsed / clip.seconds); // 每经过0.04秒，前进一帧
+
+        if (frame >= clip.count)
+        {
+            frame = clip.count - 1; // 超出帧数时保持最后一帧，不重新举盾
+        }
+    }
     else if (motion == Motion::Rise) frame = std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds));
     else if (motion == Motion::Fall) frame = std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds));
     else if (motion == Motion::Land) frame = 0;
@@ -142,7 +154,7 @@ void PlayerVisual::Draw(const Rectangle& player) const
         int profileIndex = animation; // 移动动作先沿用原编号
         if (animation == 5) profileIndex = 7; // 竖劈对应调色表下标7
         else if (animation == 6) profileIndex = 5; // 横劈对应下标5
-        else if (animation == 7) profileIndex = 6; // 突刺对应下标6
+        else if (animation == 7) profileIndex = 6; // 历史Thrust配置对应下标6，现用下蹲横扫
         const auto& profile = HeroStyle::Profiles[profileIndex]; // 读取该动作的调色配置
         SetShaderValue(paletteShader, clothGainLocation, profile.cloth, SHADER_UNIFORM_VEC3);
         SetShaderValue(paletteShader, leatherGainLocation, profile.leather, SHADER_UNIFORM_VEC3);
@@ -182,7 +194,7 @@ const char* PlayerVisual::GetMotionName() const
 {
     const char* names[] = {
      "Idle", "Walk", "Run", "Dash", "Rise", "Fall", "Land", "Dead",
-     "AttackChop", "AttackSlash", "AttackThrust", "Hurt"
+     "AttackChop", "AttackSlash", "AttackThrust", "Hurt", "Parry" // 调试名称与枚举顺序一致
     }; // 名称顺序必须与Motion中的顺序一致
     return names[static_cast<int>(motion)];
 }
@@ -226,3 +238,12 @@ int PlayerVisual::GetFrameCount() const
 // 素材接入、锚点、死亡适配和最终滑铲均为助手代做，未算用户独立掌握。
 
 // Day12助手接入：原_Hit.png单帧受击显示0.18秒，独立计时；原PNG不改，死亡优先，未改变控制/攻击/无敌规则。
+
+// 重做Day12外观复盘（2026-11-29至30）：Parry由用户按提示接入，盾牌图由助手生成。
+// State.parryTimeLeft从Player复制而来；显示链当前顺序Dead/Hurt/Dash/Parry/Attack。
+// Motion::Parry是枚举值12，animation=11是纹理编号，两种编号通过明确映射连接。
+// 12张图集用数组下标0到11；盾牌8姿势在同一张4列2行PNG内，不是8张纹理。
+// (.5-剩余时间)/.04转int选帧，超过8帧后保持下标7；不循环回头、不新增收盾。
+// 动作约0.32秒，逻辑有效窗0.5秒；成功不提前清时间，避免动作被立刻截断。
+// 用户实际游戏截图未通过模型一致性：待机与弹反头身/腿型/风格不同；下次第一项修原图体型。
+// 锚点只对齐脚底，等比缩放只改整体大小，不能修复新绘模型内部的比例差异。

@@ -157,3 +157,9 @@ void EnemyVisual::Unload()
     animationTime = hurtTimeLeft = 0.0f;
     facingDirection = 1.0f;
 }
+
+// 重做Day12外观复盘（助手代做）：当前为Goblin原图，描边用8邻接黑色轮廓绘制。
+// 原TakeHit第2张为纯白姿势，播放0/2/3以保持原色；WHITE tint表示原图颜色，不是涂白。
+// 蓝色四角星由代码叠加到匕首，从Attack第3张起显示，左右位置随朝向镜像。
+// 蓝光约出刀0.18秒出现，伤害约0.54秒开始，当前提前约0.36秒；不是0.5秒蓝光预警。
+// AttackDuration在GameConfig集中配置为0.72秒，8帧同步按此推进；原Attack.png未被画蓝星覆盖。

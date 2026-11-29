@@ -52,7 +52,31 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     }
     if (dashInvincibleTime <= 0)
         dashInvincibleTime = 0.0f; // 避免负数，方便后续判断
-    combat.TryStart(input.attackPressed, playerHealth > 0, dashTimeLeft, facingDirection);
+    if (parryTimeLeft > 0.0f)
+    {
+        parryTimeLeft -= deltaTime; // 每帧减少旧的弹反剩余时间
+
+        if (parryTimeLeft < 0.0f)
+        {
+            parryTimeLeft = 0.0f; // 时间最低为0
+        }
+    }
+
+    if (playerHealth <= 0)
+    {
+        parryTimeLeft = 0.0f; // 死亡后清除弹反
+    }
+    else if (input.parryPressed && parryTimeLeft <= 0.0f)
+    {
+        parryTimeLeft = GameConfig::ParryDuration; // 按K开启一次弹反，不要求敌人亮蓝光
+        combat.Cancel(); // 弹反发动时，取消普通攻击和连击预约
+    }
+
+    if (parryTimeLeft <= 0.0f)
+    {
+        combat.TryStart(input.attackPressed, playerHealth > 0, dashTimeLeft, facingDirection);
+        // 没在弹反时，才允许处理普通攻击输入
+    }
     if (playerHealth > 0 && !combat.IsAttacking())
         // 玩家活着，并且没有正在攻击，才处理下面的移动、转向和跳跃输入
     {
@@ -135,6 +159,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
 void Player::Reset()
 {
     playerHealth = GameConfig::PlayerMaxHealth; // 恢复已有复位规则，不重新加载图片
+    parryTimeLeft = 0.0f; // 重开后清除上一局的弹反剩余时间
     player.x = (GameConfig::ScreenWidth - player.width) / 2.0f;
     player.y = (GameConfig::ScreenHeight - player.height) / 2.0f;
     isGrounded = false;
@@ -163,6 +188,10 @@ void Player::TakeDamage(int amount)
 const Rectangle& Player::GetBounds() const { return player; }
 int Player::GetHealth() const { return playerHealth; }
 bool Player::IsDead() const { return playerHealth <= 0; }
+bool Player::IsParrying() const
+{
+    return parryTimeLeft > 0.0f; // 剩余时间大于0返回true，否则返回false
+}
 bool Player::IsGrounded() const { return isGrounded; }
 float Player::GetDashTimeLeft() const { return dashTimeLeft; }
 float Player::GetVelocityY() const { return velocityY; }
@@ -182,6 +211,7 @@ PlayerVisualState Player::GetVisualState(bool running) const
     state.dashInvincibleTime = dashInvincibleTime;
     state.damageCooldown = damageCooldown;
     state.hurtTimeLeft = hurtTimeLeft; // 将真实受伤产生的外观计时交给PlayerVisual
+    state.parryTimeLeft = parryTimeLeft; // 把玩家的弹反剩余时间复制到外观信息中
     return state; // 只给外观一份快照，它不能通过这份数据改玩家
 }
 
@@ -189,3 +219,11 @@ PlayerVisualState Player::GetVisualState(bool running) const
 // 空中不额外推动，重力/跳跃继续按原规则；每段结束/取消后不保留待补偿的前踏距离。
 
 // Day12：已移除身体接触敌人时的扣血调用；平台碰撞仍正常，TakeDamage留给真正攻击命中。
+
+// 重做Day12复盘（2026-11-29至30）：用户按提示编写弹反计时与查询，原受击图由助手接入。
+// hurtTimeLeft只控制0.18秒受击姿势；damageCooldown控制1秒受伤保护，没有新增受击禁止位移。
+// parryTimeLeft是成员，保存跨帧的剩余秒数；先减旧时间，再接受K的新发动，进行中不刷新。
+// K不要求敌人亮蓝光；存活时启动0.5秒窗口并Cancel普通攻击，窗口内不接J。
+// IsParrying只返回“剩余时间>0”的比较结果，不启动动作、不自动检测武器。
+// GetVisualState把真实计时复制给外观快照；Reset和死亡更新清除计时。
+// 当前弹反没有禁止左右移动/转向/跳跃，和冲刺同时输入的最终互斥规则留待下一阶段。

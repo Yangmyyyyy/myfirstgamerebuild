@@ -93,7 +93,7 @@ bool Combat::IsAttackActive() const
     }
     else if (comboStep == 3)
     {
-        activeStart = GameConfig::AttackThrustActiveStart; // 第三段匹配突刺伸剑
+        activeStart = GameConfig::AttackThrustActiveStart; // 第三段匹配下蹲横扫（Thrust为保留的历史变量名）
         activeEnd = GameConfig::AttackThrustActiveEnd;
     }
     bool reachedStart = elapsed >= activeStart; // 比较产生true/false
@@ -147,18 +147,26 @@ void Combat::ResolveEnemyAttack(Player& player, Enemy& enemy) const
 
     Rectangle attackBox = enemy.GetAttackBox(); // 取得敌人这一刀的攻击范围
 
-    if (CheckCollisionRecs(attackBox, player.GetBounds())) // 攻击框与玩家身体重叠
+    if (CheckCollisionRecs(attackBox, player.GetBounds())) // 先确认敌人攻击真正接触玩家
     {
-        player.TakeDamage(GameConfig::EnemyAttackDamage); // 尝试扣血，仍由玩家受伤函数检查无敌与冷却
-        enemy.MarkPlayerHit(); // 记录本刀已经结算过一次接触，后续帧不再重复
+        if (player.IsParrying()) // 调用查询函数，检查弹反时间是否还没结束
+        {
+            TraceLog(LOG_INFO, "PARRY SUCCESS"); // 弹反成功，在运行日志中显示提示
+        }
+        else
+        {
+            player.TakeDamage(GameConfig::EnemyAttackDamage); // 没在弹反，按原规则尝试扣血
+        }
+
+        enemy.MarkPlayerHit(); // 两种情况都算这一刀已结算，避免后续帧重复触发
     }
 }
 
 // Day08 日末复盘：每次新攻击重置hasHitEnemy，真正命中后设true，不能每帧清零。
 // return;只结束当前void函数，不退出整个游戏；未攻击/已命中/死亡/冲刺时提前返回。
 // Cancel清攻击计时；只有成功发动Dash才调用，冷却中按C不会取消；死亡和R也显式清理。
-// 不画敌人不等于删除数据，所以接触伤害还要检查敌人HP>0；存活敌人的旧接触伤害暂时保留。
-// 待学：前摇抬剑不伤、生效窗口能伤一次、后摇收招不伤；连击/弹反/AI只是设计，尚未实现。
+// 历史Day08：当时还有身体接触伤害；Day12已删除该入口，当前仅挥刀攻击框结算。
+// 历史Day08待学项：生效窗口/连击/基础AI/弹反现已逐步接入；以各功能最新注释为准。
 
 // 重做Day11复盘（2026-11-26）：用户按提示亲写攻击生效窗口和三连击预约。
 // IsAttacking只问“攻击是否还没结束”；IsAttackActive进一步问“现在能否造成伤害”。
@@ -169,4 +177,10 @@ void Combat::ResolveEnemyAttack(Player& player, Enemy& enemy) const
 // 第三段当前显示原版下蹲横扫。AttackThrust是历史名称，不能据此认定外观是突刺。
 // GetAttackMoveX由助手代写：地面前踏12/18/28像素，返回本帧增量；数学按用户意愿待学。
 
-// Day12：接触伤害入口已删除。玩家挥剑伤害保留；敌人主动挥刀伤害还未接入。
+// Day12最终：身体接触伤害已删除；玩家挥剑与敌人主动挥刀都有独立接触结算。
+
+// 重做Day12复盘（2026-11-29至30）：先确认有效刀框接触，再按弹反/受伤分支二选一。
+// 窗口内接触只报PARRY SUCCESS而不调用TakeDamage；没在窗口就沿用原无敌/冷却伤害规则。
+// 两个分支后都MarkPlayerHit，防同一刀跨帧重复结算；未接触不会凭空弹反成功。
+// 当前防御接触范围用玩家身体矩形，没有独立盾框/面向限制；韧性、破防、处决尚未实现。
+// 旧IsParryWindow仍保留为未使用查询；不能再把当前K发动解释成必须先亮蓝光。

@@ -1,6 +1,6 @@
 ﻿#pragma once
 #include "raylib.h"
-// 助手接入原始FreeKnight图片，不重绘、不拉宽；120x80固定格，脚底锚点(55,80)。
+// 移动/攻击/受击沿用FreeKnight原图；Parry为助手生成草案，体型未通过用户验收，待修正。
 namespace HeroAnimationData
 {
     struct Frame { Rectangle source; Vector2 anchor; };
@@ -103,6 +103,19 @@ namespace HeroAnimationData
     inline constexpr Clip Hurt = { "free_knight/_Hit.png", 1, 0.1800f, 2.0f, {
         { { 0, 0, 120, 80 }, { 55, 80 } }
     } };
+    // 盾牌弹反：8帧，每帧0.04秒，挥盾共约0.32秒。
+    inline constexpr Clip Parry = {
+        "free_knight/_ParryShield_v3.png", 8, 0.04f, 0.27f,{
+            { { 0,   0, 384, 512 },{ 192, 435 } }, // 第一行，第1帧
+            { { 384,   0, 384, 512 },{ 576, 435 } }, // 第一行，第2帧
+            { { 768,   0, 384, 512 },{ 960, 435 } }, // 第一行，第3帧
+            { { 1152,   0, 384, 512 },{ 1344, 435 } }, // 第一行，第4帧
+            { { 0, 512, 384, 512 },{ 192, 947 } }, // 第二行，第5帧
+            { { 384, 512, 384, 512 },{ 576, 947 } }, // 第二行，第6帧
+            { { 768, 512, 384, 512 },{ 960, 947 } }, // 第二行，第7帧
+            { { 1152, 512, 384, 512 },{ 1344, 947 } }  // 第二行，第8帧
+        }
+    };
     // 第三段暂用蹲姿横扫占位：素材包没有突刺动画，不改变三连击功能。
     inline const Clip& GetClip(int animation)
     {
@@ -112,6 +125,7 @@ namespace HeroAnimationData
         if (animation == 8) return Fall;
         if (animation == 9) return Death;
         if (animation == 10) return Hurt;
+        if (animation == 11) return Parry; // 查询编号11时，返回盾牌弹反动画数据
         if (animation >= 0 && animation < 5) return Clips[animation];
         return Clips[0];
     }

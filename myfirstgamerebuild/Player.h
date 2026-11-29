@@ -17,6 +17,7 @@ public:
     const Rectangle& GetBounds() const;
     int GetHealth() const;
     bool IsDead() const;
+    bool IsParrying() const; // 查询玩家当前是否处于弹反有效时间内，不修改玩家数据
     bool IsGrounded() const;
     float GetDashTimeLeft() const;
     float GetVelocityY() const;
@@ -27,6 +28,7 @@ private:
         (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2,
         GameConfig::PlayerWidth, GameConfig::PlayerHeight };
     int playerHealth = GameConfig::PlayerMaxHealth;
+    float parryTimeLeft = 0.0f; // 弹反有效时间还剩多少秒，0表示当前没有弹反
     float facingDirection = 1.0f;
     float velocityY = 0.0f;
     bool isGrounded = false;

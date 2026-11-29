@@ -47,6 +47,21 @@ bool Enemy::IsAttackActive() const
     return reachedStart && beforeEnd; // 两个条件都成立，才返回true
 }
 void Enemy::Unload() { visual.Unload(); }
+bool Enemy::IsParryWindow() const
+{
+    if (health <= 0 || !isAttacking || visual.IsHurt() || hasHitPlayer)
+    {
+        return false; // 死亡、没出刀、正在受击或这一刀已结算，都不接受弹反输入
+    }
+
+    float elapsed = GameConfig::EnemyAttackDuration - attackTimeLeft; // 算出这一刀已经经过多少秒
+    float warningStart = GameConfig::EnemyAttackDuration * 0.25f; // 第3帧开始亮蓝光，对应总时长的25%
+
+    bool reachedStart = elapsed >= warningStart; // 已经到达蓝光开始时间，得到true
+    bool beforeEnd = elapsed < GameConfig::EnemyAttackDuration; // 这一刀还没有结束，得到true
+
+    return reachedStart && beforeEnd; // 两项都成立，才允许接受弹反输入
+}
 void Enemy::Draw() const
 {
     visual.Draw(body); // 零血时允许播放一次死亡，结束后隐藏。
@@ -252,3 +267,10 @@ void Enemy::Update(float deltaTime, const World& world,
 // Day12 助手接入Goblin：EnemyVisual负责加载/选帧/绘制/释放，AI由用户原代码继续管理。
 // TakeDamage实际扣血后通知外观；受击期间暂停横移，重力仍运行，死亡停止AI但播完死亡图。
 // 原Take Hit第2张自带纯白，已从播放序列排除；原图保留，未做白色覆盖或闪白Shader。
+
+// 重做Day12复盘（2026-11-29至30）：用户按提示编写追击、攻击状态与单刀一次伤害。
+// canSeePlayer每帧更新；isChasing记住持续行为。同高/前方300用于首次发现，追击最多5秒。
+// 追击超时等待1.5秒，之后可重新发现；巡逻仍为走2秒/停1.5秒；没有新增寻路或跨平台追击。
+// distanceX是玩家中心减敌人中心；>60或<-60时才继续追近；比较直接产生bool，不是函数。
+// 0.5秒准备后开始0.72秒出刀；后25%才伤人，方向在准备和出刀期间锁定。
+// 新刀清hasHitPlayer；实际接触结算后置true。视觉受击会暂停当前生效，但未完整取消原攻击状态。

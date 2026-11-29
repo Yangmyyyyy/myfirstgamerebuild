@@ -9,6 +9,7 @@ namespace GameConfig
     constexpr float PlayerWidth = 40.0f;
     constexpr float PlayerHeight = 40.0f;
     constexpr float PlayerHurtDuration = 0.18f; // 原版单帧受击姿势的显示时间，独立于1秒受伤冷却
+    constexpr float ParryDuration = 0.5f; // 每次弹反的有效时间，单位秒，先用这个数值测试
     constexpr int PlayerMaxHealth = 100;
     constexpr int EnemyMaxHealth = 100;
     constexpr float EnemyPatrolDuration = 2.0f;     // 每段巡逻行走2秒

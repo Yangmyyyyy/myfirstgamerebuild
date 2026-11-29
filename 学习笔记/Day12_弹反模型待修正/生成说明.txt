@@ -1,0 +1,16 @@
+Use case: precise-object-edit.
+Edit target: the supplied 4-by-2 eight-frame shield parry sprite sheet. User approves this exact character, shield design, colors, body proportions and bent-knee guard stance.
+ONE TARGETED REVISION: Remove the entire shield withdrawal/recovery motion. Reassign all EIGHT frames to a SINGLE continuous forward shield parry. Frame 1 is ready guard, frame 8 is the fully extended outward deflection. Frame 8 must NOT return to frame 1. No recovery, no pullback, no lowering after extension.
+Keep the first pose's same coarse pixel knight identity: gray faceplate helmet, burgundy scarf, charcoal suit, muted gray armor and knee pads, ochre gloves, same small gray round buckler with ochre rim. NO SWORD, no other weapon. Free hand stays tucked near the sternum. Both knees stay slightly bent, feet planted apart, center of gravity lowered, torso leaning forward just a little.
+The problem in the original sequence is that its first four/five poses move forward, then its last three go backward. Replace those returning poses with genuine new IN-BETWEEN poses during the forward movement. There must be eight distinct progressive hand/elbow/shield poses with SMALL successive increments, never reversing:
+1 shield held near the chest in ready guard;
+2 shield starts to lift slightly;
+3 shield reaches the braced chest-height guard;
+4 elbow begins to extend, small forward movement;
+5 midway forward extension;
+6 farther forward extension with outward shield rotation beginning;
+7 nearly full forward extension, shield rotating outward;
+8 fully extended short deflection, held as the end pose.
+Shoulder stays anchored. Shield center progresses smoothly toward the RIGHT through the sequence, and at the end is no farther extended than the original sheet's strongest parry pose. Shield rotates gradually, never flips or changes size. Frame differences should be subtle enough for fluid animation. Knees, torso thickness, helmet size, feet locations and overall body scale consistent in all frames. Do not redraw a different character.
+Output sheet EXACTLY 1536x1024, FOUR columns and TWO rows, each cell384x512, row-major chronological order. Same pixel grid, same same-size character in every cell, local body anchor x192 and sole baseline y432, unchanged whole figure framing and padding. All eight face RIGHT. Full limbs and shield inside each cell. Crisp low-resolution solid pixel clusters, no new details or anti-aliased illustration style.
+Transparent alpha outside sprites, no text/labels/grid, no scenery or floor, no smoke, no blur, no drop shadow, no glow. This is a one-way parry sequence with a final held pose, NOT a looping return animation.

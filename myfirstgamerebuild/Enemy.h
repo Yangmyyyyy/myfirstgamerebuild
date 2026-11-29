@@ -4,7 +4,7 @@
 #include "EnemyVisual.h" // 独立的哥布林动画模块
 class World; // 前置声明：告诉编译器，World是一个类
 
-// Day10：已有巡逻、等待、重力、平台碰撞和前向范围计算；追击已接入；主动攻击尚未实现。
+// Day12：巡逻、限时追击、主动攻击与单刀一次结算已接入；视觉由EnemyVisual负责。
 class Enemy
 {
 public:
@@ -14,6 +14,7 @@ public:
     int GetHealth() const;
     Rectangle GetAttackBox() const; // 返回攻击矩形，查询时不修改敌人状态
     bool IsAttackActive() const; // 返回当前是否处于伤害生效阶段
+    bool IsParryWindow() const; // 旧蓝光限定方案的查询；当前随时K方案未调用它
     bool HasHitPlayer() const; // 查询：这一刀是否已经命中过玩家
     void MarkPlayerHit(); // 修改：把这一刀记为已经命中过
     void TakeDamage(int damage); // 接收本次伤害数值，修改敌人的当前血量

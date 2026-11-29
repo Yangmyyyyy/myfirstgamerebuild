@@ -14,10 +14,11 @@ struct PlayerVisualState
     float dashTimeLeft = 0.0f;
     float dashInvincibleTime = 0.0f;
     float hurtTimeLeft = 0.0f; // 受击姿势剩余显示时间
+    float parryTimeLeft = 0.0f; // 供动画模块读取的弹反剩余时间，0表示没有弹反
     float damageCooldown = 0.0f;
     bool attacking = false;     // 是否正在攻击，供动画模块选择攻击动作
     float attackTimeLeft = 0.0f; // 本次攻击剩余时间，后面用于计算播放到哪一帧
-    int comboStep = 0; // 外观快照里的攻击段数，用来选择竖劈、横劈或突刺
+    int comboStep = 0; // 外观快照里的攻击段数，用来选择第一刀、第二刀或下蹲横扫
 };
 
 // 只管理角色外观；移动、碰撞、血量与攻击由Player和Combat处理。
@@ -39,9 +40,9 @@ public: // 外部使用这些函数；main不需要知道内部怎样截帧和�
 private: // 数据归对象自己管理，类外通过函数使用它们
     enum class Motion {
         Idle, Walk, Run, Dash, Rise, Fall, Land, Dead,
-        AttackChop, AttackSlash, AttackThrust, Hurt // 三段攻击与原版受击
+        AttackChop, AttackSlash, AttackThrust, Hurt, Parry // 新增弹反动作值
     };
-    Texture2D heroTextures[11] = {}; // 前5项是移动图片，下标5竖劈、6横劈、7突刺
+    Texture2D heroTextures[12] = {}; // 保存12张动作图集，下标0～11；第11号是盾牌弹反
     Shader paletteShader = {}; // 只负责外观颜色统一，不改原始图集
     bool paletteReady = false;
     int clothGainLocation = -1;

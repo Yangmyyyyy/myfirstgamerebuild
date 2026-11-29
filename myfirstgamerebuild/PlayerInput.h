@@ -8,6 +8,7 @@ struct PlayerInput
     bool jumpPressed = false;
     bool jumpReleased = false;
     bool attackPressed = false;
+    bool parryPressed = false; // 保存本帧是否刚按下弹反键，初始为没有按下
     bool dashPressed = false;
     bool restartPressed = false;
     bool debugPressed = false;
