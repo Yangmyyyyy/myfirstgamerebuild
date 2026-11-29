@@ -1,6 +1,6 @@
 ﻿#pragma once
 #include "raylib.h"
-// 移动/攻击/受击沿用FreeKnight原图；Parry原像素重组，头身复用待机、腿复用屈膝过渡。
+// 移动/攻击/受击沿用FreeKnight原图；Parry保留用户指定的屈膝身体姿势，头部用原像素，统一原色板。
 namespace HeroAnimationData
 {
     struct Frame { Rectangle source; Vector2 anchor; };
@@ -104,8 +104,8 @@ namespace HeroAnimationData
         { { 0, 0, 120, 80 }, { 55, 80 } }
     } };
     // 盾牌弹反：8帧，每帧0.04秒，挥盾共约0.32秒。
-    // 原角色像素重组：原待机头身、原屈膝过渡腿；8帧0.04秒，和原图统一2倍。
-    inline constexpr Clip Parry = { "free_knight/_ParryShield_native_v4.png", 8, 0.04f, 2.0f, {
+    // 姿势修订v5：保留原批准的屈膝/前倾/挥盾路径，修正模型外观；8帧0.04秒，2倍显示。
+    inline constexpr Clip Parry = { "free_knight/_ParryShield_pose_v5.png", 8, 0.04f, 2.0f, {
         { { 0, 0, 120, 80 }, { 55, 80 } }, // 第1帧，脚底锚点与原角色一致
         { { 120, 0, 120, 80 }, { 175, 80 } }, // 第2帧，脚底锚点与原角色一致
         { { 240, 0, 120, 80 }, { 295, 80 } }, // 第3帧，脚底锚点与原角色一致
