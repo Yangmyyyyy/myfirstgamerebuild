@@ -149,9 +149,10 @@ void Combat::ResolveEnemyAttack(Player& player, Enemy& enemy) const
 
     if (CheckCollisionRecs(attackBox, player.GetBounds())) // 先确认敌人攻击真正接触玩家
     {
-        if (player.IsParrying()) // 调用查询函数，检查弹反时间是否还没结束
+        if (player.IsParrying())
         {
-            TraceLog(LOG_INFO, "PARRY SUCCESS"); // 弹反成功，在运行日志中显示提示
+            enemy.OnParried(); // 通知这个敌人：你的这一刀被弹反了
+            TraceLog(LOG_INFO, "PARRY SUCCESS"); // 保留成功日志
         }
         else
         {

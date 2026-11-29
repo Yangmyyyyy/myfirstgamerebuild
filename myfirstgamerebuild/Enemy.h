@@ -18,6 +18,7 @@ public:
     bool HasHitPlayer() const; // 查询：这一刀是否已经命中过玩家
     void MarkPlayerHit(); // 修改：把这一刀记为已经命中过
     void TakeDamage(int damage); // 接收本次伤害数值，修改敌人的当前血量
+    void OnParried(); // 敌人被成功弹反后，停止当前攻击并播放受击反应
     void Draw() const;
     void Update(float deltaTime, const World& world,
         const Rectangle& playerBounds); // 读取玩家碰撞矩形，不能通过这里修改玩家

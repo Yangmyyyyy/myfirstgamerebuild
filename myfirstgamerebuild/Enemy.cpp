@@ -13,6 +13,21 @@ void Enemy::MarkPlayerHit()
 {
     hasHitPlayer = true; // 记住这一刀已经命中过
 }
+void Enemy::OnParried()
+{
+    if (health <= 0)
+    {
+        return; // 已经死亡，不再触发受击反应
+    }
+
+    isWindingUp = false;    // 退出攻击准备状态
+    windupTimeLeft = 0.0f;  // 清除剩余准备时间
+
+    isAttacking = false;   // 退出出刀状态，关闭伤害生效条件
+    attackTimeLeft = 0.0f;  // 清除这一刀的剩余时间
+
+    visual.OnDamage(false); // 通知外观播放非死亡的受击动作
+}
 void Enemy::Load(const char* resourceDirectory) { visual.Load(resourceDirectory); }
 Rectangle Enemy::GetAttackBox() const
 {
