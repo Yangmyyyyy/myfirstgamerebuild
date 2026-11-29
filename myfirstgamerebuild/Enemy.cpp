@@ -26,7 +26,8 @@ void Enemy::Update(float deltaTime, const World& world,
 {
     if (health <= 0)
     {
-        visual.Update(deltaTime, false, true, facingDirection); // 死亡动画继续计时，AI仍停止。
+        visual.Update(deltaTime, false, true, facingDirection,
+            false, 0.0f); // 已死亡，不提供有效的出刀状态
         return; // 敌人死亡后，结束本次更新，不再执行下面的巡逻逻辑
     }
 
@@ -105,6 +106,35 @@ void Enemy::Update(float deltaTime, const World& world,
 
     bool isPlayerFar =
         distanceX > chaseStopDistance || distanceX < -chaseStopDistance; // 左右任一方向超过60像素，都算远
+    if (isAttacking) // 正在出刀，减少攻击剩余时间
+    {
+        attackTimeLeft -= deltaTime;
+
+        if (attackTimeLeft <= 0.0f) // 出刀时间用完
+        {
+            attackTimeLeft = 0.0f; // 时间归零
+            isAttacking = false; // 结束本次出刀
+        }
+    }
+    else if (isWindingUp) // 没在出刀，但正在准备攻击
+    {
+        windupTimeLeft -= deltaTime;
+
+        if (windupTimeLeft <= 0.0f) // 准备结束，切换到出刀阶段
+        {
+            windupTimeLeft = 0.0f;
+            isWindingUp = false; // 离开准备阶段
+
+            isAttacking = true; // 进入出刀阶段
+            attackTimeLeft = GameConfig::EnemyAttackDuration; // 使用集中配置的0.72秒出刀时长
+        }
+    }
+    else if (isChasing && !isPlayerFar && isPlayerNearHeight &&
+        !visual.IsHurt()) // 既没出刀也没准备，靠近后才开始准备
+    {
+        isWindingUp = true;
+        windupTimeLeft = 0.5f; // 开始一次新的准备
+    }
     float enemyMoveSpeed = 0.0f; // 本帧默认不移动，单位像素/秒
 
     if (isChasing) // 正在追击
@@ -120,7 +150,10 @@ void Enemy::Update(float deltaTime, const World& world,
         enemyMoveSpeed = 60.0f; // 正常巡逻速度
     }
 
-    if (visual.IsHurt()) enemyMoveSpeed = 0.0f; // 受击动作期间短暂停止横移，重力仍照常。
+    if (visual.IsHurt() || isWindingUp || isAttacking) // 受击、准备或出刀时，都停止横移
+    {
+        enemyMoveSpeed = 0.0f; // 这两种情况下都停止横移，重力照常
+    }
     float oldX = body.x; // 用实际位移选行走；被墙挡住时显示待机。
     Collision::MoveX(
         body,                                       // 移动敌人的碰撞矩形
@@ -142,7 +175,8 @@ void Enemy::Update(float deltaTime, const World& world,
     {
         velocityY = 0.0f; // 碰到平台后停止纵向运动，避免速度持续累积
     }
-    visual.Update(deltaTime, body.x != oldX, false, facingDirection); // 物理更新后选择这一帧外观。
+    visual.Update(deltaTime, body.x != oldX, false, facingDirection,
+        isAttacking, attackTimeLeft); // 玩法更新完成后，把最新出刀状态交给动画
 }
 
 // Day09复盘（2026-11-24，本段是学习注释，不增加玩法）：

@@ -1,4 +1,5 @@
 ﻿#include "EnemyVisual.h"
+#include "GameConfig.h" // 动画与敌人逻辑共用同一个攻击总时长
 #include <algorithm>
 #include <filesystem>
 
@@ -15,8 +16,14 @@ void EnemyVisual::Load(const char* resourceDirectory)
 {
     Unload();
     const auto folder = std::filesystem::path(resourceDirectory) / "enemies" / "goblin";
-    const char* files[] = { "Idle.png", "Run.png", "Take Hit.png", "Death.png" };
-    for (int i = 0; i < 4; ++i)
+    const char* files[] = {
+        "Idle.png",     // 下标0：待机
+        "Run.png",      // 下标1：跑步
+        "Take Hit.png", // 下标2：受击
+        "Death.png",    // 下标3：死亡
+        "Attack.png"   // 下标4：攻击，追加到最后，不改变旧编号
+    };
+    for (int i = 0; i < 5; ++i) // i依次取0、1、2、3、4，加载上面的5张图片
     {
         textures[i] = LoadTexture((folder / files[i]).string().c_str());
         if (textures[i].id != 0) SetTextureFilter(textures[i], TEXTURE_FILTER_POINT);
@@ -30,13 +37,16 @@ void EnemyVisual::OnDamage(bool dead)
     hurtTimeLeft = dead ? 0.0f : HurtDuration;
 }
 
-void EnemyVisual::Update(float deltaTime, bool moving, bool dead, float facing)
+void EnemyVisual::Update(float deltaTime, bool moving, bool dead, float facing,
+    bool attacking, float timeLeft) // 接收调用处传来的出刀信息
 {
     facingDirection = facing;
+    attackElapsed = GameConfig::EnemyAttackDuration - timeLeft; // 出刀总时长减剩余时间，得到已经过的时间
     Motion next = Motion::Idle;
-    if (dead) next = Motion::Dead; // 死亡优先，不能被走路或受击覆盖。
-    else if (hurtTimeLeft > 0.0f) next = Motion::Hurt;
-    else if (moving) next = Motion::Walk;
+    if (dead) next = Motion::Dead; // 死亡优先
+    else if (hurtTimeLeft > 0.0f) next = Motion::Hurt; // 然后是受击
+    else if (attacking) next = Motion::Attack; // 正在出刀，选择攻击
+    else if (moving) next = Motion::Walk; // 其他情况再考虑走路
 
     if (motion != next) { motion = next; animationTime = 0.0f; }
     animationTime += deltaTime;
@@ -63,6 +73,13 @@ void EnemyVisual::Draw(const Rectangle& body) const
     }
     else if (motion == Motion::Dead)
         frame = std::min(3, static_cast<int>(animationTime / 0.12f));
+    else if (motion == Motion::Attack)
+    {
+        frame = std::clamp(
+            static_cast<int>(attackElapsed / (GameConfig::EnemyAttackDuration / 8.0f)), // 每0.09秒前进一帧，8帧共0.72秒
+            0, 7 // 帧下标限制在0到7，避免超出图片
+        );
+    }
     else if (motion == Motion::Walk)
         frame = static_cast<int>(animationTime / 0.09f) % 8; // Goblin跑步原图8帧，不能沿用骷髅4帧。
     else

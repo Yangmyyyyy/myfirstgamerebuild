@@ -27,4 +27,8 @@ private:
     bool canSeePlayer = false; // 保存索敌结果，让Update更新、Draw读取；初始未发现玩家
     bool isChasing = false; // 是否正在追击；初始没有追击
     float chaseTimeLeft = 0.0f; // 本次追击还剩多少秒，初始没有追击
+    bool isWindingUp = false; // 是否正在准备攻击，初始没有准备
+    float windupTimeLeft = 0.0f; // 攻击准备还剩多少秒，初始为0
+    bool isAttacking = false; // 是否正在出刀，初始没有攻击
+    float attackTimeLeft = 0.0f; // 本次出刀剩余秒数
 };
