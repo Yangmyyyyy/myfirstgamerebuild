@@ -1,14 +1,14 @@
 ﻿#pragma once
 #include "raylib.h"
 #include "GameConfig.h"
-#include "EnemyVisual.h" // 独立的骷髅动画模块
+#include "EnemyVisual.h" // 独立的哥布林动画模块
 class World; // 前置声明：告诉编译器，World是一个类
 
 // Day10：已有巡逻、等待、重力、平台碰撞和前向范围计算；追击已接入；主动攻击尚未实现。
 class Enemy
 {
 public:
-    void Load(const char* resourceDirectory); // 窗口创建后加载骷髅素材
+    void Load(const char* resourceDirectory); // 窗口创建后加载哥布林素材
     void Unload(); // 窗口关闭前释放纹理
     const Rectangle& GetBounds() const;
     int GetHealth() const;

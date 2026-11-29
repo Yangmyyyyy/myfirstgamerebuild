@@ -168,6 +168,6 @@ void Enemy::Update(float deltaTime, const World& world,
 // canSeePlayer放private供成员函数共享；Update赋值不能再加bool遮蔽成员。
 // 当前仅计算索敌，Draw仍蓝色；追击、墙壁遮挡、主动攻击尚未实现。
 
-// Day12 助手接入Skeleton：EnemyVisual负责加载/选帧/绘制/释放，AI由用户原代码继续管理。
+// Day12 助手接入Goblin：EnemyVisual负责加载/选帧/绘制/释放，AI由用户原代码继续管理。
 // TakeDamage实际扣血后通知外观；受击期间暂停横移，重力仍运行，死亡停止AI但播完死亡图。
 // 原Take Hit第2张自带纯白，已从播放序列排除；原图保留，未做白色覆盖或闪白Shader。

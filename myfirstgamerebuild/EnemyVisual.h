@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "raylib.h"
 
-// 助手代做：只管理骷髅外观；巡逻、索敌和血量仍由Enemy管理。
+// 助手代做：只管理哥布林外观；巡逻、索敌和血量仍由Enemy管理。
 class EnemyVisual
 {
 public:

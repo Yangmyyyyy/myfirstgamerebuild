@@ -5,7 +5,7 @@
 namespace
 {
     constexpr float FrameSize = 150.0f; // 原包每格150×150，透明留白也在格内。
-    constexpr float Scale = 1.5f; // 骨架本体约50像素高，放大后约75，与玩家接近。
+    constexpr float Scale = 2.0f; // Goblin本体约36像素高，2倍约72，与玩家接近。
     constexpr float HurtDuration = 0.24f; // 三张原色受击姿势，每张0.08秒。
     constexpr float DeathDuration = 0.48f; // 死亡4帧，播放一次后隐藏。
 }
@@ -13,8 +13,8 @@ namespace
 void EnemyVisual::Load(const char* resourceDirectory)
 {
     Unload();
-    const auto folder = std::filesystem::path(resourceDirectory) / "enemies" / "skeleton";
-    const char* files[] = { "Idle.png", "Walk.png", "Take Hit.png", "Death.png" };
+    const auto folder = std::filesystem::path(resourceDirectory) / "enemies" / "goblin";
+    const char* files[] = { "Idle.png", "Run.png", "Take Hit.png", "Death.png" };
     for (int i = 0; i < 4; ++i)
     {
         textures[i] = LoadTexture((folder / files[i]).string().c_str());
@@ -62,17 +62,19 @@ void EnemyVisual::Draw(const Rectangle& body) const
     }
     else if (motion == Motion::Dead)
         frame = std::min(3, static_cast<int>(animationTime / 0.12f));
+    else if (motion == Motion::Walk)
+        frame = static_cast<int>(animationTime / 0.09f) % 8; // Goblin跑步原图8帧，不能沿用骷髅4帧。
     else
-        frame = static_cast<int>(animationTime / (motion == Motion::Walk ? 0.12f : 0.18f)) % 4;
+        frame = static_cast<int>(animationTime / 0.18f) % 4; // 待机4帧。
 
     Rectangle source = { frame * FrameSize, 0, FrameSize, FrameSize };
     const float centerX = body.x + body.width / 2.0f;
     const float footY = body.y + body.height;
-    float x = centerX - 78.0f * Scale; // 固定身体参考点，不跟随武器和摆动脚左右跳。
+    float x = centerX - 75.0f * Scale; // 固定身体参考点，不跟随武器和摆动脚左右跳。
     if (facingDirection < 0.0f)
     {
         source.width = -source.width;
-        x = centerX - (FrameSize - 78.0f) * Scale;
+        x = centerX - (FrameSize - 75.0f) * Scale;
     }
     // WHITE是保留贴图原色的乘色，不是闪白；未使用变白Shader或白色覆盖层。
     DrawTexturePro(textures[animation], source,
