@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -153,6 +153,8 @@
     <ClCompile Include="PlayerInput.cpp" />
     <ClInclude Include="Enemy.h" />
     <ClCompile Include="Enemy.cpp" />
+    <ClCompile Include="EnemyVisual.cpp" />
+    <ClInclude Include="EnemyVisual.h" />
     <ClInclude Include="Combat.h" />
     <ClCompile Include="Combat.cpp" />
     <ClInclude Include="Player.h" />

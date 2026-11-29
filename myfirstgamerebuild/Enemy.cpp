@@ -4,27 +4,29 @@
 
 const Rectangle& Enemy::GetBounds() const { return body; }
 int Enemy::GetHealth() const { return health; }
+void Enemy::Load(const char* resourceDirectory) { visual.Load(resourceDirectory); }
+void Enemy::Unload() { visual.Unload(); }
 void Enemy::Draw() const
 {
-    if (health > 0)
-    {
-        DrawRectangleRec(body, BLUE); // 只有活着的敌人才绘制
-    }
+    visual.Draw(body); // 零血时允许播放一次死亡，结束后隐藏。
 }
 void Enemy::TakeDamage(int damage) // 实现敌人的受伤功能
 {
+    if (health <= 0 || damage <= 0) return; // 死亡后不重新启动受击/死亡动画。
     health -= damage; // 从当前血量中减去传进来的伤害
 
     if (health < 0)
     {
         health = 0; // 血量最低为0，避免显示负数
     }
+    visual.OnDamage(health <= 0); // 普通伤害播放原色受击，致命伤害播放死亡。
 }
 void Enemy::Update(float deltaTime, const World& world,
     const Rectangle& playerBounds) // 与头文件声明的参数保持一致
 {
     if (health <= 0)
     {
+        visual.Update(deltaTime, false, true, facingDirection); // 死亡动画继续计时，AI仍停止。
         return; // 敌人死亡后，结束本次更新，不再执行下面的巡逻逻辑
     }
 
@@ -99,17 +101,27 @@ void Enemy::Update(float deltaTime, const World& world,
             facingDirection = -1.0f; // 改为朝左
         }
     }
+    const float chaseStopDistance = 60.0f; // 停止追近的中心距离，单位像素
+
+    bool isPlayerFar =
+        distanceX > chaseStopDistance || distanceX < -chaseStopDistance; // 左右任一方向超过60像素，都算远
     float enemyMoveSpeed = 0.0f; // 本帧默认不移动，单位像素/秒
 
-    if (isChasing) // 追击优先，不受巡逻等待限制
+    if (isChasing) // 正在追击
     {
-        enemyMoveSpeed = 120.0f; // 追击时使用较快的速度
+        if (isPlayerFar) // 距离还远，才继续靠近
+        {
+            enemyMoveSpeed = 120.0f; // 追击速度
+        }
+        // 距离够近时不赋值，保留前面设置的0，停止移动
     }
     else if (!isPatrolWaiting) // 没有追击，并且巡逻没有在等待
     {
         enemyMoveSpeed = 60.0f; // 正常巡逻速度
     }
 
+    if (visual.IsHurt()) enemyMoveSpeed = 0.0f; // 受击动作期间短暂停止横移，重力仍照常。
+    float oldX = body.x; // 用实际位移选行走；被墙挡住时显示待机。
     Collision::MoveX(
         body,                                       // 移动敌人的碰撞矩形
         facingDirection * enemyMoveSpeed * deltaTime, // 方向×速度×本帧秒数，得到位移
@@ -130,6 +142,7 @@ void Enemy::Update(float deltaTime, const World& world,
     {
         velocityY = 0.0f; // 碰到平台后停止纵向运动，避免速度持续累积
     }
+    visual.Update(deltaTime, body.x != oldX, false, facingDirection); // 物理更新后选择这一帧外观。
 }
 
 // Day09复盘（2026-11-24，本段是学习注释，不增加玩法）：
@@ -154,3 +167,7 @@ void Enemy::Update(float deltaTime, const World& world,
 // distanceX乘朝向后前方为正；前方300像素与上下100像素的条件用&&同时限制。
 // canSeePlayer放private供成员函数共享；Update赋值不能再加bool遮蔽成员。
 // 当前仅计算索敌，Draw仍蓝色；追击、墙壁遮挡、主动攻击尚未实现。
+
+// Day12 助手接入Skeleton：EnemyVisual负责加载/选帧/绘制/释放，AI由用户原代码继续管理。
+// TakeDamage实际扣血后通知外观；受击期间暂停横移，重力仍运行，死亡停止AI但播完死亡图。
+// 原Take Hit第2张自带纯白，已从播放序列排除；原图保留，未做白色覆盖或闪白Shader。

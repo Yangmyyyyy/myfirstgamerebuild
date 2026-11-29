@@ -25,6 +25,7 @@ int main()
     Combat combat;
     PlayerVisual playerVisual;
     CameraController camera;
+    enemy.Load(resourceDir.string().c_str()); // 骷髅纹理在窗口创建后加载
     world.Load(resourceDir.string().c_str()); // 窗口创建后才加载纹理
     playerVisual.Load(resourceDir.string().c_str());
     bool showCollision = false;
@@ -60,6 +61,7 @@ int main()
         EndDrawing();
     }
 
+    enemy.Unload(); // 释放骷髅纹理，再关闭窗口
     playerVisual.Unload(); // 在CloseWindow之前释放GPU资源
     world.Unload();
     CloseWindow();

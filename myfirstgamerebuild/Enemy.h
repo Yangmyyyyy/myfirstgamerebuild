@@ -1,12 +1,15 @@
 ﻿#pragma once
 #include "raylib.h"
 #include "GameConfig.h"
+#include "EnemyVisual.h" // 独立的骷髅动画模块
 class World; // 前置声明：告诉编译器，World是一个类
 
-// Day10：已有巡逻、等待、重力、平台碰撞和前向范围计算；追击与主动攻击尚未实现。
+// Day10：已有巡逻、等待、重力、平台碰撞和前向范围计算；追击已接入；主动攻击尚未实现。
 class Enemy
 {
 public:
+    void Load(const char* resourceDirectory); // 窗口创建后加载骷髅素材
+    void Unload(); // 窗口关闭前释放纹理
     const Rectangle& GetBounds() const;
     int GetHealth() const;
     void TakeDamage(int damage); // 接收本次伤害数值，修改敌人的当前血量
@@ -14,6 +17,7 @@ public:
     void Update(float deltaTime, const World& world,
         const Rectangle& playerBounds); // 读取玩家碰撞矩形，不能通过这里修改玩家
 private:
+    EnemyVisual visual; // 助手代做：外观不混进用户写的巡逻/追击判断
     Rectangle body = { 250, 350, 40, 40 };
     int health = GameConfig::EnemyMaxHealth;
     float facingDirection = 1.0f;  // 敌人面向：1向右，-1向左
