@@ -116,7 +116,6 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         isGrounded = true;
         airJumpsLeft = GameConfig::AirJumps; // 剩余空中跳跃次数，落地后恢复为 1
     }
-        combat.ResolveContactDamage(*this, enemy); // 先移动和碰撞，再检查接触伤害
     if (playerHealth <= 0 )
         playerHealth = 0;
     bool isDead = (playerHealth <= 0);
@@ -179,3 +178,5 @@ PlayerVisualState Player::GetVisualState(bool running) const
 
 // Day11 助手代做：攻击前踏是实际碰撞矩形位移，复用MoveX挡墙；冲刺取消后不会叠加前踏。
 // 空中不额外推动，重力/跳跃继续按原规则；每段结束/取消后不保留待补偿的前踏距离。
+
+// Day12：已移除身体接触敌人时的扣血调用；平台碰撞仍正常，TakeDamage留给真正攻击命中。

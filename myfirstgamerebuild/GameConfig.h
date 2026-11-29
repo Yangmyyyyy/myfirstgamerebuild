@@ -42,6 +42,5 @@ namespace GameConfig
     constexpr float AttackStepEnd = AttackDuration * 0.66f; // 挥动结束附近停止，不在收招时持续滑行
     constexpr float AttackReach = 60.0f;
     constexpr int PlayerAttackDamage = 20; // 玩家每次普通攻击造成20点伤害
-    constexpr int ContactDamage = 10;
     constexpr float DamageCooldown = 1.0f;
 }

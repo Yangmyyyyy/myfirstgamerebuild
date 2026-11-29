@@ -36,7 +36,7 @@ int main()
         PlayerInput input = ReadPlayerInput(); // 先读这一帧的输入
         combat.UpdateTimers(deltaTime); // 更新已有攻击倒计时，再允许启动下一次攻击
         enemy.Update(deltaTime, world, player.GetBounds()); // 取出玩家碰撞矩形，传给敌人
-        player.Update(deltaTime, input, world, combat, enemy); // 输入、物理、接触伤害
+        player.Update(deltaTime, input, world, combat, enemy); // 输入和角色物理；身体接触敌人不再扣血
         combat.ResolvePlayerAttack(player, enemy);
         // 玩家移动和状态处理完成后，再结算攻击命中
         camera.Update(player.GetBounds(), world.GetWidth()); // 使用玩家处理后的最新位置

@@ -17,7 +17,6 @@ public:
     int GetComboStep() const; // 声明：返回当前攻击段数，查询时不修改状态
     Rectangle GetAttackBox(const Rectangle& player) const;
     void DrawAttackBox(const Player& player) const;
-    void ResolveContactDamage(Player& player, const Enemy& enemy) const;
     void ResolvePlayerAttack(const Player& player, Enemy& enemy);
     // 读取玩家状态，检查攻击是否命中，并修改敌人血量
 private:

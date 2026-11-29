@@ -119,16 +119,6 @@ void Combat::DrawAttackBox(const Player& player) const
     }
 }
 
-void Combat::ResolveContactDamage(Player& player, const Enemy& enemy) const
-{
-    // 保留原版本接触扣血；敌人真正攻击做好后再移除这个入口。
-    if (enemy.GetHealth() > 0 &&
-        CheckCollisionRecs(player.GetBounds(), enemy.GetBounds()))
-    {
-        player.TakeDamage(GameConfig::ContactDamage);
-        // 敌人活着，并且身体接触玩家时，才保留当前接触伤害
-    }
-}
 void Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
 {
     if (!IsAttackActive() || hasHitEnemy || player.IsDead() ||
@@ -163,3 +153,5 @@ void Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
 // Cancel清时间/段数/预约，和仅减deltaTime不同；冲刺、死亡、重开也清连击。
 // 第三段当前显示原版下蹲横扫。AttackThrust是历史名称，不能据此认定外观是突刺。
 // GetAttackMoveX由助手代写：地面前踏12/18/28像素，返回本帧增量；数学按用户意愿待学。
+
+// Day12：接触伤害入口已删除。玩家挥剑伤害保留；敌人主动挥刀伤害还未接入。
