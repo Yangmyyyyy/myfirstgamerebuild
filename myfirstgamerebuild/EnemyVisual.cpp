@@ -6,6 +6,7 @@ namespace
 {
     constexpr float FrameSize = 150.0f; // 原包每格150×150，透明留白也在格内。
     constexpr float Scale = 2.0f; // Goblin本体约36像素高，2倍约72，与玩家接近。
+    constexpr float OutlineWidth = Scale; // 外描边厚度：原图1像素，随角色一起等比放大。
     constexpr float HurtDuration = 0.24f; // 三张原色受击姿势，每张0.08秒。
     constexpr float DeathDuration = 0.48f; // 死亡4帧，播放一次后隐藏。
 }
@@ -76,9 +77,22 @@ void EnemyVisual::Draw(const Rectangle& body) const
         source.width = -source.width;
         x = centerX - (FrameSize - 75.0f) * Scale;
     }
-    // WHITE是保留贴图原色的乘色，不是闪白；未使用变白Shader或白色覆盖层。
-    DrawTexturePro(textures[animation], source,
-        { x, footY - 101.0f * Scale, FrameSize * Scale, FrameSize * Scale }, {0,0}, 0, WHITE);
+    Rectangle destination = { x, footY - 101.0f * Scale, FrameSize * Scale, FrameSize * Scale };
+    // 先在周围8个方向画黑色剪影，透明部分仍透明，不会形成矩形黑框。
+    // 最后原位置画原图，覆盖剪影内部，只在轮廓外留下1个原图像素宽的黑边。
+    for (int offsetY = -1; offsetY <= 1; ++offsetY)
+    {
+        for (int offsetX = -1; offsetX <= 1; ++offsetX)
+        {
+            if (offsetX == 0 && offsetY == 0) continue; // 中心留给原色角色。
+            Rectangle outline = destination;
+            outline.x += offsetX * OutlineWidth;
+            outline.y += offsetY * OutlineWidth;
+            DrawTexturePro(textures[animation], source, outline, {0,0}, 0, BLACK);
+        }
+    }
+    // WHITE乘色保留原色，并非闪白；受击仍跳过素材里的白色轮廓帧。
+    DrawTexturePro(textures[animation], source, destination, {0,0}, 0, WHITE);
 }
 
 void EnemyVisual::Unload()
