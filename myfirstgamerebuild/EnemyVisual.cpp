@@ -10,6 +10,27 @@ namespace
     constexpr float OutlineWidth = Scale; // 外描边厚度：原图1像素，随角色一起等比放大。
     constexpr float HurtDuration = 0.24f; // 三张原色受击姿势，每张0.08秒。
     constexpr float DeathDuration = 0.48f; // 死亡4帧，播放一次后隐藏。
+
+    void DrawBlueStar(Vector2 center)
+    {
+        // 简单像素十字星用代码叠加，保留原PNG和模型；原图1像素对应Scale个世界像素。
+        for (int y = -6; y <= 6; ++y)
+        {
+            for (int x = -6; x <= 6; ++x)
+            {
+                const int ax = x < 0 ? -x : x;
+                const int ay = y < 0 ? -y : y;
+                if (!((ax <= 1 && ay <= 6) || (ay <= 1 && ax <= 6) || ax + ay <= 4)) continue;
+                Color color = { 20, 65, 230, 255 }; // 蓝色尖角，不用黑边和白光。
+                if (ax + ay <= 3 || ((x == 0 || y == 0) && ax + ay <= 5))
+                    color = { 35, 170, 255, 255 }; // 明亮蓝色十字。
+                if (ax + ay <= 1) color = { 105, 235, 255, 255 }; // 青蓝中心。
+                DrawRectangleRec({ center.x + (x - 0.5f) * Scale,
+                    center.y + (y - 0.5f) * Scale, Scale, Scale }, color);
+            }
+        }
+    }
+
 }
 
 void EnemyVisual::Load(const char* resourceDirectory)
@@ -110,6 +131,19 @@ void EnemyVisual::Draw(const Rectangle& body) const
     }
     // WHITE乘色保留原色，并非闪白；受击仍跳过素材里的白色轮廓帧。
     DrawTexturePro(textures[animation], source, destination, {0,0}, 0, WHITE);
+
+    if (motion == Motion::Attack && frame >= 2) // 从第3张到第8张；第1/2张不显示。
+    {
+        // 每帧匕首刀尖的原图坐标；最后挥刀时刀尖在角色后上方，蓝星跟随武器而非刀光。
+        const Vector2 bladeTips[8] = {
+            {0,0}, {0,0}, {86.5f,71.5f}, {86.5f,71.5f},
+            {86.5f,71.5f}, {90.5f,76.5f}, {41.5f,55.5f}, {41.5f,55.5f}
+        };
+        Vector2 tip = bladeTips[frame];
+        if (facingDirection < 0.0f) tip.x = FrameSize - tip.x; // 与原角色同步左右翻转。
+        DrawBlueStar({ destination.x + tip.x * Scale, destination.y + tip.y * Scale });
+        // 这里只是视觉提示，未增加任何弹反输入、成功判定或伤害规则。
+    }
 }
 
 void EnemyVisual::Unload()
