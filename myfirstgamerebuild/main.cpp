@@ -117,14 +117,23 @@ int main()
             }
             if (screen == Screen::Playing) // 返回标题的当帧，跳过旧战斗更新，但仍正常绘制和刷新输入
             {
-                combat.UpdateTimers(deltaTime); // 更新已有攻击倒计时，再允许启动下一次攻击
-                enemy.Update(deltaTime, world, player.GetBounds()); // 移动、攻击与2秒眩晕都使用正常时间
-                player.Update(deltaTime, input, world, combat, enemy); // 输入和角色物理；身体接触敌人不再扣血
-                combat.ResolvePlayerAttack(player, enemy);
-                combat.ResolveEnemyAttack(player, enemy); // 玩家攻击结算后，再检查敌人攻击
-                if (enemy.ConsumeStaggerStarted() && IsSoundValid(parrySound))
+                if (!player.IsDead()) // 玩家没有死亡，才更新战斗和角色运动
                 {
-                    PlaySound(parrySound); // 只在破防开始时播放一次，保留原音效速度与音高
+                    combat.UpdateTimers(deltaTime); // 推进攻击时间
+                    enemy.Update(deltaTime, world, player.GetBounds()); // 更新敌人AI和运动
+                    player.Update(deltaTime, input, world, combat, enemy); // 更新玩家输入和运动
+                    combat.ResolvePlayerAttack(player, enemy); // 结算玩家攻击
+                    combat.ResolveEnemyAttack(player, enemy); // 结算敌人攻击
+
+                    if (enemy.ConsumeStaggerStarted() && IsSoundValid(parrySound))
+                    {
+                        PlaySound(parrySound); // 破防开始时播放一次音效
+                    }
+                }
+
+                if (player.IsDead()) // 上面的敌人攻击可能刚刚让玩家死亡
+                {
+                    combat.Cancel(); // 死亡后立即清除攻击和连击预约
                 }
                 // 玩家移动和状态处理完成后，再结算攻击命中
                 camera.Update(player.GetBounds(), world.GetWidth()); // 使用玩家处理后的最新位置
