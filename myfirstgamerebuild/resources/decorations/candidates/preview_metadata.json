@@ -1,0 +1,50 @@
+{
+  "status": "static silhouette preview; not enabled in World",
+  "trees": [
+    {
+      "id": "oak",
+      "file": "tree_oak_v1.png",
+      "source": [
+        21,
+        267,
+        1079,
+        912
+      ],
+      "rootWithinSource": [
+        535,
+        912
+      ],
+      "previewWorldHeight": 128
+    },
+    {
+      "id": "pine",
+      "file": "tree_pine_v1.png",
+      "source": [
+        226,
+        82,
+        660,
+        1272
+      ],
+      "rootWithinSource": [
+        334,
+        1272
+      ],
+      "previewWorldHeight": 152
+    },
+    {
+      "id": "birch",
+      "file": "tree_birch_v1.png",
+      "source": [
+        153,
+        109,
+        813,
+        1190
+      ],
+      "rootWithinSource": [
+        357,
+        1190
+      ],
+      "previewWorldHeight": 142
+    }
+  ]
+}
