@@ -134,4 +134,8 @@
     <ClCompile Include="GameAudio.cpp"><Filter>源文件</Filter></ClCompile>
     <ClInclude Include="GameAudio.h"><Filter>头文件</Filter></ClInclude>
   </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="ParryEffects.cpp" />
+    <ClInclude Include="ParryEffects.h" />
+  </ItemGroup>
 </Project>

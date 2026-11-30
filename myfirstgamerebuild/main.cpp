@@ -11,6 +11,7 @@
 #include "TitleScreen.h"
 #include "GameText.h"
 #include "GameAudio.h"
+#include "ParryEffects.h"
 #include <filesystem>
 #include <array> // 固定两只敌人，避免复制持有纹理的Enemy对象
 
@@ -30,6 +31,7 @@ int main()
     std::array<Enemy, 2> enemies; // 首图两只，原图只使用第0只
     Enemy& enemy = enemies[0]; // 保留原Player/Hud接口需要的第一只引用，不复制对象
     Combat combat;
+    ParryEffects parryEffects; // 只管理成功パリィ后的短暂火花，不参与伤害
     PlayerVisual playerVisual;
     CameraController camera;
     GameAudio gameAudio;
@@ -52,6 +54,7 @@ int main()
     int defeatSelectedOption = 0; // 失败菜单当前选中项：0重新挑战，1返回标题
     auto resetEnemies = [&]()
     {
+        parryEffects.Clear(); // 开始、重试或切图时，旧火花不能留在新位置
         for (int i=0; i<static_cast<int>(enemies.size()); ++i)
             enemies[i].Reset(world.GetEnemySpawn(i), world.IsTutorial()); // 重试/开始/切图同时清两只的状态
     };
@@ -123,12 +126,14 @@ int main()
                 {
                     combat.Cancel(); // 清除攻击记录
                     defeatSelectedOption = 0; // 清除上次的菜单选择
+                    parryEffects.Clear(); // 返回标题不保留战斗残留
                     screen = Screen::Title; // 切回标题
                     // 继续走到EndDrawing，让raylib刷新输入，避免同一次点击再次触发标题按钮
                 }
             }
             if (screen == Screen::Playing) // 返回标题的当帧，跳过旧战斗更新，但仍正常绘制和刷新输入
             {
+                parryEffects.Update(deltaTime); // 先推进旧火花，再处理本帧新接触；失败画面也会自然散去
                 if (!player.IsDead()) // 玩家没有死亡，才更新战斗和角色运动
                 {
                     combat.UpdateTimers(deltaTime); // 推进攻击时间
@@ -160,6 +165,10 @@ int main()
                         if (combat.ResolvePlayerAttack(player, enemies[i])) gameAudio.PlayEnemyHit();
                     for (int i=0; i<world.GetEnemyCount(); ++i)
                         if (combat.ResolveEnemyAttack(player, enemies[i])) gameAudio.PlayPlayerHurt();
+
+                    ParryImpact impact;
+                    while (combat.ConsumeParryImpact(impact)) // 每次成功接触各产生一次，可处理同帧两次弹反
+                        parryEffects.Spawn(impact.position,impact.direction);
 
                     if (combat.ConsumeSwingStarted()) gameAudio.PlaySwing(); // 挥出时才响，预约按键不直接播放
                     for (int i=0; i<world.GetEnemyCount(); ++i)
@@ -204,6 +213,7 @@ int main()
             for (int i=0; i<world.GetEnemyCount(); ++i) enemies[i].Draw();
             combat.DrawAttackBox(player);
             playerVisual.Draw(player.GetBounds());
+            parryEffects.Draw(); // 和角色同一世界相机，画在角色前方以看清接触瞬间
             if (showCollision) DrawRectangleLinesEx(player.GetBounds(), 1.0f, LIME);
             EndMode2D();
             DrawHud(player, enemy, combat, playerVisual, world, showCollision, title.GetFont()); // 界面固定在窗口上

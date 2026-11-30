@@ -164,6 +164,8 @@
     <ClInclude Include="EnemyVisual.h" />
     <ClInclude Include="Combat.h" />
     <ClCompile Include="Combat.cpp" />
+    <ClCompile Include="ParryEffects.cpp" />
+    <ClInclude Include="ParryEffects.h" />
     <ClInclude Include="Player.h" />
     <ClCompile Include="Player.cpp" />
     <ClInclude Include="CameraController.h" />

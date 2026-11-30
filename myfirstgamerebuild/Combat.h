@@ -4,6 +4,13 @@
 class Player; // 前置声明：这里只需要知道有这个类型，避免头文件互相包含
 class Enemy;
 
+// 成功弹反当刻的表现通知：位置属于世界坐标，不保存玩家或敌人的引用。
+struct ParryImpact
+{
+    Vector2 position = {};
+    float direction = 1.0f; // 火花朝向：从玩家指向被弹开的敌人
+};
+
 // 保存三连击计时、方向、预约和每段一次命中；已有生效窗口与敌人命中时的弹反分支。
 class Combat
 {
@@ -12,6 +19,7 @@ public:
     void TryStart(bool pressed, bool playerAlive, float dashTimeLeft, float facingDirection);
     void Cancel(); // 声明一个取消攻击的功能，不返回结果
     bool IsAttacking() const;
+    bool ConsumeParryImpact(ParryImpact& impact); // 取出一次成功弹反的接触位置，供火花使用
     bool ConsumeSwingStarted(); // 本段首次进入生效窗口时返回true，第二次读取就是false
     bool IsAttackActive() const; // 声明：判断攻击是否处于伤害生效阶段，返回true或false
     float GetTimeLeft() const;
@@ -20,9 +28,10 @@ public:
     Rectangle GetAttackBox(const Rectangle& player) const;
     void DrawAttackBox(const Player& player) const;
     bool ResolvePlayerAttack(const Player& player, Enemy& enemy);
-    bool ResolveEnemyAttack(Player& player, Enemy& enemy) const; // 检查敌人挥刀，修改玩家血量和敌人命中记录
+    bool ResolveEnemyAttack(Player& player, Enemy& enemy); // 检查敌人挥刀，修改玩家血量和敌人命中记录
     // 两个Resolve都仅在实际扣血时返回true，主循环据此播放受击音效
 private:
+    std::vector<ParryImpact> parryImpacts; // 一帧内两只怪都被弹反时，各自保留一次通知
     float attackTimeLeft = 0.0f;
     float attackDirection = 1.0f;
     std::vector<const Enemy*> hitEnemies; // 只记对象地址，不复制敌人或纹理；新段/取消时清空

@@ -48,6 +48,7 @@ void Combat::TryStart(bool pressed, bool playerAlive, float dashTimeLeft, float 
 }
 void Combat::Cancel()
 {
+    parryImpacts.clear(); // 取消/重开/切图不保留上一帧尚未取走的表现通知
     hitEnemies.clear(); // 取消、死亡、重开或切图后不残留本段命中名单
     attackTimeLeft = 0.0f; // 清除攻击剩余时间
     comboStep = 0;         // 清除当前攻击段数
@@ -55,6 +56,13 @@ void Combat::Cancel()
     swingSoundPlayed = false; // 取消后不残留待播放的挥剑声
 }
 bool Combat::IsAttacking() const { return attackTimeLeft > 0; }
+bool Combat::ConsumeParryImpact(ParryImpact& impact)
+{
+    if (parryImpacts.empty()) return false; // 没有成功接触，就不能产生火花
+    impact = parryImpacts.back(); // 把这次位置交给调用者
+    parryImpacts.pop_back(); // 取走后删除，避免同一次弹反每帧重播
+    return true;
+}
 bool Combat::ConsumeSwingStarted()
 {
     if (!IsAttackActive() || swingSoundPlayed) return false;
@@ -155,7 +163,7 @@ bool Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
     }
     return false;
 }
-bool Combat::ResolveEnemyAttack(Player& player, Enemy& enemy) const
+bool Combat::ResolveEnemyAttack(Player& player, Enemy& enemy)
 {
     if (player.IsDead() || !enemy.IsAttackActive() || enemy.HasHitPlayer())
     {
@@ -170,6 +178,14 @@ bool Combat::ResolveEnemyAttack(Player& player, Enemy& enemy) const
         if (player.IsParrying())
         {
             enemy.OnParried(); // 通知这个敌人：你的这一刀被弹反了
+            const Rectangle& body = player.GetBounds();
+            const Rectangle& enemyBody = enemy.GetBounds();
+            float direction = enemyBody.x+enemyBody.width/2 >= body.x+body.width/2 ? 1.0f : -1.0f;
+            float x = direction > 0 ? std::min(body.x+body.width,attackBox.x+attackBox.width)
+                                     : std::max(body.x,attackBox.x); // 选择靠近武器一侧的实际重叠边缘
+            float top = std::max(body.y,attackBox.y);
+            float bottom = std::min(body.y+body.height,attackBox.y+attackBox.height);
+            parryImpacts.push_back({{x,top+(bottom-top)*0.2f},direction}); // 接触当帧通知，不与破防奖励绑定
             TraceLog(LOG_INFO, "PARRY SUCCESS"); // 保留成功日志
         }
         else
