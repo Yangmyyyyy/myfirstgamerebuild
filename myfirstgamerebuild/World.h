@@ -33,12 +33,14 @@ public:
     float GetHeight() const;
 private:
     void DrawCliffEdges() const; // 只给没有相邻地块遮挡的竖面补装饰
-    struct TreeDecoration { Vector2 feet; int palette; int phase; }; // 每棵只存位置、树冠色和错开的动画起点
+    enum class TreeSpecies { Original, Oak, Pine, Birch };
+    struct TreeDecoration { Vector2 feet; TreeSpecies species; float height; int phase; }; // 按高度等比例缩放，根部位置不变
     struct SmallDecoration { int sprite; Vector2 feet; float scale; };
     std::vector<TreeDecoration> trees;
     std::vector<SmallDecoration> smallDecorations;
     float decorationTime = 0.0f;
-    Texture2D treeTexture = {};
+    Texture2D treeTexture = {}; // 少量原16帧动态树
+    Texture2D treeTypes[3] = {}; // 已认可的阔叶/针叶/桦树，每种只载入一张共享纹理
     Texture2D smallDecorationTexture = {};
     Shader foliageShader = {};
     int foliageLocations[3] = {-1,-1,-1};

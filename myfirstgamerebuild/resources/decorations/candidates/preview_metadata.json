@@ -1,5 +1,5 @@
 {
-  "status": "static silhouette preview; not enabled in World",
+  "status": "approved and enabled in World; three single-frame species, per-instance height in World.cpp",
   "trees": [
     {
       "id": "oak",

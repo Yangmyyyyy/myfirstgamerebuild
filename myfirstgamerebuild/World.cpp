@@ -10,6 +10,12 @@ void World::Load(const char* resourceDirectory)
     const std::filesystem::path resourceDir(resourceDirectory);
     const auto decorations = resourceDir / "decorations";
     treeTexture = LoadTexture((decorations/"AnimatedAutum.png").string().c_str());
+    const char* treeFiles[] = {"tree_oak_v1.png","tree_pine_v1.png","tree_birch_v1.png"};
+    for (int i=0;i<3;++i)
+    {
+        treeTypes[i] = LoadTexture((decorations/"candidates"/treeFiles[i]).string().c_str());
+        if (treeTypes[i].id != 0) SetTextureFilter(treeTypes[i],TEXTURE_FILTER_POINT);
+    }
     smallDecorationTexture = LoadTexture((decorations/"Freedecorations.png").string().c_str());
     if (treeTexture.id != 0) SetTextureFilter(treeTexture,TEXTURE_FILTER_POINT);
     if (smallDecorationTexture.id != 0) SetTextureFilter(smallDecorationTexture,TEXTURE_FILTER_POINT);
@@ -161,6 +167,11 @@ void World::DrawCliffEdges() const
 
 void World::Unload()
 {
+    for (Texture2D& texture : treeTypes)
+    {
+        if (texture.id != 0) UnloadTexture(texture);
+        texture = {};
+    }
     if (treeTexture.id != 0) UnloadTexture(treeTexture);
     if (smallDecorationTexture.id != 0) UnloadTexture(smallDecorationTexture);
     if (IsShaderValid(foliageShader)) UnloadShader(foliageShader);
@@ -210,27 +221,42 @@ void World::SetLevel(LevelId level)
     decorationTime = 0.0f;
     if (IsTutorial())
     {
+        // 大小和间距固定搭配，不每次切镜头重新随机；关键落点留空，树根与地面顶面对齐。
         trees = {
-            {{80,550},0,0}, {{650,550},1,5}, {{970,550},3,10},
-            {{1335,480},0,2}, {{1680,330},1,7}, {{2480,330},3,12},
-            {{2820,550},0,3}, {{3170,550},2,8}, {{3470,550},1,13}, {{3660,550},0,4}
+            {{80,550},TreeSpecies::Original,100,0},
+            {{610,550},TreeSpecies::Oak,135,0},
+            {{880,550},TreeSpecies::Birch,156,0},
+            {{1330,480},TreeSpecies::Pine,110,0},
+            {{1580,330},TreeSpecies::Birch,84,0},
+            {{2480,330},TreeSpecies::Oak,116,0},
+            {{2755,550},TreeSpecies::Pine,168,0},
+            {{3060,550},TreeSpecies::Birch,138,0},
+            {{3420,550},TreeSpecies::Oak,146,0},
+            {{3590,550},TreeSpecies::Original,98,5},
+            {{3865,550},TreeSpecies::Pine,144,0}
         };
+        // 0石头、1小草；木头已从摆放数据和可选图块中一起移除。
         smallDecorations = {
-            {0,{320,550},2}, {2,{450,550},2}, {3,{730,550},2}, {1,{1040,550},2},
-            {2,{1250,480},2}, {3,{1420,480},2}, {0,{1570,330},2}, {2,{1750,330},2},
-            {3,{2410,330},2}, {2,{2570,330},2}, {1,{2730,550},2}, {3,{3030,550},2},
-            {2,{3360,550},2}, {0,{3590,550},2}, {3,{3820,550},2}
+            {0,{450,550},2}, {1,{730,550},2}, {0,{1250,480},2}, {1,{1420,480},2},
+            {0,{1750,330},2}, {1,{2410,330},2}, {0,{2570,330},2},
+            {1,{3030,550},2}, {0,{3360,550},2}, {1,{3820,550},2}
         };
     }
     else
     {
         trees = {
-            {{80,550},1,0}, {{700,550},0,5}, {{1060,550},3,10}, {{1410,550},2,2},
-            {{1830,550},0,7}, {{2200,550},1,12}, {{2670,550},3,3}, {{2870,550},0,8}
+            {{90,550},TreeSpecies::Oak,118,0},
+            {{700,550},TreeSpecies::Birch,144,0},
+            {{1030,550},TreeSpecies::Pine,174,0},
+            {{1430,550},TreeSpecies::Oak,148,0},
+            {{1770,550},TreeSpecies::Original,98,7},
+            {{2100,550},TreeSpecies::Birch,132,0},
+            {{2470,550},TreeSpecies::Pine,150,0},
+            {{2820,550},TreeSpecies::Oak,122,0}
         };
         smallDecorations = {
-            {2,{230,430},2}, {3,{525,330},2}, {0,{570,550},2}, {3,{840,550},2},
-            {2,{1190,550},2}, {1,{1580,550},2}, {3,{1980,550},2}, {2,{2390,550},2}, {0,{2770,550},2}
+            {0,{230,430},2}, {1,{525,330},2}, {1,{840,550},2},
+            {0,{1190,550},2}, {1,{1980,550},2}, {0,{2390,550},2}
         };
     }
     fallRespawnPoint = GetPlayerSpawn(); // 开新关卡才重置安全点，普通跌落不会重开关卡
@@ -332,40 +358,52 @@ void World::UpdateDecorations(float deltaTime)
 
 void World::DrawDecorations() const
 {
-    constexpr float scale = 2.0f;
-    constexpr int cell = 64;
-    constexpr int footY = 62; // 原图最后两行是半透明阴影，实心树根在第62行底部
-    // 四套树冠色：森林绿、黄绿、少量红棕、偏冷绿。每组是亮/中/暗三色。
-    const Color palettes[4][3] = {
+    struct TreeClip { Rectangle source; Vector2 root; };
+    // 只裁透明留白；root为相对source左上角的树根位置，保留原来三种造型与配色。
+    const TreeClip clips[] = {
+        {{21,267,1079,912},{535,912}},
+        {{226,82,660,1272},{334,1272}},
+        {{153,109,813,1190},{357,1190}}
+    };
+    const Color originalLeafColors[2][3] = {
         {{134,158,67,255},{80,113,53,255},{48,72,40,255}},
-        {{161,174,79,255},{111,133,57,255},{64,85,42,255}},
-        {{183,130,65,255},{135,83,45,255},{74,50,35,255}},
-        {{111,147,87,255},{66,107,65,255},{38,67,48,255}}
+        {{161,174,79,255},{111,133,57,255},{64,85,42,255}}
     };
     bool recolor = IsShaderValid(foliageShader) && foliageLocations[0]>=0 && foliageLocations[1]>=0 && foliageLocations[2]>=0;
-    if (treeTexture.id != 0)
+    for (const TreeDecoration& tree : trees)
     {
-        for (const TreeDecoration& tree : trees)
+        if (tree.species != TreeSpecies::Original)
         {
-            int frame = (static_cast<int>(decorationTime/0.12f)+tree.phase)%16;
-            if (recolor)
-            {
-                for (int i=0;i<3;++i)
-                {
-                    Color c = palettes[tree.palette][i];
-                    float rgb[] = {c.r/255.0f,c.g/255.0f,c.b/255.0f};
-                    SetShaderValue(foliageShader,foliageLocations[i],rgb,SHADER_UNIFORM_VEC3);
-                }
-                BeginShaderMode(foliageShader); // 仅树冠换色；原图、树干和动画轮廓不变
-            }
-            Rectangle source = {static_cast<float>(frame*cell),0,cell,cell};
-            Rectangle target = {tree.feet.x-cell*scale/2,tree.feet.y-footY*scale,cell*scale,cell*scale};
-            DrawTexturePro(treeTexture,source,target,{0,0},0,WHITE);
-            if (recolor) EndShaderMode();
+            int index = static_cast<int>(tree.species)-1; // Oak/Pine/Birch分别对应三张图的0/1/2
+            if (treeTypes[index].id == 0) continue;
+            const TreeClip& clip = clips[index];
+            float scale = tree.height/clip.source.height; // 横竖使用同一个比例，不拉变树形
+            Rectangle target = {tree.feet.x-clip.root.x*scale,tree.feet.y-clip.root.y*scale,
+                clip.source.width*scale,clip.source.height*scale};
+            DrawTexturePro(treeTypes[index],clip.source,target,{0,0},0,WHITE);
+            continue; // 新树当前为已确认的单帧造型，不伪称拥有原树的16帧动画
         }
+        if (treeTexture.id == 0) continue;
+        int frame = (static_cast<int>(decorationTime/0.12f)+tree.phase)%16;
+        if (recolor)
+        {
+            for (int i=0;i<3;++i)
+            {
+                Color c = originalLeafColors[tree.phase%2][i];
+                float rgb[] = {c.r/255.0f,c.g/255.0f,c.b/255.0f};
+                SetShaderValue(foliageShader,foliageLocations[i],rgb,SHADER_UNIFORM_VEC3);
+            }
+            BeginShaderMode(foliageShader);
+        }
+        constexpr float cell = 64.0f;
+        constexpr float footY = 62.0f; // 原图底部两行半透明阴影不算实心树根
+        float scale = tree.height/footY;
+        DrawTexturePro(treeTexture,{frame*cell,0,cell,cell},
+            {tree.feet.x-cell*scale/2,tree.feet.y-tree.height,cell*scale,cell*scale},{0,0},0,WHITE);
+        if (recolor) EndShaderMode();
     }
-    // 只取木枝、石头和小草格子；路灯与仙人掌所在区域完全不绘制。
-    const Rectangle sprites[] = {{49,17,14,14},{49,33,14,14},{65,51,14,11},{64,66,16,14}};
+    // 只保留石头和小草，不再取木枝格子；路灯与仙人掌也不绘制。
+    const Rectangle sprites[] = {{65,51,14,11},{64,66,16,14}};
     if (smallDecorationTexture.id != 0)
         for (const SmallDecoration& item : smallDecorations)
         {
