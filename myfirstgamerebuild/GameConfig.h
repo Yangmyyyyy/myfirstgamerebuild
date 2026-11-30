@@ -14,7 +14,6 @@ namespace GameConfig
     constexpr float EnemyHurtVolume = 0.45f;
     constexpr float PlayerHurtVolume = 0.65f;
     constexpr float SlideVolume = 0.85f; // 滑铲擦土声的独立音量，0静音、1为原素材音量
-    constexpr float ParrySuccessVolume = 0.92f; // 突出盾沿接触的金属声，保留混音余量
     constexpr int ScreenWidth = 1000;
     constexpr int ScreenHeight = 600;
     constexpr float WorldWidth = 3000.0f;
