@@ -62,10 +62,27 @@ void TitleScreen::Load(const char* resourceDirectory)
         GameText::Health, GameText::EnemyHealth, GameText::Attacking, GameText::Controls, GameText::Debug }) addText(text);
     for (const char* text : GameText::CreditsLines) addText(text);
     for (const char* text : GameText::MotionNames) addText(text);
-    // 原生16点字体按整数倍绘制，让日文与像素素材保持一致；不依赖电脑安装日文字体。
-    font = LoadFontEx((folder / "fonts" / "DotGothic16-Regular.ttf").string().c_str(),
-        16, glyphs.data(), static_cast<int>(glyphs.size()));
-    if (IsFontValid(font)) SetTextureFilter(font.texture, TEXTURE_FILTER_POINT);
+    // FONT_BITMAP直接生成不带灰色抗锯齿边缘的字形，放大后笔画清楚，不把小号灰边一起放大。
+    int dataSize = 0;
+    unsigned char* fontData = LoadFileData((folder / "fonts" / "DotGothic16-Regular.ttf").string().c_str(), &dataSize);
+    if (fontData != nullptr)
+    {
+        font.baseSize = 24; // 24点能容纳完整日文字形；使用24/48/72点整数倍绘制
+        font.glyphPadding = 1;
+        font.glyphs = LoadFontData(fontData, dataSize, font.baseSize, glyphs.data(),
+            static_cast<int>(glyphs.size()), FONT_BITMAP, &font.glyphCount);
+        UnloadFileData(fontData); // 字形已读取，释放原字体文件的临时数据
+        if (font.glyphs != nullptr && font.glyphCount > 0)
+        {
+            Image atlas = GenImageFontAtlas(font.glyphs, &font.recs, font.glyphCount,
+                font.baseSize, font.glyphPadding, 0);
+            font.texture = LoadTextureFromImage(atlas);
+            UnloadImage(atlas);
+            SetTextureFilter(font.texture, TEXTURE_FILTER_POINT); // 最近邻取样，禁止把相邻像素混成模糊边缘
+        }
+    }
+    if (!IsFontValid(font)) font = GetFontDefault(); // 资源缺失时保留可运行的文字回退
+
     selected = 0;
     showingCredits = false;
     runTime = 0.0f;
@@ -133,7 +150,7 @@ void TitleScreen::DrawButton(Rectangle bounds, const char* label, bool active) c
         DrawTextureNPatch(button, patch, bounds, {0,0}, 0, active ? Color{245,255,232,255} : WHITE);
     }
     else DrawPanel(bounds);
-    DrawCentered(label, bounds, 32, Ink);
+    DrawCentered(label, bounds, 48, Ink);
     if (active)
     {
         int x = static_cast<int>(bounds.x) - 19, y = static_cast<int>(bounds.y + bounds.height / 2);
@@ -149,7 +166,7 @@ void TitleScreen::Draw() const
     else ClearBackground(SKYBLUE);
     Rectangle title = {236,98,528,80};
     DrawPanel(title);
-    DrawCentered(GameText::Title, title, 48, Ink);
+    DrawCentered(GameText::Title, title, 72, Ink);
 
     // 复用现有骑士原图与脚底锚点，放大3倍；没有重绘、变形或黑色背景框。
     const auto& clip = HeroAnimationData::Clips[2];
@@ -164,16 +181,16 @@ void TitleScreen::Draw() const
     DrawButton(ButtonBounds(0),GameText::Start,selected==0);
     DrawButton(ButtonBounds(1),GameText::Credits,selected==1);
     DrawButton(ButtonBounds(2),GameText::Quit,selected==2);
-    DrawCentered(GameText::MenuHelp,{270,551,620,24},16,Ink);
+    DrawCentered(GameText::MenuHelp,{210,548,740,32},24,Ink);
     if (showingCredits)
     {
         DrawRectangleRec(screen,Fade(Ink,0.28f));
         DrawPanel({176,180,648,368});
-        DrawCentered(GameText::CreditsTitle,{196,200,608,40},32,Ink);
+        DrawCentered(GameText::CreditsTitle,{196,196,608,48},48,Ink);
         int y=256;
         for (const char* line : GameText::CreditsLines)
         {
-            DrawTextEx(font,line,{218,static_cast<float>(y)},16,0,Ink);
+            DrawTextEx(font,line,{218,static_cast<float>(y)},24,0,Ink);
             y+=25;
         }
         DrawButton({372,462,256,64},GameText::Back,true);

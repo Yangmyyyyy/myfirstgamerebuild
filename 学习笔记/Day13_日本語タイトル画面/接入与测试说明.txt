@@ -13,3 +13,10 @@
 - 预览：MyFirstGame/outputs/title-screen/title-preview.gif；实际主循环截图actual-title.png/actual-credits.png/actual-gameplay.png。来源：https://github.com/fontworks-fonts/DotGothic16 、https://github.com/google/fonts/tree/main/ofl/dotgothic16 、https://tiopalada.itch.io/tiny-rpg---dragon-regalia-gui 。
 
 运行：Visual Studio选择Debug/x64，Ctrl+Shift+B，F5。标题键盘上下/W/S选择，Enter确认；也可鼠标点击。制作信息页Esc/Enter或もどる返回。はじめる进入原关卡，游戏内Esc退出。
+
+### Day13 · 用户要求字体更清晰（当前字体方案）
+- 用户反馈标题文字太糊。读源码发现此前LoadFontEx以16点生成抗锯齿字形，再以32/48点放大，灰色边缘和密集汉字导致发虚。
+- 助手已改LoadFileData→LoadFontData(FONT_BITMAP)→GenImageFontAtlas→LoadTextureFromImage，字形无灰色抗锯齿边缘，保持TEXTURE_FILTER_POINT；基础字号提高为24点，绘制24/48/72点整数倍。首次只改16点位图仍导致复杂汉字粘连，查看画面后改为24点，未把粘连版本交付为最终。
+- 当前标题72点，按钮/制作信息标题48点，制作信息正文/底部提示24点；HUD也改24/48/72点，避免1.5倍取样。背景、原骑士跑步、按钮功能和主面板位置保留，底部提示区域小幅适配大字。仍全日文。
+- 正式Debug/x64构建通过（已有LNK4098），当前实际标题/说明页/游戏HUD截图均已查看，日文笔画分离且可读；现有日文字形与菜单/主循环截图验证通过。此次属于助手代做/待学习，观感仍等用户确认。验证工具一度误从临时目录启动，改到正式游戏资源目录后通过，未把资源路径错误当作游戏逻辑问题。
+- 字体生成接口沿用本地raylib6.2头文件实际声明（LoadFontData末尾需glyphCount输出指针），未照搬旧版签名。原TTF/OFL不变。
