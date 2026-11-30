@@ -31,8 +31,10 @@ public:
     float GetWidth() const;
     float GetHeight() const;
 private:
+    void DrawCliffEdges() const; // 只给没有相邻地块遮挡的竖面补装饰
     Texture2D forestTexture = {};
     Texture2D terrainTexture = {};
+    Texture2D cliffEdgeTexture = {}; // 窄幅崖面：裂缝、石沿、少量苔草，不参与碰撞
     Texture2D floatingTerrainTexture = {}; // 用户提供的透明悬空平台，独立于高台纹理
     Vector2 fallRespawnPoint = {480, 280}; // 当前关卡的安全复位点
     LevelId currentLevel = LevelId::Main; // 默认保留原关卡；标题开始时显式进入教学图

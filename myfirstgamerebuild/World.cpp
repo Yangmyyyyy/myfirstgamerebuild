@@ -12,6 +12,8 @@ void World::Load(const char* resourceDirectory)
     // 直接载入用户选定的两张PNG，保留原图透明度、颜色和轮廓。
     terrainTexture = LoadTexture((resourceDir / "terrain_user_cliff.png").string().c_str());
     floatingTerrainTexture = LoadTexture((resourceDir / "terrain_user_platform.png").string().c_str());
+    cliffEdgeTexture = LoadTexture((resourceDir / "terrain_cliff_edge_v1.png").string().c_str());
+    if (cliffEdgeTexture.id != 0) SetTextureFilter(cliffEdgeTexture, TEXTURE_FILTER_POINT);
     if (terrainTexture.id != 0) SetTextureFilter(terrainTexture, TEXTURE_FILTER_POINT);
     if (floatingTerrainTexture.id != 0) SetTextureFilter(floatingTerrainTexture, TEXTURE_FILTER_POINT);
 }
@@ -93,15 +95,69 @@ void World::DrawPlatforms() const
         Rectangle cornerBounds = {platform.x,platform.y,platform.width+4,platform.height};
         DrawTerrainPiece(terrainTexture,corner,{platform.x+platform.width-16,platform.y,20,24},cornerBounds);
     }
+    DrawCliffEdges(); // 原地块画完后，再补实际露出的崖面，玩家仍在后面绘制
+}
+
+void World::DrawCliffEdges() const
+{
+    if (cliffEdgeTexture.id == 0) return;
+    struct Span { float top; float bottom; }; // 一段没有被相邻地形遮住的竖直范围
+    constexpr float sourceLeft = 260.0f;
+    constexpr float sourceWidth = 300.0f;
+    constexpr float scale = 0.1f; // 生成素材的大像素缩到当前地块的密度
+    constexpr float boundaryInSource = 450.0f; // 让主要暗面贴着真实平台边界
+    float height = cliffEdgeTexture.height * scale;
+    for (const Rectangle& platform : platforms)
+    {
+        if (platform.height < 50) continue; // 薄悬空平台已有自己的底部轮廓
+        for (int side=0; side<2; ++side) // 0左侧镜像，1右侧原方向
+        {
+            bool rightSide = side == 1;
+            float edge = rightSide ? platform.x+platform.width : platform.x;
+            std::vector<Span> exposed = {{platform.y+18,platform.y+platform.height}};
+            for (const Rectangle& other : platforms)
+            {
+                if (&other == &platform) continue;
+                float otherEdge = rightSide ? other.x : other.x+other.width;
+                if (std::fabs(otherEdge-edge) > 0.1f) continue;
+                std::vector<Span> remaining;
+                for (Span span : exposed)
+                {
+                    float top = std::max(span.top,other.y);
+                    float bottom = std::min(span.bottom,other.y+other.height);
+                    if (top >= bottom) remaining.push_back(span);
+                    else
+                    {
+                        if (span.top < top) remaining.push_back({span.top,top});
+                        if (bottom < span.bottom) remaining.push_back({bottom,span.bottom});
+                    }
+                }
+                exposed = remaining; // 被邻居挡住的部分不再画，不盖住低一级的草面
+            }
+            float width = sourceWidth*scale;
+            float edgeOffset = (boundaryInSource-sourceLeft)*scale;
+            float x = rightSide ? edge-edgeOffset : edge-(width-edgeOffset);
+            Rectangle source = {sourceLeft,0,rightSide?sourceWidth:-sourceWidth,static_cast<float>(cliffEdgeTexture.height)};
+            for (Span span : exposed)
+                for (float y=platform.y+18; y<span.bottom; y+=height)
+                {
+                    Rectangle tile = {x,y,width,height};
+                    Rectangle visible = {x,span.top,width,span.bottom-span.top};
+                    DrawTerrainPiece(cliffEdgeTexture,source,tile,visible);
+                }
+        }
+    }
 }
 
 void World::Unload()
 {
     if (forestTexture.id != 0) UnloadTexture(forestTexture);
     if (terrainTexture.id != 0) UnloadTexture(terrainTexture);
+    if (cliffEdgeTexture.id != 0) UnloadTexture(cliffEdgeTexture);
     if (floatingTerrainTexture.id != 0) UnloadTexture(floatingTerrainTexture);
     forestTexture = {};
     terrainTexture = {};
+    cliffEdgeTexture = {};
     floatingTerrainTexture = {};
 }
 
