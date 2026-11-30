@@ -180,7 +180,7 @@ void World::SetLevel(LevelId level)
             {1200, 480, 300, 120}, // 比平地高70：单跳能上
             {1500, 330, 300, 270}, // 再高150：需要二段跳
             // 1800～2280没有地面：真实悬崖，不用隐藏的屏幕底边托住玩家
-            {2280, 330, 320, 270}, // 对岸高台，前端红块用于练冲刺无敌
+            {2280, 330, 320, 270}, // 对岸高台，仙人掌占位障碍已按用户要求移除
             {2600, 550, 1400, 50} // 右侧空地，两个战斗教学敌人以后再放
         };
     }
@@ -235,7 +235,6 @@ void World::DrawExit(const Font& font) const
 
 
 bool World::HasEnemies() const { return !IsTutorial(); }
-Rectangle World::GetTutorialHazard() const { return {2280, 260, 60, 70}; }
 
 void World::UpdateTutorialCheckpoint(const Rectangle& player, bool grounded)
 {
@@ -246,12 +245,6 @@ void World::UpdateTutorialCheckpoint(const Rectangle& player, bool grounded)
 }
 
 Vector2 World::GetFallRespawnPoint() const { return fallRespawnPoint; }
-
-void World::DrawTutorialHazard() const
-{
-    if (IsTutorial()) DrawRectangleRec(GetTutorialHazard(),RED); // 按用户草图先用红块，之后再换仙人掌贴图
-}
-
 
 void World::DrawTutorialGuides(const Font& font) const
 {
@@ -264,10 +257,10 @@ void World::DrawTutorialGuides(const Font& font) const
     };
     const Guide guides[] = {
         {{380,380},0,2},   // 出生平地：先学移动/跑步
-        {{1110,350},2,2},  // 第一台阶前：单次跳跃
-        {{1450,210},4,2},  // 高台旁：空中再按一次
-        {{1740,90},6,3},   // 起跳前就能读到：跑动、二段跳、冲刺穿过红块
-        {{3770,350},9,2}   // 最右出口：说明E交互
+        {{1110,350},2,1},  // 单跳只保留Space操作句
+        {{1450,210},3,1},  // 二段跳合并为用户指定的一句
+        {{1740,90},4,1},   // 冲刺只保留日文的C操作句
+        {{3770,350},5,2}   // 删除前面文案后，出口两行的起始下标也同步前移
     };
     constexpr float size = 24.0f; // 和已打包的24点位图字体一致，不另用小号缩糊的文字
     constexpr float lineSpacing = 34.0f;
@@ -282,7 +275,8 @@ void World::DrawTutorialGuides(const Font& font) const
             Vector2 position = {std::round(guide.position.x-width/2),guide.position.y+row*lineSpacing};
             for (Vector2 offset : offsets)
                 DrawTextEx(font,text,{position.x+offset.x,position.y+offset.y},size,0,outline);
-            Color color = row == 0 ? Color{255,230,157,255} : Color{248,246,226,255};
+            bool keyInstruction = row == 0 || guide.firstLine+row == 1; // Shift是第1号文案，和A/D用同一淡金样式
+            Color color = keyInstruction ? Color{255,230,157,255} : Color{248,246,226,255};
             DrawTextEx(font,text,position,size,0,color); // 没有随时间或玩家坐标变化，文字固定悬在地图上
         }
     }

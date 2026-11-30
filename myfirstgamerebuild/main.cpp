@@ -135,15 +135,7 @@ int main()
                             player.RespawnAt(world.GetFallRespawnPoint()); // 回左崖安全点，保留当前血量
                             combat.Cancel();
                         }
-                        else if (CheckCollisionRecs(player.GetBounds(), world.GetTutorialHazard()) &&
-                            !player.IsDashInvincible() && !player.IsBeingKnockedBack())
-                        {
-                            Rectangle hazard = world.GetTutorialHazard();
-                            float center = player.GetBounds().x + player.GetBounds().width / 2;
-                            float direction = center < hazard.x + hazard.width / 2 ? -1.0f : 1.0f;
-                            player.ApplyTutorialKnockback(direction); // 红块只击飞，冲刺无敌可以穿过
-                            combat.Cancel();
-                        }
+
                     }
                     if (world.IsTutorial() && input.interactPressed &&
                         CheckCollisionRecs(player.GetBounds(), world.GetExitBounds()))
@@ -197,7 +189,6 @@ int main()
             world.DrawPlatforms();
             world.DrawTutorialGuides(title.GetFont()); // 与平台同一世界坐标，镜头移动时自然移出画面
             world.DrawExit(title.GetFont()); // 世界坐标下画教学出口；正式图自动不画
-            world.DrawTutorialHazard(); // 红色占位陷阱，不是挡住冲刺的墙体
             if (world.HasEnemies()) enemy.Draw();
             combat.DrawAttackBox(player);
             playerVisual.Draw(player.GetBounds());

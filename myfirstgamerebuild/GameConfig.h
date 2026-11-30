@@ -15,10 +15,7 @@ namespace GameConfig
     constexpr int ScreenWidth = 1000;
     constexpr int ScreenHeight = 600;
     constexpr float WorldWidth = 3000.0f;
-    constexpr float TutorialWorldWidth = 4000.0f; // 按草图预留开场平地、跳跃/冲刺机关和右侧战斗空地
-    constexpr float TutorialKnockbackDuration = 0.25f; // 红块击飞时短暂由击退控制位移
-    constexpr float TutorialKnockbackSpeed = 400.0f; // 红块只推动，不扣血
-    constexpr float TutorialKnockbackUpSpeed = 80.0f; // 击飞时略微抬起，再自然下落
+    constexpr float TutorialWorldWidth = 4000.0f; // 按草图预留开场平地、跳跃/冲刺练习区和右侧战斗空地
     constexpr float PlayerWidth = 40.0f;
     constexpr float PlayerHeight = 40.0f;
     constexpr float PlayerHurtDuration = 0.18f; // 原版单帧受击姿势的显示时间，独立于1秒受伤冷却

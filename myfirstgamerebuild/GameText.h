@@ -28,9 +28,9 @@ namespace GameText
     // 第一张地图的空中提示。按行保存，World决定它们在世界里的固定位置。
     inline constexpr const char* WorldGuideLines[] = {
         "A / D：移動", "Shift：走る",
-        "Space：ジャンプ", "足場に飛び乗ろう",
-        "空中でもう一度 Space", "二段ジャンプで高い足場へ",
-        "Shiftで助走、二段ジャンプ", "Cで回避、赤い障害物を通過", "落ちても体力は減りません",
+        "Space：ジャンプ",
+        "空中でSpace：二段ジャンプ",
+        "C：ダッシュ（敵をすり抜けられる）",
         "E：次のステージへ", "出口の中で押そう"
     };
     inline constexpr const char* Defeat = "倒れました";
