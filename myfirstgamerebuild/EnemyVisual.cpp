@@ -38,13 +38,14 @@ void EnemyVisual::Load(const char* resourceDirectory)
     Unload();
     const auto folder = std::filesystem::path(resourceDirectory) / "enemies" / "goblin";
     const char* files[] = {
-        "Idle.png",     // 下标0：待机
-        "Run.png",      // 下标1：跑步
-        "Take Hit.png", // 下标2：受击
-        "Death.png",    // 下标3：死亡
-        "Attack.png"   // 下标4：攻击，追加到最后，不改变旧编号
+     "Idle.png",                    // 下标0：待机
+     "Run.png",                     // 下标1：跑步
+     "Take Hit.png",                // 下标2：受击
+     "Death.png",                   // 下标3：死亡
+     "Attack.png",                  // 下标4：攻击；后面还有一项，所以补上逗号
+     "Staggered_user_20261130.png"   // 下标5：你选的12帧破防图集
     };
-    for (int i = 0; i < 5; ++i) // i依次取0、1、2、3、4，加载上面的5张图片
+    for (int i = 0; i < 6; ++i) // i依次取0到5，把6张动作图集全部加载
     {
         textures[i] = LoadTexture((folder / files[i]).string().c_str());
         if (textures[i].id != 0) SetTextureFilter(textures[i], TEXTURE_FILTER_POINT);
@@ -53,19 +54,31 @@ void EnemyVisual::Load(const char* resourceDirectory)
 
 void EnemyVisual::OnDamage(bool dead)
 {
+    if (!dead && staggerTimeLeft > 0.0f) return; // 眩晕中挨普通攻击，不重置眩晕动作进度
+    staggerTimeLeft = 0.0f; // 死亡或普通受击不沿用旧破防外观
     motion = dead ? Motion::Dead : Motion::Hurt;
     animationTime = 0.0f; // 结算发生在Draw前，命中当帧就能显示首帧。
     hurtTimeLeft = dead ? 0.0f : HurtDuration;
 }
 
+void EnemyVisual::OnStaggered()
+{
+    motion = Motion::Staggered;
+    staggerTimeLeft = GameConfig::EnemyStaggerDuration; // 命中当帧就能绘制第一张受击图
+    hurtTimeLeft = 0.0f; // 普通受击计时与这次完整破防分开
+    animationTime = 0.0f;
+}
+
 void EnemyVisual::Update(float deltaTime, bool moving, bool dead, float facing,
-    bool attacking, float timeLeft) // 接收调用处传来的出刀信息
+    bool attacking, float timeLeft, float staggerLeft) // 与头文件中的参数对应
 {
     facingDirection = facing;
+    staggerTimeLeft = dead ? 0.0f : staggerLeft; // 直接读取真实计时快照，不再用缩放时间重复扣一次
     attackElapsed = GameConfig::EnemyAttackDuration - timeLeft; // 出刀总时长减剩余时间，得到已经过的时间
     Motion next = Motion::Idle;
     if (dead) next = Motion::Dead; // 死亡优先
-    else if (hurtTimeLeft > 0.0f) next = Motion::Hurt; // 然后是受击
+    else if (staggerLeft > 0.0f) next = Motion::Staggered; // 还有眩晕时间，就选择破防动作
+    else if (hurtTimeLeft > 0.0f) next = Motion::Hurt; // 其他情况下才考虑普通受击
     else if (attacking) next = Motion::Attack; // 正在出刀，选择攻击
     else if (moving) next = Motion::Walk; // 其他情况再考虑走路
 
@@ -76,7 +89,11 @@ void EnemyVisual::Update(float deltaTime, bool moving, bool dead, float facing,
 
 void EnemyVisual::Draw(const Rectangle& body) const
 {
-    const int animation = static_cast<int>(motion);
+    int animation = static_cast<int>(motion);
+    float staggerElapsed = GameConfig::EnemyStaggerDuration - staggerTimeLeft;
+    bool staggerImpact = motion == Motion::Staggered &&
+        staggerElapsed < GameConfig::StaggerImpactDuration;
+    if (staggerImpact) animation = static_cast<int>(Motion::Hurt); // 前0.4秒使用原受击图，仍属于破防状态
     if (motion == Motion::Dead && animationTime >= DeathDuration) return;
     if (textures[animation].id == 0)
     {
@@ -85,7 +102,14 @@ void EnemyVisual::Draw(const Rectangle& body) const
     }
 
     int frame = 0;
-    if (motion == Motion::Hurt)
+    if (staggerImpact)
+    {
+        const int originalFrames[] = { 0, 2, 3 }; // 与普通受击相同，跳过原图的白色帧
+        float progress = staggerElapsed / GameConfig::StaggerImpactDuration; // 现实0.4秒内完整播放三张受击
+        int step = std::clamp(static_cast<int>(progress * 3.0f), 0, 2);
+        frame = originalFrames[step];
+    }
+    else if (motion == Motion::Hurt)
     {
         // 原图第2张是纯白闪光：明确跳过，只读原色的第1、3、4张。
         const int originalFrames[] = { 0, 2, 3 };
@@ -100,6 +124,28 @@ void EnemyVisual::Draw(const Rectangle& body) const
             static_cast<int>(attackElapsed / (GameConfig::EnemyAttackDuration / 8.0f)), // 每0.09秒前进一帧，8帧共0.72秒
             0, 7 // 帧下标限制在0到7，避免超出图片
         );
+    }
+    else if (motion == Motion::Staggered) // 当前选择的是破防动作
+    {
+        float poseDuration = GameConfig::StaggerPoseFrameDuration;
+        float enterDuration = poseDuration * 4.0f; // 原图第1～4帧：受击后进入失衡
+        float recoverDuration = poseDuration * 4.0f; // 原图第9～12帧：眩晕结束前起身
+        float afterImpact = staggerElapsed - GameConfig::StaggerImpactDuration;
+        if (afterImpact < enterDuration)
+        {
+            frame = std::clamp(static_cast<int>(afterImpact / poseDuration), 0, 3);
+        }
+        else if (staggerTimeLeft <= recoverDuration)
+        {
+            float recoverElapsed = recoverDuration - staggerTimeLeft;
+            frame = 8 + std::clamp(static_cast<int>(recoverElapsed / poseDuration), 0, 3);
+        }
+        else
+        {
+            float loopElapsed = afterImpact - enterDuration;
+            int loopFrame = static_cast<int>(loopElapsed / GameConfig::StaggerLoopFrameDuration) % 4;
+            frame = 4 + loopFrame; // 只循环第5～8帧，不反复站起；计时结束才恢复行动
+        }
     }
     else if (motion == Motion::Walk)
         frame = static_cast<int>(animationTime / 0.09f) % 8; // Goblin跑步原图8帧，不能沿用骷髅4帧。
@@ -154,7 +200,7 @@ void EnemyVisual::Unload()
         texture = {};
     }
     motion = Motion::Idle;
-    animationTime = hurtTimeLeft = 0.0f;
+    animationTime = hurtTimeLeft = staggerTimeLeft = 0.0f;
     facingDirection = 1.0f;
 }
 

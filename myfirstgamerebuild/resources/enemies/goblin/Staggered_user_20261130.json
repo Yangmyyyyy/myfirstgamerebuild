@@ -30,6 +30,19 @@
       11
     ]
   },
-  "timing_not_configured": true,
-  "gameplay_state_connected": false
+  "timing_not_configured": false,
+  "gameplay_state_connected": true,
+  "stagger_real_seconds": 2.0,
+  "impact_real_seconds": 0.4,
+  "impact_time_scale": 0.7,
+  "impact_sprite": "Take Hit.png",
+  "impact_frame_indices": [
+    0,
+    2,
+    3
+  ],
+  "enter_frame_seconds": 0.06,
+  "loop_frame_seconds": 0.1,
+  "recovery_frame_seconds": 0.06,
+  "notes": "Impact, enter, loop and recovery share the Enemy real-time stagger clock; all original PNG pixels unchanged."
 }

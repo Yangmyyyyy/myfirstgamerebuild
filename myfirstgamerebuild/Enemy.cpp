@@ -1,6 +1,7 @@
 ﻿#include "Enemy.h"
 #include "Collision.h" // 使用已经写好的平台碰撞功能
 #include "World.h" // 引入完整定义，为后续读取平台做准备
+#include <algorithm> // std::max把计时限制在0以上
 
 const Rectangle& Enemy::GetBounds() const { return body; }
 int Enemy::GetHealth() const { return health; }
@@ -15,9 +16,9 @@ void Enemy::MarkPlayerHit()
 }
 void Enemy::OnParried()
 {
-    if (health <= 0)
+    if (health <= 0 || staggerTimeLeft > 0.0f)
     {
-        return; // 已经死亡，不再触发受击反应
+        return; // 死亡或已经眩晕，不重复触发或刷新破防时间
     }
 
     isWindingUp = false;    // 退出攻击准备状态
@@ -33,10 +34,29 @@ void Enemy::OnParried()
     attackTimeLeft = 0.0f;  // 清除这一刀的剩余时间
     if (poise == 0) // 比较当前韧性是否等于0，等于得到true
     {
-        staggerTimeLeft = GameConfig::EnemyStaggerDuration; // 破防后，把剩余眩晕时间设为2秒
+        staggerTimeLeft = GameConfig::EnemyStaggerDuration; // 从成功弹反当刻开始计算2秒现实时间
+        staggerStarted = true; // 记录一次事件，不能在每帧更新里反复设置
+        visual.OnStaggered(); // 当帧开始受击过渡，之后按眩晕时间播放整套动作
     }
-    visual.OnDamage(false); // 通知外观播放非死亡的受击动作
+    else
+    {
+        visual.OnDamage(false); // 未耗尽韧性时，仍只播放普通受击
+    }
 }
+bool Enemy::ConsumeStaggerStarted()
+{
+    bool started = staggerStarted; // 先保存本次要返回的事件
+    staggerStarted = false; // 取走后清除，下帧不会重复播放声音
+    return started;
+}
+
+float Enemy::GetStaggerImpactTimeLeft() const
+{
+    if (health <= 0) return 0.0f; // 死亡立即结束这只敌人的慢动作反馈
+    float elapsed = GameConfig::EnemyStaggerDuration - staggerTimeLeft;
+    return std::max(0.0f, GameConfig::StaggerImpactDuration - elapsed);
+}
+
 void Enemy::Load(const char* resourceDirectory) { visual.Load(resourceDirectory); }
 Rectangle Enemy::GetAttackBox() const
 {
@@ -56,7 +76,7 @@ Rectangle Enemy::GetAttackBox() const
 }
 bool Enemy::IsAttackActive() const
 {
-    if (health <= 0 || !isAttacking || visual.IsHurt())
+    if (health <= 0 || staggerTimeLeft > 0.0f || !isAttacking || visual.IsHurt())
     {
         return false; // 死亡、没有出刀或正在受击，都不能造成攻击伤害
     }
@@ -104,20 +124,25 @@ void Enemy::TakeDamage(int damage) // 实现敌人的受伤功能
     {
         health = 0; // 血量最低为0，避免显示负数
     }
-    visual.OnDamage(health <= 0); // 普通伤害播放原色受击，致命伤害播放死亡。
+    if (health <= 0)
+    {
+        staggerTimeLeft = 0.0f; // 死亡后不保留破防计时或未消费事件
+        staggerStarted = false;
+    }
+    visual.OnDamage(health <= 0); // 破防中普通挨打不重播过渡，致命伤害仍立即播放死亡
 }
 void Enemy::Update(float deltaTime, const World& world,
-    const Rectangle& playerBounds) // 与头文件声明的参数保持一致
+    const Rectangle& playerBounds, float realDeltaTime) // 两种时间与头文件声明的参数保持一致
 {
     if (health <= 0)
     {
         visual.Update(deltaTime, false, true, facingDirection,
-            false, 0.0f); // 已死亡，不提供有效的出刀状态
+            false, 0.0f, 0.0f); // 最后的0表示：死亡时不提供有效眩晕时间
         return; // 敌人死亡后，结束本次更新，不再执行下面的巡逻逻辑
     }
     if (staggerTimeLeft > 0.0f) // 比较剩余时间是否大于0，大于0表示眩晕尚未结束
     {
-        staggerTimeLeft -= deltaTime; // 减去这一帧经过的秒数
+        staggerTimeLeft -= realDeltaTime; // 用现实时间倒计时，0.7倍慢动作不会延长2秒眩晕
 
         if (staggerTimeLeft <= 0.0f) // 时间减到0或负数，表示本次眩晕结束
         {
@@ -275,7 +300,7 @@ void Enemy::Update(float deltaTime, const World& world,
         velocityY = 0.0f; // 碰到平台后停止纵向运动，避免速度持续累积
     }
     visual.Update(deltaTime, body.x != oldX, false, facingDirection,
-        isAttacking, attackTimeLeft); // 玩法更新完成后，把最新出刀状态交给动画
+        isAttacking, attackTimeLeft, staggerTimeLeft); // 把当前剩余眩晕秒数传给外观模块
 }
 
 // Day09复盘（2026-11-24，本段是学习注释，不增加玩法）：
@@ -311,3 +336,8 @@ void Enemy::Update(float deltaTime, const World& world,
 // distanceX是玩家中心减敌人中心；>60或<-60时才继续追近；比较直接产生bool，不是函数。
 // 0.5秒准备后开始0.72秒出刀；后25%才伤人，方向在准备和出刀期间锁定。
 // 新刀清hasHitPlayer；实际接触结算后置true。视觉受击会暂停当前生效，但未完整取消原攻击状态。
+
+// 重做Day13 助手代做：在用户已有削韧/2秒眩晕上接音效、受击过渡和慢动作，语法待逐步学习。
+// Update多传realDeltaTime，只有眩晕用现实时间；追击、重力和攻击继续使用缩放后的deltaTime。
+// OnParried归零时只记录一次staggerStarted；Consume读取后清除，主循环据此播放声音。
+// 死亡清计时/事件；普通挨打不延长2秒眩晕，眩晕结束仍由用户原代码恢复满韧性。

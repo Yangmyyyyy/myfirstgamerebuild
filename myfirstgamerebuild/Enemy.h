@@ -19,15 +19,18 @@ public:
     void MarkPlayerHit(); // 修改：把这一刀记为已经命中过
     void TakeDamage(int damage); // 接收本次伤害数值，修改敌人的当前血量
     void OnParried(); // 敌人被成功弹反后，停止当前攻击并播放受击反应
+    bool ConsumeStaggerStarted(); // 取出一次破防开始事件，并立即清除，避免每帧重播音效
+    float GetStaggerImpactTimeLeft() const; // 查询前0.4秒受击阶段还剩多少现实秒，供主循环控制慢动作
     void Draw() const;
     void Update(float deltaTime, const World& world,
-        const Rectangle& playerBounds); // 读取玩家碰撞矩形，不能通过这里修改玩家
+        const Rectangle& playerBounds, float realDeltaTime); // 移动用deltaTime，眩晕倒计时用未缩放的realDeltaTime
 private:
     EnemyVisual visual; // 助手代做：外观不混进用户写的巡逻/追击判断
     Rectangle body = { 250, 350, 40, 40 };
     int health = GameConfig::EnemyMaxHealth;
     int poise = GameConfig::EnemyMaxPoise; // 当前韧性：创建敌人时，从最大韧性开始
-    float staggerTimeLeft = 0.0f; // 剩余眩晕时间，初始为0，表示没有眩晕
+    float staggerTimeLeft = 0.0f; // 剩余眩晕现实秒数，初始0表示没有眩晕
+    bool staggerStarted = false; // 只在进入破防时置true，交给主循环播放一次声音
     float facingDirection = 1.0f;  // 敌人面向：1向右，-1向左
     float patrolTimeLeft = GameConfig::EnemyPatrolDuration; // 出生后先行走2秒
     bool isPatrolWaiting = false; // false表示正在走，true表示原地等待

@@ -1,0 +1,3 @@
+﻿parry.ogg：用户选择的弹反.ogg，原样复制，来源Kenney Impact Sounds（CC0）。
+来源：https://kenney.nl/assets/impact-sounds
+仅在成功弹反耗尽韧性、进入破防时播放一次；不随时间倍率改变音高。

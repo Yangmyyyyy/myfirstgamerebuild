@@ -1,0 +1,14 @@
+﻿### 重做 Day13 · 指定弹反音效、破防受击过渡与0.7倍慢动作（助手代做）
+- 用户明确授权接入D:/web/kenney_impact-sounds/Audio/弹反.ogg并实现慢动作；不做短促火花。已读Kenney原包CC0许可，原音频原样复制resources/audio/parry.ogg，许可与来源说明随包保存；源/项目/构建目录SHA256均61235a18de3f3d92118235398222dbf51d448f1be70b1c8bc962b10b86f2d9c6。音频44100Hz双声道、38341帧、约0.869秒，音高/速度未改变。
+- 先核对用户已完成Staggered枚举、6张图加载、staggerLeft选择状态与中间第5–8帧循环。本轮属于助手代做，不能记成用户独立写出音频/时间控制。
+- GameConfig集中：总破防2秒现实时间，前0.4秒受击+0.7倍慢动作；原受击0/2/3帧（跳过白帧）在0.4秒内完整播放；原破防第1–4帧进入失衡（.06秒/帧）、第5–8帧循环（.1秒/帧）、最后.24秒播放第9–12帧起身，动画总时间不超过原2秒。
+- GameTime.h新增inline函数GetDeltaTime(realDeltaTime,impactTimeLeft)，把一帧内处于慢动作的现实秒数乘.7、其余秒数正常推进，处理跨过结束点；例真实.02秒→游戏.014秒，真实.1秒中仅.03秒慢速→游戏.091秒。不是降低FPS，也没有可能忘记复位的全局倍率变量。
+- main每帧GetFrameTime只取一次realDeltaTime，计算deltaTime供玩家、普通动画、Combat与敌人物理；Enemy::Update新增最后一个realDeltaTime参数，仅staggerTimeLeft用真实秒数倒计时。破防动画阶段也直接读现实剩余时间，不能再减缩放时间；这是为了固定0.4秒过渡和2秒总时长。
+- Enemy成功耗尽韧性时设置一次staggerStarted并OnStaggered当帧显示受击；ConsumeStaggerStarted返回旧值并清false，main在攻击结算后消费一次事件播放声音。不是用“正在眩晕”每帧PlaySound。重复回调不刷新；死亡清破防计时/未消费事件，停止慢动作；玩家死亡时主循环不施加慢动作。
+- EnemyVisual保留Staggered状态但前.4秒读取Hurt纹理，随后读用户12帧图，尺寸/锚点/配色/模型原像素均未修改。眩晕期间普通挨打不重置阶段，死亡立即优先。不新增火花、击退、镜头震动、Hitstop、处决或韧性条绘制；C与弹反互斥规则仍未定。
+- 声音生命周期：InitAudioDevice→LoadSound一次→破防事件PlaySound一次→UnloadSound→CloseAudioDevice；没有可用设备时保持游戏运行。音效不随timeScale变调。所有声音资源随现有CopyGameResources构建目标复制到exe旁resources。
+- 正式Debug x64构建通过，原有LNK4098仍在。真实Combat输入接触验证成功免伤、敌人HP不变、单刀单事件；30/60/120FPS分别验证慢动作.4秒现实时间、2秒约1.88游戏秒、AI在2秒后首个更新恢复（时间步精度分别2.0333/2.0167/2.0083）；再次破防、非致命受击不延长、死亡与重复回调清理通过。动画16采样点×左右两向逐像素匹配期望原图帧，音频解码/设备初始化/加载/一次播放请求/释放通过。未声称实际听感或全部手感已人工验收，用户需试玩。
+- 验证工具首次误读tmp目录历史EnemyVisual.h而编译失败，已移除重复直接include、使用Enemy.h引入当前头文件后重跑通过；这是临时验证工具问题，正式游戏构建一直通过。
+- 源码均有中文解释；GameTime的inline、std::clamp、事件消费、音频接口和现实/战斗双时间均待逐步讲解，不记为已掌握。
+
+编译：Visual Studio选择Debug/x64，Ctrl+Shift+B。运行F5；靠近哥布林，在出刀接触前按K，成功后听一次音效，观察约.4秒慢动作/受击、2秒内完整破防到起身。普通攻击眩晕中的敌人应不重播受击过渡，击杀时立即死亡。
