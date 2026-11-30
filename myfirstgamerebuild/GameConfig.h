@@ -12,6 +12,9 @@ namespace GameConfig
     constexpr float ParryDuration = 0.5f; // 每次弹反的有效时间，单位秒，先用这个数值测试
     constexpr int PlayerMaxHealth = 100;
     constexpr int EnemyMaxHealth = 100;
+    constexpr int EnemyMaxPoise = 100; // 敌人的最大韧性，初始设为100点
+    constexpr int ParryPoiseDamage = 100; // 成功弹反一次，削减敌人100点韧性
+    constexpr float EnemyStaggerDuration = 2.0f; // 每次破防眩晕2秒
     constexpr float EnemyPatrolDuration = 2.0f;     // 每段巡逻行走2秒
     constexpr float EnemyAttackDuration = 0.72f; // 原0.48秒延长1.5倍，玩法计时与8帧动画共用
     constexpr int EnemyAttackDamage = 10; // 敌人每刀命中造成10点伤害

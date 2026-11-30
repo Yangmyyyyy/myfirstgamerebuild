@@ -26,6 +26,8 @@ private:
     EnemyVisual visual; // 助手代做：外观不混进用户写的巡逻/追击判断
     Rectangle body = { 250, 350, 40, 40 };
     int health = GameConfig::EnemyMaxHealth;
+    int poise = GameConfig::EnemyMaxPoise; // 当前韧性：创建敌人时，从最大韧性开始
+    float staggerTimeLeft = 0.0f; // 剩余眩晕时间，初始为0，表示没有眩晕
     float facingDirection = 1.0f;  // 敌人面向：1向右，-1向左
     float patrolTimeLeft = GameConfig::EnemyPatrolDuration; // 出生后先行走2秒
     bool isPatrolWaiting = false; // false表示正在走，true表示原地等待

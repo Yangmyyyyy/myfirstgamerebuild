@@ -21,11 +21,20 @@ void Enemy::OnParried()
     }
 
     isWindingUp = false;    // 退出攻击准备状态
+    poise -= GameConfig::ParryPoiseDamage; // 扣除配置中指定的韧性
+
+    if (poise < 0) // 比较当前韧性是否小于0；小于得到true，否则得到false
+    {
+        poise = 0; // 不允许韧性出现负数，最低保留0点
+    }
     windupTimeLeft = 0.0f;  // 清除剩余准备时间
 
     isAttacking = false;   // 退出出刀状态，关闭伤害生效条件
     attackTimeLeft = 0.0f;  // 清除这一刀的剩余时间
-
+    if (poise == 0) // 比较当前韧性是否等于0，等于得到true
+    {
+        staggerTimeLeft = GameConfig::EnemyStaggerDuration; // 破防后，把剩余眩晕时间设为2秒
+    }
     visual.OnDamage(false); // 通知外观播放非死亡的受击动作
 }
 void Enemy::Load(const char* resourceDirectory) { visual.Load(resourceDirectory); }
@@ -106,8 +115,20 @@ void Enemy::Update(float deltaTime, const World& world,
             false, 0.0f); // 已死亡，不提供有效的出刀状态
         return; // 敌人死亡后，结束本次更新，不再执行下面的巡逻逻辑
     }
+    if (staggerTimeLeft > 0.0f) // 比较剩余时间是否大于0，大于0表示眩晕尚未结束
+    {
+        staggerTimeLeft -= deltaTime; // 减去这一帧经过的秒数
 
+        if (staggerTimeLeft <= 0.0f) // 时间减到0或负数，表示本次眩晕结束
+        {
+            staggerTimeLeft = 0.0f; // 归零，避免保留负数
+            poise = GameConfig::EnemyMaxPoise; // 眩晕结束，恢复最大韧性
+        }
+    }
     const auto& platforms = world.GetPlatforms(); // 引用地图已有的平台数组，只读取，不复制
+    float enemyMoveSpeed = 0.0f; // 本帧默认不移动，单位像素/秒
+    if (staggerTimeLeft <= 0.0f) // 剩余时间小于或等于0，才允许执行行动逻辑
+    {
     float enemyCenterX = body.x + body.width / 2.0f; // 敌人左边坐标加一半宽度，得到中心横坐标
     float playerCenterX = playerBounds.x + playerBounds.width / 2.0f; // 玩家中心横坐标
     float distanceX = playerCenterX - enemyCenterX; // 玩家中心减敌人中心，保留左右方向
@@ -212,7 +233,7 @@ void Enemy::Update(float deltaTime, const World& world,
         isWindingUp = true;
         windupTimeLeft = 0.5f; // 开始一次新的准备
     }
-    float enemyMoveSpeed = 0.0f; // 本帧默认不移动，单位像素/秒
+
 
     if (isChasing) // 正在追击
     {
@@ -231,6 +252,7 @@ void Enemy::Update(float deltaTime, const World& world,
     {
         enemyMoveSpeed = 0.0f; // 这两种情况下都停止横移，重力照常
     }
+    } // 新增：结束“没有眩晕才允许行动”的判断
     float oldX = body.x; // 用实际位移选行走；被墙挡住时显示待机。
     Collision::MoveX(
         body,                                       // 移动敌人的碰撞矩形
