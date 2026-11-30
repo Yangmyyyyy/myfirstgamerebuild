@@ -219,21 +219,22 @@ void World::SetLevel(LevelId level)
         };
     }
     decorationTime = 0.0f;
+    // 世界高度乘镜头倍率才是屏幕高度：常见树高显示为600像素窗口的一半。
+    const float commonTreeHeight = GameConfig::ScreenHeight*0.5f/GameConfig::CameraZoom;
     if (IsTutorial())
     {
         // 大小和间距固定搭配，不每次切镜头重新随机；关键落点留空，树根与地面顶面对齐。
         trees = {
             {{80,550},TreeSpecies::Original,100,0},
-            {{610,550},TreeSpecies::Oak,135,0},
-            {{880,550},TreeSpecies::Birch,156,0},
-            {{1330,480},TreeSpecies::Pine,110,0},
-            {{1580,330},TreeSpecies::Birch,84,0},
-            {{2480,330},TreeSpecies::Oak,116,0},
-            {{2755,550},TreeSpecies::Pine,168,0},
-            {{3060,550},TreeSpecies::Birch,138,0},
-            {{3420,550},TreeSpecies::Oak,146,0},
-            {{3590,550},TreeSpecies::Original,98,5},
-            {{3865,550},TreeSpecies::Pine,144,0}
+            {{610,550},TreeSpecies::Oak,commonTreeHeight,0},
+            {{880,550},TreeSpecies::Birch,commonTreeHeight*1.02f,0},
+            {{1330,480},TreeSpecies::Pine,commonTreeHeight*0.94f,0},
+            {{2480,330},TreeSpecies::Oak,commonTreeHeight*0.96f,0},
+            {{2755,550},TreeSpecies::Pine,commonTreeHeight*1.08f,0},
+            {{3060,550},TreeSpecies::Birch,commonTreeHeight*0.98f,0},
+            {{3420,550},TreeSpecies::Oak,commonTreeHeight*1.04f,0},
+            {{3180,550},TreeSpecies::Original,98,5},
+            {{3630,550},TreeSpecies::Pine,commonTreeHeight,0}
         };
         // 0石头、1小草；木头已从摆放数据和可选图块中一起移除。
         smallDecorations = {
@@ -245,14 +246,14 @@ void World::SetLevel(LevelId level)
     else
     {
         trees = {
-            {{90,550},TreeSpecies::Oak,118,0},
-            {{700,550},TreeSpecies::Birch,144,0},
-            {{1030,550},TreeSpecies::Pine,174,0},
-            {{1430,550},TreeSpecies::Oak,148,0},
+            {{180,550},TreeSpecies::Oak,commonTreeHeight*0.96f,0},
+            {{700,550},TreeSpecies::Birch,commonTreeHeight*1.02f,0},
+            {{1030,550},TreeSpecies::Pine,commonTreeHeight*1.10f,0},
+            {{1430,550},TreeSpecies::Oak,commonTreeHeight*1.02f,0},
             {{1770,550},TreeSpecies::Original,98,7},
-            {{2100,550},TreeSpecies::Birch,132,0},
-            {{2470,550},TreeSpecies::Pine,150,0},
-            {{2820,550},TreeSpecies::Oak,122,0}
+            {{2100,550},TreeSpecies::Birch,commonTreeHeight*0.96f,0},
+            {{2470,550},TreeSpecies::Pine,commonTreeHeight*1.04f,0},
+            {{2820,550},TreeSpecies::Oak,commonTreeHeight*0.98f,0}
         };
         smallDecorations = {
             {0,{230,430},2}, {1,{525,330},2}, {1,{840,550},2},
