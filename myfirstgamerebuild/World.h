@@ -13,6 +13,8 @@ public:
     World& operator=(const World&) = delete;
     void Load(const char* resourceDirectory);
     void DrawBackground() const; // 窗口坐标下先画远景
+    void UpdateDecorations(float deltaTime); // 按实际经过秒数推进树的摇曳动画
+    void DrawDecorations() const; // 在世界相机内、平台和人物之前画沿途装饰
     void DrawPlatforms() const;  // 镜头模式内画平台
     void Unload();
     void SetLevel(LevelId level); // 只切换地图数据，不重复加载素材
@@ -31,6 +33,15 @@ public:
     float GetHeight() const;
 private:
     void DrawCliffEdges() const; // 只给没有相邻地块遮挡的竖面补装饰
+    struct TreeDecoration { Vector2 feet; int palette; int phase; }; // 每棵只存位置、树冠色和错开的动画起点
+    struct SmallDecoration { int sprite; Vector2 feet; float scale; };
+    std::vector<TreeDecoration> trees;
+    std::vector<SmallDecoration> smallDecorations;
+    float decorationTime = 0.0f;
+    Texture2D treeTexture = {};
+    Texture2D smallDecorationTexture = {};
+    Shader foliageShader = {};
+    int foliageLocations[3] = {-1,-1,-1};
     Texture2D forestTexture = {};
     Texture2D terrainTexture = {};
     Texture2D cliffEdgeTexture = {}; // 窄幅崖面：裂缝、石沿、少量苔草，不参与碰撞

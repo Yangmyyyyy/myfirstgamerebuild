@@ -8,6 +8,16 @@ void World::Load(const char* resourceDirectory)
 {
     Unload();
     const std::filesystem::path resourceDir(resourceDirectory);
+    const auto decorations = resourceDir / "decorations";
+    treeTexture = LoadTexture((decorations/"AnimatedAutum.png").string().c_str());
+    smallDecorationTexture = LoadTexture((decorations/"Freedecorations.png").string().c_str());
+    if (treeTexture.id != 0) SetTextureFilter(treeTexture,TEXTURE_FILTER_POINT);
+    if (smallDecorationTexture.id != 0) SetTextureFilter(smallDecorationTexture,TEXTURE_FILTER_POINT);
+    foliageShader = LoadShader(nullptr,(decorations/"foliage_palette.fs").string().c_str());
+    foliageLocations[0] = GetShaderLocation(foliageShader,"leafLight");
+    foliageLocations[1] = GetShaderLocation(foliageShader,"leafMid");
+    foliageLocations[2] = GetShaderLocation(foliageShader,"leafDark");
+    SetLevel(currentLevel); // 默认地图也准备好装饰数据，不为每棵树重复加载纹理
     forestTexture = LoadTexture((resourceDir / "forest.png").string().c_str());
     // 直接载入用户选定的两张PNG，保留原图透明度、颜色和轮廓。
     terrainTexture = LoadTexture((resourceDir / "terrain_user_cliff.png").string().c_str());
@@ -151,6 +161,11 @@ void World::DrawCliffEdges() const
 
 void World::Unload()
 {
+    if (treeTexture.id != 0) UnloadTexture(treeTexture);
+    if (smallDecorationTexture.id != 0) UnloadTexture(smallDecorationTexture);
+    if (IsShaderValid(foliageShader)) UnloadShader(foliageShader);
+    treeTexture = {}; smallDecorationTexture = {}; foliageShader = {};
+    foliageLocations[0] = foliageLocations[1] = foliageLocations[2] = -1;
     if (forestTexture.id != 0) UnloadTexture(forestTexture);
     if (terrainTexture.id != 0) UnloadTexture(terrainTexture);
     if (cliffEdgeTexture.id != 0) UnloadTexture(cliffEdgeTexture);
@@ -190,6 +205,32 @@ void World::SetLevel(LevelId level)
             {0, 550, GameConfig::WorldWidth, 50}, // 原3000像素长图，保持原布局
             {200, 430, 160, 20},
             {430, 330, 160, 20}
+        };
+    }
+    decorationTime = 0.0f;
+    if (IsTutorial())
+    {
+        trees = {
+            {{80,550},0,0}, {{650,550},1,5}, {{970,550},3,10},
+            {{1335,480},0,2}, {{1680,330},1,7}, {{2480,330},3,12},
+            {{2820,550},0,3}, {{3170,550},2,8}, {{3470,550},1,13}, {{3660,550},0,4}
+        };
+        smallDecorations = {
+            {0,{320,550},2}, {2,{450,550},2}, {3,{730,550},2}, {1,{1040,550},2},
+            {2,{1250,480},2}, {3,{1420,480},2}, {0,{1570,330},2}, {2,{1750,330},2},
+            {3,{2410,330},2}, {2,{2570,330},2}, {1,{2730,550},2}, {3,{3030,550},2},
+            {2,{3360,550},2}, {0,{3590,550},2}, {3,{3820,550},2}
+        };
+    }
+    else
+    {
+        trees = {
+            {{80,550},1,0}, {{700,550},0,5}, {{1060,550},3,10}, {{1410,550},2,2},
+            {{1830,550},0,7}, {{2200,550},1,12}, {{2670,550},3,3}, {{2870,550},0,8}
+        };
+        smallDecorations = {
+            {2,{230,430},2}, {3,{525,330},2}, {0,{570,550},2}, {3,{840,550},2},
+            {2,{1190,550},2}, {1,{1580,550},2}, {3,{1980,550},2}, {2,{2390,550},2}, {0,{2770,550},2}
         };
     }
     fallRespawnPoint = GetPlayerSpawn(); // 开新关卡才重置安全点，普通跌落不会重开关卡
@@ -280,4 +321,57 @@ void World::DrawTutorialGuides(const Font& font) const
             DrawTextEx(font,text,position,size,0,color); // 没有随时间或玩家坐标变化，文字固定悬在地图上
         }
     }
+}
+
+
+void World::UpdateDecorations(float deltaTime)
+{
+    constexpr float cycle = 16*0.12f; // 原图16帧，每帧0.12秒，整轮1.92秒
+    if (deltaTime > 0.0f) decorationTime = std::fmod(decorationTime+deltaTime,cycle);
+}
+
+void World::DrawDecorations() const
+{
+    constexpr float scale = 2.0f;
+    constexpr int cell = 64;
+    constexpr int footY = 62; // 原图最后两行是半透明阴影，实心树根在第62行底部
+    // 四套树冠色：森林绿、黄绿、少量红棕、偏冷绿。每组是亮/中/暗三色。
+    const Color palettes[4][3] = {
+        {{134,158,67,255},{80,113,53,255},{48,72,40,255}},
+        {{161,174,79,255},{111,133,57,255},{64,85,42,255}},
+        {{183,130,65,255},{135,83,45,255},{74,50,35,255}},
+        {{111,147,87,255},{66,107,65,255},{38,67,48,255}}
+    };
+    bool recolor = IsShaderValid(foliageShader) && foliageLocations[0]>=0 && foliageLocations[1]>=0 && foliageLocations[2]>=0;
+    if (treeTexture.id != 0)
+    {
+        for (const TreeDecoration& tree : trees)
+        {
+            int frame = (static_cast<int>(decorationTime/0.12f)+tree.phase)%16;
+            if (recolor)
+            {
+                for (int i=0;i<3;++i)
+                {
+                    Color c = palettes[tree.palette][i];
+                    float rgb[] = {c.r/255.0f,c.g/255.0f,c.b/255.0f};
+                    SetShaderValue(foliageShader,foliageLocations[i],rgb,SHADER_UNIFORM_VEC3);
+                }
+                BeginShaderMode(foliageShader); // 仅树冠换色；原图、树干和动画轮廓不变
+            }
+            Rectangle source = {static_cast<float>(frame*cell),0,cell,cell};
+            Rectangle target = {tree.feet.x-cell*scale/2,tree.feet.y-footY*scale,cell*scale,cell*scale};
+            DrawTexturePro(treeTexture,source,target,{0,0},0,WHITE);
+            if (recolor) EndShaderMode();
+        }
+    }
+    // 只取木枝、石头和小草格子；路灯与仙人掌所在区域完全不绘制。
+    const Rectangle sprites[] = {{49,17,14,14},{49,33,14,14},{65,51,14,11},{64,66,16,14}};
+    if (smallDecorationTexture.id != 0)
+        for (const SmallDecoration& item : smallDecorations)
+        {
+            Rectangle source = sprites[item.sprite];
+            Rectangle target = {item.feet.x-source.width*item.scale/2,item.feet.y-source.height*item.scale,
+                source.width*item.scale,source.height*item.scale};
+            DrawTexturePro(smallDecorationTexture,source,target,{0,0},0,WHITE);
+        }
 }

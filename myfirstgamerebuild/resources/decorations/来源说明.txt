@@ -1,0 +1,5 @@
+﻿用户提供目录：D:/web/AnimatedTreeFree/AnimatedTreeFree/
+AnimatedAutum.png：原图1024x64，16格64x64的摇曳树，共享一张纹理。
+Freedecorations.png：原图128x128。仅使用木枝、石头、小草，按用户要求不画路灯，也不放仙人掌。
+两张PNG均原样复制。目录没有附许可文档，原下载页/作者/许可待用户补充，不自动标为CC0。
+foliage_palette.fs为项目新增显示着色器，只换树冠颜色；树干/树根与原图动画轮廓保留。

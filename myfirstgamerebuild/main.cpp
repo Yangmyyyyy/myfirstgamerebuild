@@ -164,6 +164,7 @@ int main()
                     combat.Cancel(); // 死亡后立即清除攻击和连击预约
                 }
                 // 玩家移动和状态处理完成后，再结算攻击命中
+                world.UpdateDecorations(deltaTime); // 风吹树冠继续摆动，不参与敌人/玩家的碰撞
                 camera.Update(player.GetBounds(), world.GetWidth()); // 使用玩家处理后的最新位置
                 PlayerVisualState visualState = player.GetVisualState(input.running); // 先取得移动、跳跃等已有外观信息
                 visualState.attacking = combat.IsAttacking(); // 把当前是否攻击填进外观信息
@@ -186,6 +187,7 @@ int main()
             ClearBackground(SKYBLUE);
             world.DrawBackground(); // 固定远景在镜头外
             BeginMode2D(camera.GetCamera());
+            world.DrawDecorations(); // 在平台和角色后方，树根贴草地，人物始终清楚
             world.DrawPlatforms();
             world.DrawTutorialGuides(title.GetFont()); // 与平台同一世界坐标，镜头移动时自然移出画面
             world.DrawExit(title.GetFont()); // 世界坐标下画教学出口；正式图自动不画
