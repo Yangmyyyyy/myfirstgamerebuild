@@ -33,7 +33,7 @@ public:
 private:
     Texture2D forestTexture = {};
     Texture2D terrainTexture = {};
-    Rectangle terrainFrames[4] = {}; // 草皮、两种土石和薄平台
+    Texture2D floatingTerrainTexture = {}; // 用户提供的透明悬空平台，独立于高台纹理
     Vector2 fallRespawnPoint = {480, 280}; // 当前关卡的安全复位点
     LevelId currentLevel = LevelId::Main; // 默认保留原关卡；标题开始时显式进入教学图
     std::vector<Rectangle> platforms = {

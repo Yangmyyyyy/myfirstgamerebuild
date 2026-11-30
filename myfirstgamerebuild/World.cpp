@@ -9,13 +9,11 @@ void World::Load(const char* resourceDirectory)
     Unload();
     const std::filesystem::path resourceDir(resourceDirectory);
     forestTexture = LoadTexture((resourceDir / "forest.png").string().c_str());
-    // 四格原生像素图集：草皮、泥土A、泥土B、薄平台；不再裁旧长条反复堆叠。
-    terrainTexture = LoadTexture((resourceDir / "terrain_tiles_pixel_v2.png").string().c_str());
-    terrainFrames[0] = {0, 0, 32, 32};
-    terrainFrames[1] = {32, 0, 32, 32};
-    terrainFrames[2] = {0, 32, 32, 32};
-    terrainFrames[3] = {32, 32, 32, 16}; // 下半格透明，不参与薄平台取样
+    // 直接载入用户选定的两张PNG，保留原图透明度、颜色和轮廓。
+    terrainTexture = LoadTexture((resourceDir / "terrain_user_cliff.png").string().c_str());
+    floatingTerrainTexture = LoadTexture((resourceDir / "terrain_user_platform.png").string().c_str());
     if (terrainTexture.id != 0) SetTextureFilter(terrainTexture, TEXTURE_FILTER_POINT);
+    if (floatingTerrainTexture.id != 0) SetTextureFilter(floatingTerrainTexture, TEXTURE_FILTER_POINT);
 }
 
 void World::DrawBackground() const
@@ -46,37 +44,54 @@ namespace
 
 void World::DrawPlatforms() const
 {
-    constexpr float tileSize = 96.0f; // 32个原像素放大3倍，草皮和土石共用同一像素密度
     for (const Rectangle& platform : platforms)
     {
-        if (terrainTexture.id == 0)
-        {
-            DrawRectangleRec(platform, RED); // 素材丢失时仍能看见平台
-            continue;
-        }
         if (platform.height < 50.0f)
         {
-            Rectangle visible = {platform.x, platform.y, platform.width, 48};
-            for (float x=platform.x; x<platform.x+platform.width; x+=tileSize)
-                DrawTerrainPiece(terrainTexture, terrainFrames[3], {x,platform.y,tileSize,48}, visible);
-            continue; // 仅结束本平台绘制，不影响主循环的EndDrawing
-        }
-        // 顶面只铺一层草。每块仍为96宽，最后一块裁掉多出的部分。
-        for (float x=platform.x; x<platform.x+platform.width; x+=tileSize)
-            DrawTerrainPiece(terrainTexture, terrainFrames[0], {x,platform.y,tileSize,tileSize}, platform);
-
-        int row = 0;
-        for (float y=platform.y+tileSize; y<platform.y+platform.height; y+=tileSize,++row)
-        {
-            float offset = row % 2 == 0 ? 0.0f : tileSize/2; // 相邻行错开半格，避免石头竖直排队
-            int column = 0;
-            for (float x=platform.x-offset; x<platform.x+platform.width; x+=tileSize,++column)
+            if (floatingTerrainTexture.id == 0)
             {
-                int pattern = (column*37 + row*23 + column*row*7) % 5;
-                int frame = pattern < 2 ? 1 : 2; // 两种土块固定交错，不在每帧随机闪变
-                DrawTerrainPiece(terrainTexture, terrainFrames[frame], {x,y,tileSize,tileSize}, platform);
+                DrawRectangleRec(platform, RED);
+                continue;
             }
+            // 第一张图外围有透明留白，只取实际平台。左右端保留原轮廓，中间裁切/重复。
+            const Rectangle source = {203,225,1767,296};
+            constexpr float displayHeight = 32.0f;
+            float scale = displayHeight / source.height;
+            float capSourceWidth = 200.0f;
+            float capWidth = std::min(capSourceWidth*scale,platform.width/2);
+            float usedCapSourceWidth = capWidth/scale;
+            DrawTexturePro(floatingTerrainTexture, {source.x,source.y,usedCapSourceWidth,source.height},
+                {platform.x,platform.y,capWidth,displayHeight},{0,0},0,WHITE);
+            DrawTexturePro(floatingTerrainTexture,
+                {source.x+source.width-usedCapSourceWidth,source.y,usedCapSourceWidth,source.height},
+                {platform.x+platform.width-capWidth,platform.y,capWidth,displayHeight},{0,0},0,WHITE);
+            Rectangle middle = {source.x+capSourceWidth,source.y,source.width-2*capSourceWidth,source.height};
+            Rectangle visible = {platform.x+capWidth,platform.y,platform.width-2*capWidth,displayHeight};
+            for (float x=visible.x; x<visible.x+visible.width; x+=middle.width*scale)
+                DrawTerrainPiece(floatingTerrainTexture,middle,{x,platform.y,middle.width*scale,displayHeight},visible);
+            continue;
         }
+        if (terrainTexture.id == 0)
+        {
+            DrawRectangleRec(platform, RED);
+            continue;
+        }
+        // 第二张图左侧是完整高台。顶部24像素单独铺，下面取整片土石，保留疏密与装饰分布。
+        const Rectangle grass = {0,0,240,24};
+        const Rectangle soil = {0,24,240,300}; // 不把右下方另一台阶的草皮采进泥土内部
+        for (float x=platform.x; x<platform.x+platform.width; x+=grass.width)
+            DrawTerrainPiece(terrainTexture,grass,{x,platform.y,grass.width,grass.height},platform);
+        for (float y=platform.y+grass.height; y<platform.y+platform.height; y+=soil.height)
+            for (float x=platform.x; x<platform.x+platform.width; x+=soil.width)
+                DrawTerrainPiece(terrainTexture,soil,{x,y,soil.width,soil.height},platform);
+
+        // 将参考图的崖侧暗面和顶部垂草放到每个高台真正的右边，避免出现在中间接缝。
+        const Rectangle side = {248,24,8,240};
+        for (float y=platform.y+24; y<platform.y+platform.height; y+=side.height)
+            DrawTerrainPiece(terrainTexture,side,{platform.x+platform.width-8,y,8,side.height},platform);
+        const Rectangle corner = {240,0,20,24};
+        Rectangle cornerBounds = {platform.x,platform.y,platform.width+4,platform.height};
+        DrawTerrainPiece(terrainTexture,corner,{platform.x+platform.width-16,platform.y,20,24},cornerBounds);
     }
 }
 
@@ -84,8 +99,10 @@ void World::Unload()
 {
     if (forestTexture.id != 0) UnloadTexture(forestTexture);
     if (terrainTexture.id != 0) UnloadTexture(terrainTexture);
+    if (floatingTerrainTexture.id != 0) UnloadTexture(floatingTerrainTexture);
     forestTexture = {};
     terrainTexture = {};
+    floatingTerrainTexture = {};
 }
 
 const std::vector<Rectangle>& World::GetPlatforms() const { return platforms; }
