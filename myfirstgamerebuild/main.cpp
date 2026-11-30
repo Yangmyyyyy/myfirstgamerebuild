@@ -12,6 +12,7 @@
 #include "GameText.h"
 #include "GameAudio.h"
 #include <filesystem>
+#include <array> // 固定两只敌人，避免复制持有纹理的Enemy对象
 
 // Day08：main只安排顺序。找具体规则时，进入对应模块的.cpp，不需要翻一个长函数。
 int main()
@@ -26,13 +27,14 @@ int main()
         resourceDir = fs::path(GetApplicationDirectory()) / "resources";
     World world;
     Player player;
-    Enemy enemy;
+    std::array<Enemy, 2> enemies; // 首图两只，原图只使用第0只
+    Enemy& enemy = enemies[0]; // 保留原Player/Hud接口需要的第一只引用，不复制对象
     Combat combat;
     PlayerVisual playerVisual;
     CameraController camera;
     GameAudio gameAudio;
     gameAudio.Load(resourceDir.string().c_str()); // 新BGM和战斗音效只加载一次
-    enemy.Load(resourceDir.string().c_str()); // 哥布林纹理在窗口创建后加载
+    for (Enemy& current : enemies) current.Load(resourceDir.string().c_str()); // 两个对象各加载一次，切图不重载
     world.Load(resourceDir.string().c_str()); // 窗口创建后才加载纹理
     playerVisual.Load(resourceDir.string().c_str());
     Sound parrySound = {};
@@ -48,6 +50,11 @@ int main()
     bool exitRequested = false;
     bool showCollision = false;
     int defeatSelectedOption = 0; // 失败菜单当前选中项：0重新挑战，1返回标题
+    auto resetEnemies = [&]()
+    {
+        for (int i=0; i<static_cast<int>(enemies.size()); ++i)
+            enemies[i].Reset(world.GetEnemySpawn(i), world.IsTutorial()); // 重试/开始/切图同时清两只的状态
+    };
     while (!exitRequested && !WindowShouldClose())
     {
         float deltaTime = GetFrameTime(); // 本帧真实经过的秒数；已移除慢动作，不再乘时间倍率
@@ -58,7 +65,7 @@ int main()
             {
                 world.SetLevel(LevelId::Tutorial); // 新的一局先从教学关卡开始
                 player.Reset(world.GetPlayerSpawn());
-                enemy.Reset(world.GetEnemySpawn());
+                resetEnemies();
                 camera.Update(player.GetBounds(), world.GetWidth()); // 首个游戏画面也使用正确镜头边界
                 combat.Cancel(); // 清除上一局的攻击和连击预约
                 screen = Screen::Playing; // 完成重置后，进入游戏
@@ -108,7 +115,7 @@ int main()
                 if (input.restartPressed || choseRetry) // R快捷重开，或者确认了重新挑战
                 {
                     player.Reset(world.GetPlayerSpawn()); // 重新挑战保留当前关卡
-                    enemy.Reset(world.GetEnemySpawn());
+                    resetEnemies();
                     combat.Cancel(); // 清除攻击记录
                     defeatSelectedOption = 0; // 下次失败时，默认选中重新挑战
                 }
@@ -125,7 +132,8 @@ int main()
                 if (!player.IsDead()) // 玩家没有死亡，才更新战斗和角色运动
                 {
                     combat.UpdateTimers(deltaTime); // 推进攻击时间
-                    if (world.HasEnemies()) enemy.Update(deltaTime, world, player.GetBounds()); // 教学图右侧目前留空
+                    for (int i=0; i<world.GetEnemyCount(); ++i)
+                        enemies[i].Update(deltaTime, world, player.GetBounds());
                     player.Update(deltaTime, input, world, combat, enemy); // 更新玩家输入和运动
                     if (player.ConsumeDashStarted()) gameAudio.PlaySlide(); // 先处理发动条件，再播放；冷却/死亡时不误响
                     if (world.IsTutorial())
@@ -143,20 +151,21 @@ int main()
                     {
                         world.SetLevel(LevelId::Main); // 只在教学出口按E时进入原关卡
                         player.Reset(world.GetPlayerSpawn()); // 清除旧跳跃、冲刺与弹反，进入原出生点
-                        enemy.Reset(world.GetEnemySpawn());
+                        resetEnemies();
                         combat.Cancel(); // 攻击与连击不跨地图保留
                         defeatSelectedOption = 0;
                     }
-                    if (world.HasEnemies())
-                    {
-                        if (combat.ResolvePlayerAttack(player, enemy)) gameAudio.PlayEnemyHit();
-                        if (combat.ResolveEnemyAttack(player, enemy)) gameAudio.PlayPlayerHurt();
-                    }
+                    // 先结算玩家对所有敌人的攻击，再结算敌人出刀；死亡目标不再反击。
+                    for (int i=0; i<world.GetEnemyCount(); ++i)
+                        if (combat.ResolvePlayerAttack(player, enemies[i])) gameAudio.PlayEnemyHit();
+                    for (int i=0; i<world.GetEnemyCount(); ++i)
+                        if (combat.ResolveEnemyAttack(player, enemies[i])) gameAudio.PlayPlayerHurt();
 
                     if (combat.ConsumeSwingStarted()) gameAudio.PlaySwing(); // 挥出时才响，预约按键不直接播放
-                    if (enemy.ConsumeStaggerStarted() && IsSoundValid(parrySound))
+                    for (int i=0; i<world.GetEnemyCount(); ++i)
                     {
-                        PlaySound(parrySound); // 破防开始时播放一次音效
+                        if (enemies[i].ConsumeStaggerStarted() && IsSoundValid(parrySound))
+                            PlaySound(parrySound); // 各自破防事件各播放一次
                     }
                 }
 
@@ -192,7 +201,7 @@ int main()
             world.DrawPlatforms();
             world.DrawTutorialGuides(title.GetFont()); // 与平台同一世界坐标，镜头移动时自然移出画面
             world.DrawExit(title.GetFont()); // 世界坐标下画教学出口；正式图自动不画
-            if (world.HasEnemies()) enemy.Draw();
+            for (int i=0; i<world.GetEnemyCount(); ++i) enemies[i].Draw();
             combat.DrawAttackBox(player);
             playerVisual.Draw(player.GetBounds());
             if (showCollision) DrawRectangleLinesEx(player.GetBounds(), 1.0f, LIME);
@@ -207,7 +216,7 @@ int main()
     }
 
     title.Unload(); // 字体与菜单纹理在关闭窗口前释放
-    enemy.Unload(); // 释放哥布林纹理，再关闭窗口
+    for (Enemy& current : enemies) current.Unload(); // 每份纹理各释放一次，再关闭窗口
     playerVisual.Unload(); // 在CloseWindow之前释放GPU资源
     world.Unload();
     if (IsSoundValid(parrySound)) UnloadSound(parrySound); // 先释放声音，再关闭音频设备

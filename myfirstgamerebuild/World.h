@@ -19,11 +19,12 @@ public:
     void Unload();
     void SetLevel(LevelId level); // 只切换地图数据，不重复加载素材
     bool IsTutorial() const;
-    bool HasEnemies() const; // 教学图右侧暂留空，两个小怪后续再加
+    bool HasEnemies() const;
+    int GetEnemyCount() const; // 教学图两只、原地图一只；主循环按数量处理
     void UpdateTutorialCheckpoint(const Rectangle& player, bool grounded);
     Vector2 GetFallRespawnPoint() const; // 掉坑后回到最后安全点，不重开整局
     Vector2 GetPlayerSpawn() const; // 当前关卡的玩家出生点
-    Vector2 GetEnemySpawn() const; // 当前关卡的敌人出生点
+    Vector2 GetEnemySpawn(int index = 0) const; // 当前关卡的敌人出生点
     Rectangle GetExitBounds() const; // 教学地图右端的出口触发区
     const char* GetTutorialHint(float playerX) const; // 根据练习区域返回日文提示
     void DrawTutorialGuides(const Font& font) const; // 固定世界坐标；在BeginMode2D内部绘制，不作为HUD

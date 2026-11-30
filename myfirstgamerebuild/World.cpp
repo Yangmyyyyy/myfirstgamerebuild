@@ -272,9 +272,13 @@ Vector2 World::GetPlayerSpawn() const
         (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2.0f}; // 原关卡出生点保持不变
 }
 
-Vector2 World::GetEnemySpawn() const
+Vector2 World::GetEnemySpawn(int index) const
 {
-    if (IsTutorial()) return {3200, 510}; // 预留位置，目前HasEnemies返回false，不更新/绘制敌人
+    if (IsTutorial())
+    {
+        if (index == 1) return {3520, 510}; // 后一只：练习パリィ
+        return {2920, 510}; // 前一只：练习J攻击，两者相隔600像素
+    }
     return {250, 350}; // 原关卡哥布林的出生点
 }
 
@@ -285,7 +289,7 @@ const char* World::GetTutorialHint(float playerX) const
     if (playerX < 300) return GameText::TutorialMove;
     if (playerX < 1000) return GameText::TutorialJump;
     if (playerX < 1350) return GameText::TutorialDash;
-    if (playerX < 2160) return GameText::TutorialCombat;
+    if (playerX < 3680) return GameText::TutorialCombat;
     return GameText::TutorialExit;
 }
 
@@ -302,7 +306,8 @@ void World::DrawExit(const Font& font) const
 }
 
 
-bool World::HasEnemies() const { return !IsTutorial(); }
+bool World::HasEnemies() const { return GetEnemyCount() > 0; }
+int World::GetEnemyCount() const { return IsTutorial() ? 2 : 1; }
 
 void World::UpdateTutorialCheckpoint(const Rectangle& player, bool grounded)
 {
@@ -328,7 +333,9 @@ void World::DrawTutorialGuides(const Font& font) const
         {{1110,350},2,1},  // 单跳只保留Space操作句
         {{1450,210},3,1},  // 二段跳合并为用户指定的一句
         {{1740,90},4,1},   // 冲刺只保留日文的C操作句
-        {{3770,350},5,2}   // 删除前面文案后，出口两行的起始下标也同步前移
+        {{3770,210},5,2},  // 出口提示抬高，避免和附近的パリィ说明挤在一起
+        {{2920,360},7,1},  // 攻击教学怪上方
+        {{3500,340},8,2}   // パリィ操作与蓝光时机，分两行更清楚
     };
     constexpr float size = 24.0f; // 和已打包的24点位图字体一致，不另用小号缩糊的文字
     constexpr float lineSpacing = 34.0f;

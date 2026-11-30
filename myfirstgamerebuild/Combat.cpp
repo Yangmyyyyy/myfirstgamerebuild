@@ -17,7 +17,7 @@ void Combat::UpdateTimers(float deltaTime)
                 comboStep += 1; // 当前段数加1：第一段接第二段，第二段接第三段
                 attackTimeLeft = GameConfig::AttackDuration; // 为新的一段重新设置攻击时间
                 attackQueued = false; // 这次预约已经用掉，下一次接招需要再次按J
-                hasHitEnemy = false; // 新的一段可以重新对敌人造成一次伤害
+                hitEnemies.clear(); // 新的一段可以重新对敌人造成一次伤害
                 swingSoundPlayed = false; // 新的一刀也有一次自己的挥剑声
             }
             else
@@ -34,7 +34,7 @@ void Combat::TryStart(bool pressed, bool playerAlive, float dashTimeLeft, float 
     {
         attackTimeLeft = GameConfig::AttackDuration;
         attackDirection = facingDirection; // 发动瞬间锁方向
-        hasHitEnemy = false; // 新的一剑开始，重新允许命中一次
+        hitEnemies.clear(); // 新的一剑开始，重新允许命中一次
         swingSoundPlayed = false;
         comboStep = 1;        // 发动第一段；只有Cancel才把段数清成0
         attackQueued = false; // 清除下一段攻击的预约
@@ -48,6 +48,7 @@ void Combat::TryStart(bool pressed, bool playerAlive, float dashTimeLeft, float 
 }
 void Combat::Cancel()
 {
+    hitEnemies.clear(); // 取消、死亡、重开或切图后不残留本段命中名单
     attackTimeLeft = 0.0f; // 清除攻击剩余时间
     comboStep = 0;         // 清除当前攻击段数
     attackQueued = false; // 清除下一段攻击的预约
@@ -131,11 +132,14 @@ void Combat::DrawAttackBox(const Player& player) const
 
 bool Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
 {
-    if (!IsAttackActive() || hasHitEnemy || player.IsDead() ||
+    if (!IsAttackActive() || player.IsDead() ||
         player.GetDashTimeLeft() > 0 || enemy.GetHealth() <= 0)
     {
         return false; // 当前不能造成伤害，直接结束本次函数调用
     }
+
+    if (std::find(hitEnemies.begin(), hitEnemies.end(), &enemy) != hitEnemies.end())
+        return false; // 这一段已经伤过这个敌人，其他敌人仍可各受伤一次
 
     Rectangle box = GetAttackBox(player.GetBounds());
     // 根据玩家最新位置和本次锁定方向，计算攻击框
@@ -146,7 +150,7 @@ bool Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
         enemy.TakeDamage(GameConfig::PlayerAttackDamage);
         // 攻击框碰到敌人，扣除配置中的伤害
 
-        hasHitEnemy = true; // 记住这一剑已经命中，后续帧不再扣血
+        hitEnemies.push_back(&enemy); // 记住本次命中的是谁；同一段后续帧不再伤它
         return enemy.GetHealth() < beforeHealth; // 真的减少血量，才报告受击
     }
     return false;

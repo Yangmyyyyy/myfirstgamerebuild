@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "raylib.h"
+#include <vector> // 保存本段已经命中过的敌人，支持多只同时在场
 class Player; // 前置声明：这里只需要知道有这个类型，避免头文件互相包含
 class Enemy;
 
@@ -24,7 +25,7 @@ public:
 private:
     float attackTimeLeft = 0.0f;
     float attackDirection = 1.0f;
-    bool hasHitEnemy = false;
+    std::vector<const Enemy*> hitEnemies; // 只记对象地址，不复制敌人或纹理；新段/取消时清空
     bool swingSoundPlayed = false; // 每一段只报告一次空挥音效，和是否命中分开记录
     int comboStep = 0;        // 当前攻击段数：0表示没有连击，1第一刀、2横劈、3下蹲横扫
     bool attackQueued = false; // 是否已经预约下一段攻击：初始没有预约

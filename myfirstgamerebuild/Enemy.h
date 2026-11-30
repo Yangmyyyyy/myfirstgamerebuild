@@ -10,7 +10,7 @@ class Enemy
 public:
     void Load(const char* resourceDirectory); // 窗口创建后加载哥布林素材
     void Unload(); // 窗口关闭前释放纹理
-    void Reset(Vector2 spawn = {250, 350}); // 传入当前关卡出生点；省略参数仍使用原关卡位置
+    void Reset(Vector2 spawn = {250, 350}, bool stationary = false); // 传入当前关卡出生点；省略参数仍使用原关卡位置
     const Rectangle& GetBounds() const;
     int GetHealth() const;
     Rectangle GetAttackBox() const; // 返回攻击矩形，查询时不修改敌人状态
@@ -25,6 +25,7 @@ public:
     void Update(float deltaTime, const World& world,
         const Rectangle& playerBounds); // 读取玩家矩形，移动和眩晕都按正常deltaTime推进
 private:
+    bool stationaryTraining = false; // 教学怪不巡逻、不追击，仅在近距离反复出刀
     EnemyVisual visual; // 助手代做：外观不混进用户写的巡逻/追击判断
     Rectangle body = { 250, 350, 40, 40 };
     int health = GameConfig::EnemyMaxHealth;

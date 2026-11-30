@@ -8,8 +8,9 @@ bool Enemy::HasHitPlayer() const
 {
     return hasHitPlayer; // 返回已经保存的真假，不改变它
 }
-void Enemy::Reset(Vector2 spawn)
+void Enemy::Reset(Vector2 spawn, bool stationary)
 {
+    stationaryTraining = stationary; // 每次开局/切图重新选择行为，不继承上一张地图
     body = {spawn.x, spawn.y, 40, 40}; // 当前关卡的出生点；碰撞体尺寸保持不变
     health = GameConfig::EnemyMaxHealth; // 恢复满血
     poise = GameConfig::EnemyMaxPoise; // 恢复满韧性
@@ -18,7 +19,7 @@ void Enemy::Reset(Vector2 spawn)
     staggerStarted = false; // 清除尚未播放的破防音效事件
     velocityY = 0.0f; // 清除之前的下落速度
 
-    facingDirection = 1.0f; // 恢复朝右
+    facingDirection = stationaryTraining ? -1.0f : 1.0f; // 教学怪初始朝左迎接玩家；普通怪保持原规则
     patrolTimeLeft = GameConfig::EnemyPatrolDuration; // 从一段完整巡逻开始
     isPatrolWaiting = false; // 初始正在巡逻，不在等待
 
@@ -174,7 +175,7 @@ void Enemy::Update(float deltaTime, const World& world,
     float enemyCenterX = body.x + body.width / 2.0f; // 敌人左边坐标加一半宽度，得到中心横坐标
     float playerCenterX = playerBounds.x + playerBounds.width / 2.0f; // 玩家中心横坐标
     float distanceX = playerCenterX - enemyCenterX; // 玩家中心减敌人中心，保留左右方向
-    if (!isChasing && !isWindingUp && !isAttacking) // 没追击、没准备、没出刀，才更新巡逻
+    if (!stationaryTraining && !isChasing && !isWindingUp && !isAttacking) // 没追击、没准备、没出刀，才更新巡逻
     {
     patrolTimeLeft -= deltaTime; // 每帧减去实际经过的时间
 
@@ -223,14 +224,14 @@ void Enemy::Update(float deltaTime, const World& world,
             patrolTimeLeft = GameConfig::EnemyPatrolWaitDuration; // 设置1.5秒等待
         }
     }
-    canSeePlayer = isPlayerInRange && isPlayerNearHeight; // 用本帧的距离和高度，重新计算是否看见玩家
+    canSeePlayer = !stationaryTraining && isPlayerInRange && isPlayerNearHeight; // 用本帧的距离和高度，重新计算是否看见玩家
 
     if (canSeePlayer && !isChasing && !isPatrolWaiting) // 看见玩家、尚未追击、也不在等待
     {
         isChasing = true; // 开始追击
         chaseTimeLeft = 5.0f; // 为本次追击设置5秒
     }
-    if (isChasing && !isWindingUp && !isAttacking) // 正在追击，且没有准备或出刀，才调整朝向
+    if ((isChasing || stationaryTraining) && !isWindingUp && !isAttacking) // 正在追击，且没有准备或出刀，才调整朝向
     {
         if (distanceX > 0.0f) // 比较得到true，表示玩家在右边
         {
@@ -269,7 +270,7 @@ void Enemy::Update(float deltaTime, const World& world,
             hasHitPlayer = false; // 新的一刀开始，清除上一刀的命中记录
         }
     }
-    else if (isChasing && !isPlayerFar && isPlayerNearHeight &&
+    else if ((isChasing || stationaryTraining) && !isPlayerFar && isPlayerNearHeight &&
         !visual.IsHurt()) // 既没出刀也没准备，靠近后才开始准备
     {
         isWindingUp = true;
@@ -285,7 +286,7 @@ void Enemy::Update(float deltaTime, const World& world,
         }
         // 距离够近时不赋值，保留前面设置的0，停止移动
     }
-    else if (!isPatrolWaiting) // 没有追击，并且巡逻没有在等待
+    else if (!stationaryTraining && !isPatrolWaiting) // 教学怪始终原地；普通怪保留原巡逻
     {
         enemyMoveSpeed = 60.0f; // 正常巡逻速度
     }
@@ -358,3 +359,7 @@ void Enemy::Update(float deltaTime, const World& world,
 // 用户决定移除慢动作；Update恢复只接一种deltaTime，追击、重力、攻击与眩晕均正常推进。
 // OnParried归零时只记录一次staggerStarted；Consume读取后清除，主循环据此播放声音。
 // 死亡清计时/事件；普通挨打不延长2秒眩晕，眩晕结束仍由用户原代码恢复满韧性。
+
+// Day13助手代做：stationaryTraining关闭巡逻/索敌追击，复用原攻击准备、蓝光、伤害与眩晕。
+// 教学怪空闲时面向玩家，中心水平距离不超过60且身体同高才开始准备；准备/出刀期间锁方向。
+// 一刀结束后若玩家仍在范围内就继续下一刀，离开后待机；教学怪血量归零照常死亡，不自动复活。
