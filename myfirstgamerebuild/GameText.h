@@ -17,7 +17,8 @@ namespace GameText
         "素材作者：Gabriel 'tiopalada' Lima / CC0",
         "効果音：Kenney / CC0",
         "書体：DotGothic16 / SIL OFL 1.1",
-        "騎士・背景：ユーザー提供素材"
+        "騎士・背景：ユーザー提供素材",
+        "ボス：Bringer of Death / Clembod"
     };
     inline constexpr const char* TutorialName = "操作練習";
     inline constexpr const char* TutorialMove = "A / D で移動。Shift を押しながら走る";
@@ -35,6 +36,15 @@ namespace GameText
         "J：攻撃",
         "K：パリィ", "（敵の武器が光り始めたら押す）"
     };
+    inline constexpr const char* BossPreviewTitle = "ボス動作プレビュー（戦闘停止中）";
+    inline constexpr const char* BossPreviewHint = "F2：ボス動作プレビュー";
+    inline constexpr const char* BossPreviewStatus = "動作：%s　コマ：%d / %d";
+    inline constexpr const char* BossPreviewHelp[] = {
+        "1：待機　2：歩行　3：攻撃　4：被弾　5：死亡",
+        "A / D：向き　Space：再生し直す　F2 / Esc：もどる"
+    };
+    inline constexpr const char* BossActionNames[] = {"待機","歩行","攻撃","被弾","死亡"};
+    inline constexpr const char* BossMissingAssets = "ボス素材がありません。resources/boss の説明を確認してください。";
     inline constexpr const char* Defeat = "倒れました";
     inline constexpr const char* Restart = "Rキーで再挑戦 / Enterでタイトルへ"; // 日语：R重新挑战，Enter返回标题
     inline constexpr const char* Retry = "再挑戦"; // 重新挑战按钮

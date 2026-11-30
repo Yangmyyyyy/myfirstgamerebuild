@@ -138,4 +138,8 @@
     <ClCompile Include="ParryEffects.cpp" />
     <ClInclude Include="ParryEffects.h" />
   </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="BossVisual.cpp" /><ClInclude Include="BossVisual.h" />
+    <ClCompile Include="BossPreview.cpp" /><ClInclude Include="BossPreview.h" />
+  </ItemGroup>
 </Project>

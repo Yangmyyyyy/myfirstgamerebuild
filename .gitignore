@@ -9,3 +9,5 @@ Release/
 
 # NuGet 下载的依赖
 packages/
+# Bringer of Death：许可禁止单独再分发原图，仅本机使用，公开代码仓库不收录PNG。
+myfirstgamerebuild/resources/boss/bringer_of_death/**/*.png

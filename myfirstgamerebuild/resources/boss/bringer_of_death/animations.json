@@ -1,0 +1,42 @@
+{
+  "Idle": {
+    "frames": 8,
+    "frame_size": [
+      140,
+      93
+    ],
+    "source_variant": "original"
+  },
+  "Walk": {
+    "frames": 8,
+    "frame_size": [
+      140,
+      93
+    ],
+    "source_variant": "original"
+  },
+  "Attack": {
+    "frames": 10,
+    "frame_size": [
+      140,
+      93
+    ],
+    "source_variant": "original"
+  },
+  "Hurt": {
+    "frames": 3,
+    "frame_size": [
+      140,
+      93
+    ],
+    "source_variant": "No Effect Sprites"
+  },
+  "Death": {
+    "frames": 10,
+    "frame_size": [
+      140,
+      93
+    ],
+    "source_variant": "original"
+  }
+}

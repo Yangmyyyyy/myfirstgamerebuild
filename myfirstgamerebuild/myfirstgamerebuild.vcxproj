@@ -165,6 +165,10 @@
     <ClInclude Include="Combat.h" />
     <ClCompile Include="Combat.cpp" />
     <ClCompile Include="ParryEffects.cpp" />
+    <ClCompile Include="BossVisual.cpp" />
+    <ClInclude Include="BossVisual.h" />
+    <ClCompile Include="BossPreview.cpp" />
+    <ClInclude Include="BossPreview.h" />
     <ClInclude Include="ParryEffects.h" />
     <ClInclude Include="Player.h" />
     <ClCompile Include="Player.cpp" />

@@ -2,6 +2,7 @@
 // 会经常调手感的数值集中在这里。constexpr表示编译期常量，不是每帧变化的状态。
 namespace GameConfig
 {
+    constexpr float BossVisualScale = 3.0f; // 原54像素高的身体显示约162世界像素，和玩家对比后可调
     constexpr float CameraZoom = 1.2f; // 镜头放大1.2倍，方便观察角色动作
     // Day13新增音频音量：0静音，1为素材原音量；只调混音，不改变原文件音高。
     constexpr float BgmLoopGap = 2.5f; // 本轮播完后等2.5秒再从头播放，使用真实deltaTime
@@ -13,6 +14,7 @@ namespace GameConfig
     constexpr float EnemyHurtVolume = 0.45f;
     constexpr float PlayerHurtVolume = 0.65f;
     constexpr float SlideVolume = 0.85f; // 滑铲擦土声的独立音量，0静音、1为原素材音量
+    constexpr float ParrySuccessVolume = 0.92f; // 突出盾沿接触的金属声，保留混音余量
     constexpr int ScreenWidth = 1000;
     constexpr int ScreenHeight = 600;
     constexpr float WorldWidth = 3000.0f;
