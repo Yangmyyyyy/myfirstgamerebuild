@@ -9,10 +9,12 @@ void World::Load(const char* resourceDirectory)
     Unload();
     const std::filesystem::path resourceDir(resourceDirectory);
     forestTexture = LoadTexture((resourceDir / "forest.png").string().c_str());
-    // 只读取草地与泥土主体，不把生成图外围光晕画进场景。
-    terrainTexture = LoadTexture((resourceDir / "terrain_chunky_v1.png").string().c_str());
-    terrainFrames[0] = { 55, 272, 1425, 165 };
-    terrainFrames[1] = { 110, 714, 1315, 88 };
+    // 四格原生像素图集：草皮、泥土A、泥土B、薄平台；不再裁旧长条反复堆叠。
+    terrainTexture = LoadTexture((resourceDir / "terrain_tiles_pixel_v2.png").string().c_str());
+    terrainFrames[0] = {0, 0, 32, 32};
+    terrainFrames[1] = {32, 0, 32, 32};
+    terrainFrames[2] = {0, 32, 32, 32};
+    terrainFrames[3] = {32, 32, 32, 16}; // 下半格透明，不参与薄平台取样
     if (terrainTexture.id != 0) SetTextureFilter(terrainTexture, TEXTURE_FILTER_POINT);
 }
 
@@ -22,63 +24,58 @@ void World::DrawBackground() const
         DrawTexturePro(forestTexture, {24,80,1233,693}, {0,0,static_cast<float>(GameConfig::ScreenWidth),static_cast<float>(GameConfig::ScreenHeight)}, {0,0}, 0, WHITE);
 }
 
+namespace
+{
+    // 只裁显示区域：边缘不足一整块时裁纹理，不把像素拉宽，也不修改碰撞矩形。
+    void DrawTerrainPiece(Texture2D texture, Rectangle source, Rectangle tile, Rectangle bounds)
+    {
+        float left = std::max(tile.x, bounds.x);
+        float top = std::max(tile.y, bounds.y);
+        float right = std::min(tile.x + tile.width, bounds.x + bounds.width);
+        float bottom = std::min(tile.y + tile.height, bounds.y + bounds.height);
+        if (left >= right || top >= bottom) return;
+        float scaleX = source.width / tile.width;
+        float scaleY = source.height / tile.height;
+        source.x += (left - tile.x) * scaleX;
+        source.y += (top - tile.y) * scaleY;
+        source.width = (right - left) * scaleX;
+        source.height = (bottom - top) * scaleY;
+        DrawTexturePro(texture, source, {left, top, right-left, bottom-top}, {0,0}, 0, WHITE);
+    }
+}
+
 void World::DrawPlatforms() const
 {
-    for (int i = 0; i < static_cast<int>(platforms.size()); i++)
+    constexpr float tileSize = 96.0f; // 32个原像素放大3倍，草皮和土石共用同一像素密度
+    for (const Rectangle& platform : platforms)
     {
-        Rectangle platform = platforms[i]; // 复制仅用于绘制，原来的碰撞矩形不改
         if (terrainTexture.id == 0)
         {
-            DrawRectangleRec(platform, RED); // 素材丢失时保留可见的测试平台
+            DrawRectangleRec(platform, RED); // 素材丢失时仍能看见平台
             continue;
         }
-        bool solidBlock = platform.height >= 50.0f; // 高台是实体地形，不能套用薄悬空平台外观
-        Rectangle source = terrainFrames[solidBlock ? 0 : 1];
-        if (solidBlock)
+        if (platform.height < 50.0f)
         {
-            // 顶部铺一次草皮；高台下方只重复泥土，不把草皮堆成多层，也不放大成巨大石块。
-            constexpr float tileHeight = 50.0f;
-            float textureScale = tileHeight / source.height;
-            auto drawRow = [&](Rectangle rowSource, float y, float height)
-            {
-                float tileWidth = source.width * textureScale;
-                for (float x = platform.x; x < platform.x + platform.width; x += tileWidth)
-                {
-                    float width = std::min(tileWidth, platform.x + platform.width - x);
-                    rowSource.width = width / textureScale;
-                    rowSource.height = height / textureScale;
-                    DrawTexturePro(terrainTexture,rowSource,{x,y,width,height},{0,0},0,WHITE);
-                }
-            };
-            drawRow(source,platform.y,std::min(tileHeight,platform.height));
-            Rectangle dirt = source;
-            dirt.y += 55.0f; // 跳过草皮，只取土石部分
-            dirt.height -= 55.0f;
-            float dirtRowHeight = dirt.height * textureScale;
-            for (float y = platform.y + tileHeight; y < platform.y + platform.height; y += dirtRowHeight)
-                drawRow(dirt,y,std::min(dirtRowHeight,platform.y+platform.height-y));
+            Rectangle visible = {platform.x, platform.y, platform.width, 48};
+            for (float x=platform.x; x<platform.x+platform.width; x+=tileSize)
+                DrawTerrainPiece(terrainTexture, terrainFrames[3], {x,platform.y,tileSize,48}, visible);
+            continue; // 仅结束本平台绘制，不影响主循环的EndDrawing
         }
-        else
+        // 顶面只铺一层草。每块仍为96宽，最后一块裁掉多出的部分。
+        for (float x=platform.x; x<platform.x+platform.width; x+=tileSize)
+            DrawTerrainPiece(terrainTexture, terrainFrames[0], {x,platform.y,tileSize,tileSize}, platform);
+
+        int row = 0;
+        for (float y=platform.y+tileSize; y<platform.y+platform.height; y+=tileSize,++row)
         {
-            // 左右端各保留一块，中间等比例重复铺设；草叶可超出碰撞体，但脚底仍站在原平台顶面。
-            float y = platform.y; // 悬空平台也使用同一顶面，脚底不会陷入草皮。
-            float height = platform.height + 10.0f;
-            float scale = height / source.height;
-            float sourceCap = source.height * 0.65f;
-            float cap = sourceCap * scale;
-            DrawTexturePro(terrainTexture, { source.x, source.y, sourceCap, source.height },
-                { platform.x, y, cap, height }, { 0, 0 }, 0, WHITE);
-            // 中间按同一比例重复铺设，末块裁切；不用横向拉伸像素石块。
-            float middleEnd = platform.x + platform.width - cap;
-            float repeatWidth = source.height * 2.0f * scale;
-            for (float x = platform.x + cap; x < middleEnd; x += repeatWidth)
+            float offset = row % 2 == 0 ? 0.0f : tileSize/2; // 相邻行错开半格，避免石头竖直排队
+            int column = 0;
+            for (float x=platform.x-offset; x<platform.x+platform.width; x+=tileSize,++column)
             {
-                float width = std::min(repeatWidth, middleEnd - x);
-                DrawTexturePro(terrainTexture, { source.x + sourceCap, source.y, width / scale, source.height },
-                    { x, y, width, height }, { 0, 0 }, 0, WHITE);
+                int pattern = (column*37 + row*23 + column*row*7) % 5;
+                int frame = pattern < 2 ? 1 : 2; // 两种土块固定交错，不在每帧随机闪变
+                DrawTerrainPiece(terrainTexture, terrainFrames[frame], {x,y,tileSize,tileSize}, platform);
             }
-            DrawTexturePro(terrainTexture, { source.x + source.width - sourceCap, source.y, sourceCap, source.height },
-                { platform.x + platform.width - cap, y, cap, height }, { 0, 0 }, 0, WHITE);
         }
     }
 }
