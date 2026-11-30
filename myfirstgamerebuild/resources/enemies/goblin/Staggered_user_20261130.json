@@ -34,7 +34,7 @@
   "gameplay_state_connected": true,
   "stagger_real_seconds": 2.0,
   "impact_real_seconds": 0.4,
-  "impact_time_scale": 0.7,
+  "impact_time_scale": 1.0,
   "impact_sprite": "Take Hit.png",
   "impact_frame_indices": [
     0,
@@ -44,5 +44,6 @@
   "enter_frame_seconds": 0.06,
   "loop_frame_seconds": 0.1,
   "recovery_frame_seconds": 0.06,
-  "notes": "Impact, enter, loop and recovery share the Enemy real-time stagger clock; all original PNG pixels unchanged."
+  "notes": "Normal real-time playback: .4s hit reaction then enter/hold/recovery, total 2s. No slow motion. Original PNG pixels unchanged.",
+  "slow_motion_enabled": false
 }

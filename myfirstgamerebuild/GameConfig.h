@@ -15,8 +15,7 @@ namespace GameConfig
     constexpr int EnemyMaxPoise = 100; // 敌人的最大韧性，初始设为100点
     constexpr int ParryPoiseDamage = 100; // 成功弹反一次，削减敌人100点韧性
     constexpr float EnemyStaggerDuration = 2.0f; // 破防总计2秒现实时间，包含受击与恢复动作
-    constexpr float StaggerImpactDuration = 0.4f; // 前0.4秒现实时间播放受击，并触发慢动作
-    constexpr float StaggerTimeScale = 0.7f; // 破防受击期间，战斗运动和普通动画以0.7倍速度推进
+    constexpr float StaggerImpactDuration = 0.4f; // 破防前0.4秒播放受击过渡，不改变游戏时间流速
     constexpr float StaggerPoseFrameDuration = 0.06f; // 失衡进入、起身恢复各4帧，每帧现实秒数
     constexpr float StaggerLoopFrameDuration = 0.1f; // 中间带星星4帧循环的每帧现实秒数
     constexpr float EnemyPatrolDuration = 2.0f;     // 每段巡逻行走2秒

@@ -1,7 +1,6 @@
 ﻿#include "Enemy.h"
 #include "Collision.h" // 使用已经写好的平台碰撞功能
 #include "World.h" // 引入完整定义，为后续读取平台做准备
-#include <algorithm> // std::max把计时限制在0以上
 
 const Rectangle& Enemy::GetBounds() const { return body; }
 int Enemy::GetHealth() const { return health; }
@@ -48,13 +47,6 @@ bool Enemy::ConsumeStaggerStarted()
     bool started = staggerStarted; // 先保存本次要返回的事件
     staggerStarted = false; // 取走后清除，下帧不会重复播放声音
     return started;
-}
-
-float Enemy::GetStaggerImpactTimeLeft() const
-{
-    if (health <= 0) return 0.0f; // 死亡立即结束这只敌人的慢动作反馈
-    float elapsed = GameConfig::EnemyStaggerDuration - staggerTimeLeft;
-    return std::max(0.0f, GameConfig::StaggerImpactDuration - elapsed);
 }
 
 void Enemy::Load(const char* resourceDirectory) { visual.Load(resourceDirectory); }
@@ -132,7 +124,7 @@ void Enemy::TakeDamage(int damage) // 实现敌人的受伤功能
     visual.OnDamage(health <= 0); // 破防中普通挨打不重播过渡，致命伤害仍立即播放死亡
 }
 void Enemy::Update(float deltaTime, const World& world,
-    const Rectangle& playerBounds, float realDeltaTime) // 两种时间与头文件声明的参数保持一致
+    const Rectangle& playerBounds) // 与头文件声明的参数保持一致
 {
     if (health <= 0)
     {
@@ -142,7 +134,7 @@ void Enemy::Update(float deltaTime, const World& world,
     }
     if (staggerTimeLeft > 0.0f) // 比较剩余时间是否大于0，大于0表示眩晕尚未结束
     {
-        staggerTimeLeft -= realDeltaTime; // 用现实时间倒计时，0.7倍慢动作不会延长2秒眩晕
+        staggerTimeLeft -= deltaTime; // 当前没有时间缩放，直接按正常现实秒数倒计时
 
         if (staggerTimeLeft <= 0.0f) // 时间减到0或负数，表示本次眩晕结束
         {
@@ -337,7 +329,7 @@ void Enemy::Update(float deltaTime, const World& world,
 // 0.5秒准备后开始0.72秒出刀；后25%才伤人，方向在准备和出刀期间锁定。
 // 新刀清hasHitPlayer；实际接触结算后置true。视觉受击会暂停当前生效，但未完整取消原攻击状态。
 
-// 重做Day13 助手代做：在用户已有削韧/2秒眩晕上接音效、受击过渡和慢动作，语法待逐步学习。
-// Update多传realDeltaTime，只有眩晕用现实时间；追击、重力和攻击继续使用缩放后的deltaTime。
+// 重做Day13 助手代做：在用户已有削韧/2秒眩晕上接音效与受击过渡，语法待逐步学习。
+// 用户决定移除慢动作；Update恢复只接一种deltaTime，追击、重力、攻击与眩晕均正常推进。
 // OnParried归零时只记录一次staggerStarted；Consume读取后清除，主循环据此播放声音。
 // 死亡清计时/事件；普通挨打不延长2秒眩晕，眩晕结束仍由用户原代码恢复满韧性。

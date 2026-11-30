@@ -149,7 +149,6 @@
     <ClInclude Include="World.h" />
     <ClInclude Include="Collision.h" />
     <ClInclude Include="GameConfig.h" />
-    <ClInclude Include="GameTime.h" />
     <ClInclude Include="PlayerInput.h" />
     <ClCompile Include="PlayerInput.cpp" />
     <ClInclude Include="Enemy.h" />

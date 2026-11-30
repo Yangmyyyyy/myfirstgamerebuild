@@ -51,7 +51,6 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="GameTime.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="GameConfig.h">
       <Filter>头文件</Filter>
     </ClInclude>

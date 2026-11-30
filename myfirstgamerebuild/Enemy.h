@@ -20,10 +20,9 @@ public:
     void TakeDamage(int damage); // 接收本次伤害数值，修改敌人的当前血量
     void OnParried(); // 敌人被成功弹反后，停止当前攻击并播放受击反应
     bool ConsumeStaggerStarted(); // 取出一次破防开始事件，并立即清除，避免每帧重播音效
-    float GetStaggerImpactTimeLeft() const; // 查询前0.4秒受击阶段还剩多少现实秒，供主循环控制慢动作
     void Draw() const;
     void Update(float deltaTime, const World& world,
-        const Rectangle& playerBounds, float realDeltaTime); // 移动用deltaTime，眩晕倒计时用未缩放的realDeltaTime
+        const Rectangle& playerBounds); // 读取玩家矩形，移动和眩晕都按正常deltaTime推进
 private:
     EnemyVisual visual; // 助手代做：外观不混进用户写的巡逻/追击判断
     Rectangle body = { 250, 350, 40, 40 };

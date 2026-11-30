@@ -8,14 +8,13 @@
 #include "PlayerVisual.h"
 #include "CameraController.h"
 #include "Hud.h"
-#include "GameTime.h" // 现实时间与战斗时间的换算
 #include <filesystem>
 
 // Day08：main只安排顺序。找具体规则时，进入对应模块的.cpp，不需要翻一个长函数。
 int main()
 {
     InitWindow(GameConfig::ScreenWidth, GameConfig::ScreenHeight, "My First Game");
-    SetTargetFPS(60); // 保持正常刷新，慢动作不修改FPS
+    SetTargetFPS(60); // 目标刷新率，所有逻辑按正常时间推进
     InitAudioDevice(); // 声音设备只初始化一次，不放进每帧循环
     namespace fs = std::filesystem;
     fs::path resourceDir = "resources";
@@ -40,18 +39,16 @@ int main()
 
     while (!WindowShouldClose())
     {
-        float realDeltaTime = GetFrameTime(); // 本帧真实经过的秒数，不随慢动作改变
-        float impactTimeLeft = player.IsDead() ? 0.0f : enemy.GetStaggerImpactTimeLeft();
-        float deltaTime = GameTime::GetDeltaTime(realDeltaTime, impactTimeLeft); // 移动、战斗计时、普通动画共用缩放时间
+        float deltaTime = GetFrameTime(); // 本帧真实经过的秒数；已移除慢动作，不再乘时间倍率
         PlayerInput input = ReadPlayerInput(); // 先读这一帧的输入
         combat.UpdateTimers(deltaTime); // 更新已有攻击倒计时，再允许启动下一次攻击
-        enemy.Update(deltaTime, world, player.GetBounds(), realDeltaTime); // 物理用战斗时间，2秒眩晕用现实时间
+        enemy.Update(deltaTime, world, player.GetBounds()); // 移动、攻击与2秒眩晕都使用正常时间
         player.Update(deltaTime, input, world, combat, enemy); // 输入和角色物理；身体接触敌人不再扣血
         combat.ResolvePlayerAttack(player, enemy);
         combat.ResolveEnemyAttack(player, enemy); // 玩家攻击结算后，再检查敌人攻击
         if (enemy.ConsumeStaggerStarted() && IsSoundValid(parrySound))
         {
-            PlaySound(parrySound); // 只在破防开始时播放一次，不随慢动作变调
+            PlaySound(parrySound); // 只在破防开始时播放一次，保留原音效速度与音高
         }
         // 玩家移动和状态处理完成后，再结算攻击命中
         camera.Update(player.GetBounds(), world.GetWidth()); // 使用玩家处理后的最新位置
@@ -113,8 +110,8 @@ int main()
 // 当前已接通单敌人基础战斗和弹反；尚无韧性、破防、处决与慢动作。
 // 弹反素材体型被用户指出不一致，保留为待修正检查点，下次以待机原图修正后再推进。
 
-// 重做Day13当前流程（此前Day12“尚无韧性/慢动作”为历史状态）：
-// GetFrameTime只取一次真实秒数；GameTime换算战斗秒数；Enemy同时接收两种时间。
-// 破防前0.4秒以0.7倍推进运动/战斗，正常绘制仍60帧；两秒眩晕按真实时间结束。
+// 重做Day13当前流程（此前Day12“尚无韧性”为历史状态）：
+// 用户试玩后决定移除慢动作：GetFrameTime直接提供正常deltaTime，不再换算时间倍率。
+// 保留前0.4秒受击过渡与总2秒破防，正常绘制仍为目标60帧。
 // 声音设备/音效在循环外创建；破防事件在Combat结算后消费并PlaySound一次，退出时释放。
-// 本轮由助手代做，不等于用户已经独立掌握音频生命周期、事件消费或两种时间的实现。
+// 音频与动画过渡由助手代做，不等于用户已经独立掌握音频生命周期与事件消费。
