@@ -1,0 +1,13 @@
+﻿
+
+### Day13 · 六项用户音乐/战斗音效接入（2026-11-30，助手代做/待学习）
+- 用户提供标题界面音乐.ogg、武器空挥.mp3、武器命中小怪.mp3、小怪受击音效.mp3、一二号地图BGM.mp3、主控受伤.mp3，要求直接接入。标题约75.79秒、关卡约96.49秒；空挥原长15.49秒，静音检测确认有多次独立挥剑，用户明确选择第一声。
+- 五项原样复制到resources/audio，使用英文稳定文件名；空挥取原0.150～0.480秒（0.330秒）转PCM16 WAV，没有变速/变调。桌面原文件均未改，处理命令见音频来源说明；用户未提供原下载URL/作者/许可，不自动写成CC0。素材已随工程CopyGameResources一起打包。
+- 新增GameAudio.h/.cpp，只负责本轮两首BGM/四种战斗声；现有未提交的UI、玩家/敌人脚步、弹反音效代码和资源保留，不撤销不改触发规则。main已有InitAudioDevice，GameAudio在设备创建后Load一次，退出前Unload、然后CloseAudioDevice；对象禁止复制避免句柄重复释放。
+- BGM用Music流，短效用Sound。GameAudio.Update每帧补UpdateMusicStream，只在Title/Level曲目类型改变时Stop旧曲/Play新曲。标题和制作说明页用标题曲；教学与正式图共用关卡曲，E切图、失败/重试不重新起播；失败面板只降音量。用户随后要求循环前留两三秒：两首looping=false，由GameAudio用真实deltaTime在播完后等待2.5秒再Seek到0重播，切到另一首立即开始。
+- GameConfig新增BgmLoopGap=2.5秒以及TitleBgmVolume=.28、StageBgmVolume=.22、DefeatBgmVolume=.12、WeaponSwingVolume=.55、WeaponHitVolume=.55、EnemyHurtVolume=.45、PlayerHurtVolume=.65，便于集中调混音。不改素材音高/游戏时间/动作速度。
+- Combat新增swingSoundPlayed与ConsumeSwingStarted：本段首次进入已有伤害生效窗口才报告一次，每段新开始和Cancel清标记；预约按键不立即发声，提前取消/无效J不虚响，空挥与命中分别记录。
+- 两个Resolve从void改返回bool：玩家攻击真实削减敌人HP才true，main同时播weapon_hit+enemy_hurt；敌人攻击真实削减玩家HP才true，main播player_hurt。原单刀一次、弹反/冲刺无敌/伤害冷却规则不变，致命命中也报告一次实际伤害；红块只击退不掉血，不播放玩家受伤音。
+- 验证真实raylib加载全部六项（包括MP3解码和空挥.33秒）；调用真实播放/流更新/卸载接口。音频调用计数：三连击3声挥剑+3次命中/痛叫；空挥无命中声；提前取消、死亡、冲刺阻止的新攻击无幽灵音；敌人一刀扣血只播一次，弹反/冲刺/已有冷却不播放受伤。
+- 嵌入正式main检查教学→正式、失败→重试不重开关卡音乐，返回标题/新开始各切一次，每帧补流，所有新音频在设备关闭前释放，资源无警告。正式Debug/x64构建通过，原LNK4098沿用。两首真实音乐解码跳到末尾触发自然结束，计时2.49秒仍静音、2.51秒从头启动，等待中切曲立即开始的检查通过。实际主观音量、音色与循环听感待用户F5试听；自动调用检查不等于人工听感验收。
+- 本轮音频模块、事件消费、bool伤害返回、流式音乐和混音为助手代做，尚未逐句教学，不能记为用户独立掌握。Day13未结束，不生成日末Excel。

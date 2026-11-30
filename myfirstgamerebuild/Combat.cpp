@@ -18,6 +18,7 @@ void Combat::UpdateTimers(float deltaTime)
                 attackTimeLeft = GameConfig::AttackDuration; // 为新的一段重新设置攻击时间
                 attackQueued = false; // 这次预约已经用掉，下一次接招需要再次按J
                 hasHitEnemy = false; // 新的一段可以重新对敌人造成一次伤害
+                swingSoundPlayed = false; // 新的一刀也有一次自己的挥剑声
             }
             else
             {
@@ -34,8 +35,10 @@ void Combat::TryStart(bool pressed, bool playerAlive, float dashTimeLeft, float 
         attackTimeLeft = GameConfig::AttackDuration;
         attackDirection = facingDirection; // 发动瞬间锁方向
         hasHitEnemy = false; // 新的一剑开始，重新允许命中一次
+        swingSoundPlayed = false;
         comboStep = 1;        // 发动第一段；只有Cancel才把段数清成0
         attackQueued = false; // 清除下一段攻击的预约
+    swingSoundPlayed = false; // 取消后不残留待播放的挥剑声
     }
     else if (pressed && playerAlive && dashTimeLeft <= 0 &&
         IsAttacking() && comboStep < 3)
@@ -48,8 +51,15 @@ void Combat::Cancel()
     attackTimeLeft = 0.0f; // 清除攻击剩余时间
     comboStep = 0;         // 清除当前攻击段数
     attackQueued = false; // 清除下一段攻击的预约
+    swingSoundPlayed = false; // 取消后不残留待播放的挥剑声
 }
 bool Combat::IsAttacking() const { return attackTimeLeft > 0; }
+bool Combat::ConsumeSwingStarted()
+{
+    if (!IsAttackActive() || swingSoundPlayed) return false;
+    swingSoundPlayed = true; // 先记住已经报告过，后续帧不重复响
+    return true;
+}
 float Combat::GetTimeLeft() const { return attackTimeLeft; }
 int Combat::GetComboStep() const
 {
@@ -119,12 +129,12 @@ void Combat::DrawAttackBox(const Player& player) const
     }
 }
 
-void Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
+bool Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
 {
     if (!IsAttackActive() || hasHitEnemy || player.IsDead() ||
         player.GetDashTimeLeft() > 0 || enemy.GetHealth() <= 0)
     {
-        return; // 当前不能造成伤害，直接结束本次函数调用
+        return false; // 当前不能造成伤害，直接结束本次函数调用
     }
 
     Rectangle box = GetAttackBox(player.GetBounds());
@@ -132,19 +142,23 @@ void Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
 
     if (CheckCollisionRecs(box, enemy.GetBounds()))
     {
+        int beforeHealth = enemy.GetHealth();
         enemy.TakeDamage(GameConfig::PlayerAttackDamage);
         // 攻击框碰到敌人，扣除配置中的伤害
 
         hasHitEnemy = true; // 记住这一剑已经命中，后续帧不再扣血
+        return enemy.GetHealth() < beforeHealth; // 真的减少血量，才报告受击
     }
+    return false;
 }
-void Combat::ResolveEnemyAttack(Player& player, Enemy& enemy) const
+bool Combat::ResolveEnemyAttack(Player& player, Enemy& enemy) const
 {
     if (player.IsDead() || !enemy.IsAttackActive() || enemy.HasHitPlayer())
     {
-        return; // 玩家已死、敌人不在生效阶段，或者这刀已经命中过，就不再检查
+        return false; // 玩家已死、敌人不在生效阶段，或者这刀已经命中过，就不再检查
     }
 
+    int beforeHealth = player.GetHealth();
     Rectangle attackBox = enemy.GetAttackBox(); // 取得敌人这一刀的攻击范围
 
     if (CheckCollisionRecs(attackBox, player.GetBounds())) // 先确认敌人攻击真正接触玩家
@@ -160,7 +174,9 @@ void Combat::ResolveEnemyAttack(Player& player, Enemy& enemy) const
         }
 
         enemy.MarkPlayerHit(); // 两种情况都算这一刀已结算，避免后续帧重复触发
+        return player.GetHealth() < beforeHealth; // 弹反/冲刺无敌/冷却挡住伤害时返回false
     }
+    return false;
 }
 
 // Day08 日末复盘：每次新攻击重置hasHitEnemy，真正命中后设true，不能每帧清零。

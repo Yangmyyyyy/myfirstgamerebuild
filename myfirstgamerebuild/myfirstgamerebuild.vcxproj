@@ -199,4 +199,5 @@
   <ItemGroup>
     <ClInclude Include="HeroStyle.h" />
   </ItemGroup>
+  <ItemGroup><ClCompile Include="GameAudio.cpp" /><ClInclude Include="GameAudio.h" /></ItemGroup>
 </Project>

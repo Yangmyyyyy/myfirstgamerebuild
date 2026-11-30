@@ -1,0 +1,87 @@
+﻿#include "GameAudio.h"
+#include "GameConfig.h"
+#include <filesystem>
+
+void GameAudio::Load(const char* resourceDirectory)
+{
+    Unload();
+    if (!IsAudioDeviceReady()) return; // 电脑无声音设备时，游戏仍能正常运行
+    const auto audio = std::filesystem::path(resourceDirectory) / "audio";
+    // BGM较长，使用流式音乐；短音效一次读入，避免每次攻击重新读文件。
+    titleMusic = LoadMusicStream((audio/"bgm_title.ogg").string().c_str());
+    levelMusic = LoadMusicStream((audio/"bgm_stages.mp3").string().c_str());
+    titleMusic.looping = false; // 关闭库的无间隔循环，改由下面的倒计时重播
+    levelMusic.looping = false;
+    swing = LoadSound((audio/"weapon_swing.wav").string().c_str());
+    hit = LoadSound((audio/"weapon_hit.mp3").string().c_str());
+    enemyHurt = LoadSound((audio/"enemy_hurt.mp3").string().c_str());
+    playerHurt = LoadSound((audio/"player_hurt.mp3").string().c_str());
+    if (IsSoundValid(swing)) SetSoundVolume(swing,GameConfig::WeaponSwingVolume);
+    if (IsSoundValid(hit)) SetSoundVolume(hit,GameConfig::WeaponHitVolume);
+    if (IsSoundValid(enemyHurt)) SetSoundVolume(enemyHurt,GameConfig::EnemyHurtVolume);
+    if (IsSoundValid(playerHurt)) SetSoundVolume(playerHurt,GameConfig::PlayerHurtVolume);
+}
+
+void GameAudio::Update(AudioScene scene, float deltaTime)
+{
+    Track wanted = scene == AudioScene::Title ? Track::Title : Track::Level;
+    if (wanted != currentTrack)
+    {
+        if (IsMusicValid(titleMusic)) StopMusicStream(titleMusic);
+        if (IsMusicValid(levelMusic)) StopMusicStream(levelMusic);
+        Music& next = wanted == Track::Title ? titleMusic : levelMusic;
+        if (IsMusicValid(next)) PlayMusicStream(next); // 仅切曲时启动，不能放成每帧重播
+        currentTrack = wanted;
+        waitingForLoop = false; // 切到另一首曲目时立即播，不继承旧曲的等待
+        loopWaitLeft = 0.0f;
+    }
+    Music& active = currentTrack == Track::Title ? titleMusic : levelMusic;
+    if (!IsMusicValid(active)) return;
+    float volume = GameConfig::StageBgmVolume;
+    if (scene == AudioScene::Title) volume = GameConfig::TitleBgmVolume;
+    else if (scene == AudioScene::Defeat) volume = GameConfig::DefeatBgmVolume;
+    SetMusicVolume(active,volume); // 失败面板沿用关卡曲，轻一些；重试不重头播放
+    if (waitingForLoop)
+    {
+        if (deltaTime > 0.0f) loopWaitLeft -= deltaTime; // 只消耗正的真实经过时间
+        if (loopWaitLeft > 0.0f) return; // 间隔内不播放，也不忙等卡住主循环
+        waitingForLoop = false;
+        loopWaitLeft = 0.0f;
+        SeekMusicStream(active,0.0f);
+        PlayMusicStream(active); // 等满2.5秒，才开始下一轮
+    }
+    UpdateMusicStream(active); // 播放期间每帧补缓冲
+    if (!IsMusicStreamPlaying(active))
+    {
+        waitingForLoop = true;
+        loopWaitLeft = GameConfig::BgmLoopGap; // 这一轮自然结束，开始计下一次播放前的间隔
+    }
+}
+
+void GameAudio::PlaySwing()
+{
+    if (IsSoundValid(swing)) PlaySound(swing);
+}
+void GameAudio::PlayEnemyHit()
+{
+    if (IsSoundValid(hit)) PlaySound(hit);
+    if (IsSoundValid(enemyHurt)) PlaySound(enemyHurt);
+}
+void GameAudio::PlayPlayerHurt()
+{
+    if (IsSoundValid(playerHurt)) PlaySound(playerHurt);
+}
+void GameAudio::Unload()
+{
+    if (IsMusicValid(titleMusic)) UnloadMusicStream(titleMusic);
+    if (IsMusicValid(levelMusic)) UnloadMusicStream(levelMusic);
+    if (IsSoundValid(swing)) UnloadSound(swing);
+    if (IsSoundValid(hit)) UnloadSound(hit);
+    if (IsSoundValid(enemyHurt)) UnloadSound(enemyHurt);
+    if (IsSoundValid(playerHurt)) UnloadSound(playerHurt);
+    titleMusic = {}; levelMusic = {};
+    swing = {}; hit = {}; enemyHurt = {}; playerHurt = {};
+    currentTrack = Track::None;
+    waitingForLoop = false;
+    loopWaitLeft = 0.0f;
+}

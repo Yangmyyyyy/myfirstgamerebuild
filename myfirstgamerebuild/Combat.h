@@ -11,19 +11,21 @@ public:
     void TryStart(bool pressed, bool playerAlive, float dashTimeLeft, float facingDirection);
     void Cancel(); // 声明一个取消攻击的功能，不返回结果
     bool IsAttacking() const;
+    bool ConsumeSwingStarted(); // 本段首次进入生效窗口时返回true，第二次读取就是false
     bool IsAttackActive() const; // 声明：判断攻击是否处于伤害生效阶段，返回true或false
     float GetTimeLeft() const;
     float GetAttackMoveX(float deltaTime) const; // 查询本帧攻击前踏位移，沿发动时锁定的方向
     int GetComboStep() const; // 声明：返回当前攻击段数，查询时不修改状态
     Rectangle GetAttackBox(const Rectangle& player) const;
     void DrawAttackBox(const Player& player) const;
-    void ResolvePlayerAttack(const Player& player, Enemy& enemy);
-    void ResolveEnemyAttack(Player& player, Enemy& enemy) const; // 检查敌人挥刀，修改玩家血量和敌人命中记录
-    // 读取玩家状态，检查攻击是否命中，并修改敌人血量
+    bool ResolvePlayerAttack(const Player& player, Enemy& enemy);
+    bool ResolveEnemyAttack(Player& player, Enemy& enemy) const; // 检查敌人挥刀，修改玩家血量和敌人命中记录
+    // 两个Resolve都仅在实际扣血时返回true，主循环据此播放受击音效
 private:
     float attackTimeLeft = 0.0f;
     float attackDirection = 1.0f;
     bool hasHitEnemy = false;
+    bool swingSoundPlayed = false; // 每一段只报告一次空挥音效，和是否命中分开记录
     int comboStep = 0;        // 当前攻击段数：0表示没有连击，1第一刀、2横劈、3下蹲横扫
     bool attackQueued = false; // 是否已经预约下一段攻击：初始没有预约
 };

@@ -10,6 +10,7 @@
 #include "Hud.h"
 #include "TitleScreen.h"
 #include "GameText.h"
+#include "GameAudio.h"
 #include <filesystem>
 
 // Day08：main只安排顺序。找具体规则时，进入对应模块的.cpp，不需要翻一个长函数。
@@ -29,6 +30,8 @@ int main()
     Combat combat;
     PlayerVisual playerVisual;
     CameraController camera;
+    GameAudio gameAudio;
+    gameAudio.Load(resourceDir.string().c_str()); // 新BGM和战斗音效只加载一次
     enemy.Load(resourceDir.string().c_str()); // 哥布林纹理在窗口创建后加载
     world.Load(resourceDir.string().c_str()); // 窗口创建后才加载纹理
     playerVisual.Load(resourceDir.string().c_str());
@@ -153,10 +156,11 @@ int main()
                     }
                     if (world.HasEnemies())
                     {
-                        combat.ResolvePlayerAttack(player, enemy);
-                        combat.ResolveEnemyAttack(player, enemy);
+                        if (combat.ResolvePlayerAttack(player, enemy)) gameAudio.PlayEnemyHit();
+                        if (combat.ResolveEnemyAttack(player, enemy)) gameAudio.PlayPlayerHurt();
                     }
 
+                    if (combat.ConsumeSwingStarted()) gameAudio.PlaySwing(); // 挥出时才响，预约按键不直接播放
                     if (enemy.ConsumeStaggerStarted() && IsSoundValid(parrySound))
                     {
                         PlaySound(parrySound); // 破防开始时播放一次音效
@@ -177,6 +181,11 @@ int main()
                 if (input.debugPressed) showCollision = !showCollision;
             }
         }
+
+        AudioScene audioScene = AudioScene::Title;
+        if (screen == Screen::Playing)
+            audioScene = player.IsDead() ? AudioScene::Defeat : AudioScene::Level;
+        gameAudio.Update(audioScene,deltaTime); // 状态/伤害更新之后决定音乐；标题和死亡菜单也必须每帧补缓冲
 
         BeginDrawing();
         if (screen == Screen::Title) title.Draw();
@@ -207,6 +216,7 @@ int main()
     playerVisual.Unload(); // 在CloseWindow之前释放GPU资源
     world.Unload();
     if (IsSoundValid(parrySound)) UnloadSound(parrySound); // 先释放声音，再关闭音频设备
+    gameAudio.Unload(); // Music/Sound必须在声音设备关闭前释放
     if (IsAudioDeviceReady()) CloseAudioDevice();
     CloseWindow();
     return 0;

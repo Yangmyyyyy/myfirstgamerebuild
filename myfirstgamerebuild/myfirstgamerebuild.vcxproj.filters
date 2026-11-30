@@ -130,4 +130,8 @@
     <ClInclude Include="TitleScreen.h"><Filter>头文件</Filter></ClInclude>
     <ClCompile Include="TitleScreen.cpp"><Filter>源文件</Filter></ClCompile>
   </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="GameAudio.cpp"><Filter>源文件</Filter></ClCompile>
+    <ClInclude Include="GameAudio.h"><Filter>头文件</Filter></ClInclude>
+  </ItemGroup>
 </Project>

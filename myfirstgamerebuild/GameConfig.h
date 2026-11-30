@@ -3,6 +3,15 @@
 namespace GameConfig
 {
     constexpr float CameraZoom = 1.2f; // 镜头放大1.2倍，方便观察角色动作
+    // Day13新增音频音量：0静音，1为素材原音量；只调混音，不改变原文件音高。
+    constexpr float BgmLoopGap = 2.5f; // 本轮播完后等2.5秒再从头播放，使用真实deltaTime
+    constexpr float TitleBgmVolume = 0.28f;
+    constexpr float StageBgmVolume = 0.22f;
+    constexpr float DefeatBgmVolume = 0.12f;
+    constexpr float WeaponSwingVolume = 0.55f;
+    constexpr float WeaponHitVolume = 0.55f;
+    constexpr float EnemyHurtVolume = 0.45f;
+    constexpr float PlayerHurtVolume = 0.65f;
     constexpr int ScreenWidth = 1000;
     constexpr int ScreenHeight = 600;
     constexpr float WorldWidth = 3000.0f;
