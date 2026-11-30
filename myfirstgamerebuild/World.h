@@ -26,6 +26,7 @@ public:
     Vector2 GetEnemySpawn() const; // 当前关卡的敌人出生点
     Rectangle GetExitBounds() const; // 教学地图右端的出口触发区
     const char* GetTutorialHint(float playerX) const; // 根据练习区域返回日文提示
+    void DrawTutorialGuides(const Font& font) const; // 固定世界坐标；在BeginMode2D内部绘制，不作为HUD
     void DrawExit(const Font& font) const; // 在世界坐标中绘制教学出口
     const std::vector<Rectangle>& GetPlatforms() const; // 只读地图，碰撞不能改平台
     float GetWidth() const;

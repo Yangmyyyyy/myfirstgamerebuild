@@ -25,6 +25,14 @@ namespace GameText
     inline constexpr const char* TutorialDash = "C で回避。向いている方向へ素早く移動";
     inline constexpr const char* TutorialCombat = "J：攻撃（続けて押すと三段） / K：敵の攻撃を受け流す";
     inline constexpr const char* TutorialExit = "出口で E を押して次のステージへ";
+    // 第一张地图的空中提示。按行保存，World决定它们在世界里的固定位置。
+    inline constexpr const char* WorldGuideLines[] = {
+        "A / D：移動", "Shift：走る",
+        "Space：ジャンプ", "足場に飛び乗ろう",
+        "空中でもう一度 Space", "二段ジャンプで高い足場へ",
+        "Shiftで助走、二段ジャンプ", "Cで回避、赤い障害物を通過", "落ちても体力は減りません",
+        "E：次のステージへ", "出口の中で押そう"
+    };
     inline constexpr const char* Defeat = "倒れました";
     inline constexpr const char* Restart = "Rキーで再挑戦 / Enterでタイトルへ"; // 日语：R重新挑战，Enter返回标题
     inline constexpr const char* Retry = "再挑戦"; // 重新挑战按钮

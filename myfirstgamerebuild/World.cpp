@@ -251,3 +251,39 @@ void World::DrawTutorialHazard() const
 {
     if (IsTutorial()) DrawRectangleRec(GetTutorialHazard(),RED); // 按用户草图先用红块，之后再换仙人掌贴图
 }
+
+
+void World::DrawTutorialGuides(const Font& font) const
+{
+    if (!IsTutorial()) return; // 第二张地图不重复显示操作教学
+    struct Guide
+    {
+        Vector2 position; // x是文字组中心，y是第一行顶部；数值属于地图，不跟玩家改动
+        int firstLine;
+        int lineCount;
+    };
+    const Guide guides[] = {
+        {{380,380},0,2},   // 出生平地：先学移动/跑步
+        {{1110,350},2,2},  // 第一台阶前：单次跳跃
+        {{1450,210},4,2},  // 高台旁：空中再按一次
+        {{1740,90},6,3},   // 起跳前就能读到：跑动、二段跳、冲刺穿过红块
+        {{3770,350},9,2}   // 最右出口：说明E交互
+    };
+    constexpr float size = 24.0f; // 和已打包的24点位图字体一致，不另用小号缩糊的文字
+    constexpr float lineSpacing = 34.0f;
+    constexpr Color outline = {35,31,28,255};
+    const Vector2 offsets[] = {{-2,0},{2,0},{0,-2},{0,2}};
+    for (const Guide& guide : guides)
+    {
+        for (int row=0; row<guide.lineCount; ++row)
+        {
+            const char* text = GameText::WorldGuideLines[guide.firstLine+row];
+            float width = MeasureTextEx(font,text,size,0).x;
+            Vector2 position = {std::round(guide.position.x-width/2),guide.position.y+row*lineSpacing};
+            for (Vector2 offset : offsets)
+                DrawTextEx(font,text,{position.x+offset.x,position.y+offset.y},size,0,outline);
+            Color color = row == 0 ? Color{255,230,157,255} : Color{248,246,226,255};
+            DrawTextEx(font,text,position,size,0,color); // 没有随时间或玩家坐标变化，文字固定悬在地图上
+        }
+    }
+}

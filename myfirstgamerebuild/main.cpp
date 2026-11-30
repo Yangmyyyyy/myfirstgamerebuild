@@ -195,6 +195,7 @@ int main()
             world.DrawBackground(); // 固定远景在镜头外
             BeginMode2D(camera.GetCamera());
             world.DrawPlatforms();
+            world.DrawTutorialGuides(title.GetFont()); // 与平台同一世界坐标，镜头移动时自然移出画面
             world.DrawExit(title.GetFont()); // 世界坐标下画教学出口；正式图自动不画
             world.DrawTutorialHazard(); // 红色占位陷阱，不是挡住冲刺的墙体
             if (world.HasEnemies()) enemy.Draw();
