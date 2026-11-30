@@ -1,0 +1,14 @@
+{
+  "file": "Stun_v1.png",
+  "frame_count": 8,
+  "frame_width": 150,
+  "frame_height": 150,
+  "frame_seconds": 0.1,
+  "loop": true,
+  "anchor_in_each_cell": [
+    75,
+    101
+  ],
+  "scale": 2.0,
+  "gameplay_state_connected": false
+}
