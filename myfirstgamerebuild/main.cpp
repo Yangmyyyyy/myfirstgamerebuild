@@ -70,6 +70,12 @@ int main()
                 enemy.Reset(); // 恢复敌人血量、位置、AI和动画
                 combat.Cancel(); // 清除上一局的攻击记录
             }
+            else if (player.IsDead() && IsKeyPressed(KEY_ENTER)) // 已经死亡，并且刚按下Enter
+            {
+                combat.Cancel(); // 清除上一局的攻击记录
+                screen = Screen::Title; // 把当前画面改为标题
+                continue; // 跳过本轮循环剩余代码，从下一轮开始更新标题界面
+            }
             combat.UpdateTimers(deltaTime); // 更新已有攻击倒计时，再允许启动下一次攻击
             enemy.Update(deltaTime, world, player.GetBounds()); // 移动、攻击与2秒眩晕都使用正常时间
             player.Update(deltaTime, input, world, combat, enemy); // 输入和角色物理；身体接触敌人不再扣血

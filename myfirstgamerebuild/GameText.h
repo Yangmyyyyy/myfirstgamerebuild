@@ -20,7 +20,7 @@ namespace GameText
         "騎士・背景：ユーザー提供素材"
     };
     inline constexpr const char* Defeat = "倒れました";
-    inline constexpr const char* Restart = "Rキーで再挑戦";
+    inline constexpr const char* Restart = "Rキーで再挑戦 / Enterでタイトルへ"; // 日语：R重新挑战，Enter返回标题
     inline constexpr const char* Health = "体力：%d";
     inline constexpr const char* EnemyHealth = "敵の体力：%d";
     inline constexpr const char* Attacking = "攻撃中";
