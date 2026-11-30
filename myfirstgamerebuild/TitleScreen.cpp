@@ -196,7 +196,32 @@ void TitleScreen::Draw() const
         DrawButton({372,462,256,64},GameText::Back,true);
     }
 }
+Rectangle TitleScreen::GetDefeatButtonBounds(int index) const
+{
+    Rectangle bounds = {}; // 创建一个临时矩形，各项先设为0
+    bounds.x = 372.0f; // 两个按钮使用相同的横坐标
+    bounds.y = 290.0f + index * 80.0f; // 第0项在290，第1项在370
+    bounds.width = 256.0f; // 按钮宽度
+    bounds.height = 64.0f; // 按钮高度
 
+    return bounds; // 把算好的矩形交给调用处
+}
+void TitleScreen::DrawDefeatMenu(int selectedOption) const
+{
+    DrawRectangle(0, 0, GameConfig::ScreenWidth, GameConfig::ScreenHeight,
+        Fade(BLACK, 0.45f)); // 用半透明黑色压暗游戏画面
+
+    DrawPanel({ 280, 172, 440, 310 }); // 绘制失败菜单的底板
+
+    DrawCentered(GameText::Defeat, { 300, 192, 400, 80 },
+        72, Ink); // 在面板上方居中显示失败文字
+
+    DrawButton(GetDefeatButtonBounds(0),
+        GameText::Retry, selectedOption == 0); // 读取第0项的范围，画重新挑战按钮
+
+    DrawButton(GetDefeatButtonBounds(1),
+        GameText::ReturnTitle, selectedOption == 1); // 读取第1项的范围，画返回标题按钮
+}
 void TitleScreen::Unload()
 {
     for (Texture2D* texture : { &background, &panel, &button, &runner })

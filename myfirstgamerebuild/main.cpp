@@ -44,7 +44,7 @@ int main()
     Screen screen = Screen::Title;
     bool exitRequested = false;
     bool showCollision = false;
-
+    int defeatSelectedOption = 0; // 失败菜单当前选中项：0重新挑战，1返回标题
     while (!exitRequested && !WindowShouldClose())
     {
         float deltaTime = GetFrameTime(); // 本帧真实经过的秒数；已移除慢动作，不再乘时间倍率
@@ -64,35 +64,77 @@ int main()
         {
             if (IsKeyPressed(KEY_ESCAPE)) exitRequested = true;
             PlayerInput input = ReadPlayerInput(); // 先读这一帧的输入
-            if (player.IsDead() && input.restartPressed) // 玩家已经死亡，并且这一帧按下R，才重新开始
+            if (player.IsDead()) // 只有死亡后，才处理失败菜单
             {
-                player.Reset(); // 恢复玩家血量、位置和状态
-                enemy.Reset(); // 恢复敌人血量、位置、AI和动画
-                combat.Cancel(); // 清除上一局的攻击记录
+                if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W))
+                {
+                    defeatSelectedOption = 0; // 按上或W，选中重新挑战
+                }
+
+                if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S))
+                {
+                    defeatSelectedOption = 1; // 按下或S，选中返回标题
+                }
+                Vector2 mousePosition = GetMousePosition(); // 获取鼠标在窗口中的横、纵坐标
+                Vector2 mouseMovement = GetMouseDelta(); // 获取鼠标这一帧移动了多少
+                bool mouseClicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT); // 是否刚按下鼠标左键
+                bool mouseMoved = mouseMovement.x != 0 || mouseMovement.y != 0; // 横向或纵向移动过，就得到true
+                bool clickedOption = false; // 默认没有点击任何按钮
+
+                if (mouseMoved || mouseClicked) // 鼠标有操作时，才用它修改选中项
+                {
+                    for (int i = 0; i < 2; ++i) // 分别检查第0项和第1项
+                    {
+                        bool mouseOnButton = CheckCollisionPointRec(
+                            mousePosition, // 要检查的鼠标位置
+                            title.GetDefeatButtonBounds(i)); // 当前按钮的矩形范围
+
+                        if (mouseOnButton)
+                        {
+                            defeatSelectedOption = i; // 鼠标指向哪一项，就选中哪一项
+                            clickedOption = mouseClicked; // 在按钮上按了左键，才算确认点击
+                        }
+                    }
+                }
+                bool confirmed = IsKeyPressed(KEY_ENTER) || clickedOption; // Enter或点击按钮，都算确认
+                bool choseRetry = confirmed && defeatSelectedOption == 0; // 按下确认，并且选中了重新挑战
+                bool choseTitle = confirmed && defeatSelectedOption == 1; // 按下确认，并且选中了返回标题
+
+                if (input.restartPressed || choseRetry) // R快捷重开，或者确认了重新挑战
+                {
+                    player.Reset(); // 恢复玩家
+                    enemy.Reset(); // 恢复敌人
+                    combat.Cancel(); // 清除攻击记录
+                    defeatSelectedOption = 0; // 下次失败时，默认选中重新挑战
+                }
+                else if (choseTitle)
+                {
+                    combat.Cancel(); // 清除攻击记录
+                    defeatSelectedOption = 0; // 清除上次的菜单选择
+                    screen = Screen::Title; // 切回标题
+                    // 继续走到EndDrawing，让raylib刷新输入，避免同一次点击再次触发标题按钮
+                }
             }
-            else if (player.IsDead() && IsKeyPressed(KEY_ENTER)) // 已经死亡，并且刚按下Enter
+            if (screen == Screen::Playing) // 返回标题的当帧，跳过旧战斗更新，但仍正常绘制和刷新输入
             {
-                combat.Cancel(); // 清除上一局的攻击记录
-                screen = Screen::Title; // 把当前画面改为标题
-                continue; // 跳过本轮循环剩余代码，从下一轮开始更新标题界面
+                combat.UpdateTimers(deltaTime); // 更新已有攻击倒计时，再允许启动下一次攻击
+                enemy.Update(deltaTime, world, player.GetBounds()); // 移动、攻击与2秒眩晕都使用正常时间
+                player.Update(deltaTime, input, world, combat, enemy); // 输入和角色物理；身体接触敌人不再扣血
+                combat.ResolvePlayerAttack(player, enemy);
+                combat.ResolveEnemyAttack(player, enemy); // 玩家攻击结算后，再检查敌人攻击
+                if (enemy.ConsumeStaggerStarted() && IsSoundValid(parrySound))
+                {
+                    PlaySound(parrySound); // 只在破防开始时播放一次，保留原音效速度与音高
+                }
+                // 玩家移动和状态处理完成后，再结算攻击命中
+                camera.Update(player.GetBounds(), world.GetWidth()); // 使用玩家处理后的最新位置
+                PlayerVisualState visualState = player.GetVisualState(input.running); // 先取得移动、跳跃等已有外观信息
+                visualState.attacking = combat.IsAttacking(); // 把当前是否攻击填进外观信息
+                visualState.attackTimeLeft = combat.GetTimeLeft(); // 把攻击剩余时间也填进去
+                visualState.comboStep = combat.GetComboStep(); // 取得当前攻击段数，填入外观快照
+                playerVisual.Update(deltaTime, visualState); // 将补充完整的信息交给动画模块
+                if (input.debugPressed) showCollision = !showCollision;
             }
-            combat.UpdateTimers(deltaTime); // 更新已有攻击倒计时，再允许启动下一次攻击
-            enemy.Update(deltaTime, world, player.GetBounds()); // 移动、攻击与2秒眩晕都使用正常时间
-            player.Update(deltaTime, input, world, combat, enemy); // 输入和角色物理；身体接触敌人不再扣血
-            combat.ResolvePlayerAttack(player, enemy);
-            combat.ResolveEnemyAttack(player, enemy); // 玩家攻击结算后，再检查敌人攻击
-            if (enemy.ConsumeStaggerStarted() && IsSoundValid(parrySound))
-            {
-                PlaySound(parrySound); // 只在破防开始时播放一次，保留原音效速度与音高
-            }
-            // 玩家移动和状态处理完成后，再结算攻击命中
-            camera.Update(player.GetBounds(), world.GetWidth()); // 使用玩家处理后的最新位置
-            PlayerVisualState visualState = player.GetVisualState(input.running); // 先取得移动、跳跃等已有外观信息
-            visualState.attacking = combat.IsAttacking(); // 把当前是否攻击填进外观信息
-            visualState.attackTimeLeft = combat.GetTimeLeft(); // 把攻击剩余时间也填进去
-            visualState.comboStep = combat.GetComboStep(); // 取得当前攻击段数，填入外观快照
-            playerVisual.Update(deltaTime, visualState); // 将补充完整的信息交给动画模块
-            if (input.debugPressed) showCollision = !showCollision;
         }
 
         BeginDrawing();
@@ -109,6 +151,10 @@ int main()
             if (showCollision) DrawRectangleLinesEx(player.GetBounds(), 1.0f, LIME);
             EndMode2D();
             DrawHud(player, enemy, combat, playerVisual, showCollision, title.GetFont()); // 界面固定在窗口上
+            if (player.IsDead()) // 玩家死亡后，才显示失败菜单
+            {
+                title.DrawDefeatMenu(defeatSelectedOption); // 把当前选中项传给绘制函数
+            }
         }
         EndDrawing();
     }

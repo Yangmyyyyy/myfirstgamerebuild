@@ -21,6 +21,8 @@ namespace GameText
     };
     inline constexpr const char* Defeat = "倒れました";
     inline constexpr const char* Restart = "Rキーで再挑戦 / Enterでタイトルへ"; // 日语：R重新挑战，Enter返回标题
+    inline constexpr const char* Retry = "再挑戦"; // 重新挑战按钮
+    inline constexpr const char* ReturnTitle = "タイトルへ"; // 返回标题按钮
     inline constexpr const char* Health = "体力：%d";
     inline constexpr const char* EnemyHealth = "敵の体力：%d";
     inline constexpr const char* Attacking = "攻撃中";
