@@ -24,10 +24,19 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     }
     if (hurtTimeLeft > 0.0f)
     {
-        hurtTimeLeft -= deltaTime; // 只推进外观时长，不锁玩家控制。
+        hurtTimeLeft -= deltaTime; // 此计时只管外观；红块的控制限制由knockbackTimeLeft决定。
         if (hurtTimeLeft < 0.0f) hurtTimeLeft = 0.0f;
     }
     directionX = 0.0f;
+    if (knockbackTimeLeft > 0.0f)
+    {
+        knockbackTimeLeft -= deltaTime;
+        if (knockbackTimeLeft <= 0.0f)
+        {
+            knockbackTimeLeft = 0.0f;
+            knockbackSpeedX = 0.0f;
+        }
+    }
 
     if (input.running)
         playercurSpeed = GameConfig::RunSpeed;
@@ -61,20 +70,19 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     {
         parryTimeLeft = 0.0f; // 死亡后清除弹反
     }
-    else if (input.parryPressed && parryTimeLeft <= 0.0f)
+    else if (input.parryPressed && parryTimeLeft <= 0.0f && knockbackTimeLeft <= 0.0f)
     {
         parryTimeLeft = GameConfig::ParryDuration; // 按K开启一次弹反，不要求敌人亮蓝光
         combat.Cancel(); // 弹反发动时，取消普通攻击和连击预约
     }
 
-    if (parryTimeLeft <= 0.0f)
+    if (parryTimeLeft <= 0.0f && knockbackTimeLeft <= 0.0f)
     {
         combat.TryStart(input.attackPressed, playerHealth > 0, dashTimeLeft, facingDirection);
         // 没在弹反时，才允许处理普通攻击输入
     }
-    if (playerHealth > 0 && !combat.IsAttacking() && parryTimeLeft <= 0.0f)
-        // 玩家活着、没有攻击、没有弹反，才处理下面的移动、转向和跳跃输入
-        // 玩家活着，并且没有正在攻击，才处理下面的移动、转向和跳跃输入
+    if (playerHealth > 0 && !combat.IsAttacking() && parryTimeLeft <= 0.0f && knockbackTimeLeft <= 0.0f)
+        // 活着且没有攻击/弹反/击飞时，才接受移动、转向和跳跃输入
     {
         if (input.jumpPressed &&
             (isGrounded || coyoteTimeLeft > 0 || airJumpsLeft > 0))
@@ -97,7 +105,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         if (directionX != 0)
             facingDirection = directionX; // 有左右输入才更新，松手后保留最后朝向
     }
-    if (input.dashPressed && dashCooldown <= 0 && playerHealth > 0)
+    if (input.dashPressed && dashCooldown <= 0 && playerHealth > 0 && knockbackTimeLeft <= 0.0f)
     {
         dashTimeLeft = GameConfig::DashDuration; // 设置冲刺持续时间
         dashCooldown = GameConfig::DashCooldown; // 设置冲刺冷却时间
@@ -108,7 +116,9 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     // 每轴先尝试移动，再将矩形贴到挡路平台的表面。
     float moveX = directionX * playercurSpeed * deltaTime; // 默认使用普通横移
 
-    if (dashTimeLeft > 0 && playerHealth > 0)
+    if (knockbackTimeLeft > 0.0f && playerHealth > 0)
+        moveX = knockbackSpeedX * deltaTime; // 红块击飞短暂接管横移，按住方向键也不会抵消
+    else if (dashTimeLeft > 0 && playerHealth > 0)
         moveX = dashDirection * GameConfig::DashSpeed * deltaTime; // 冲刺时改用锁定方向的位移
     else if (combat.IsAttacking() && playerHealth > 0 && isGrounded)
     {
@@ -134,7 +144,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         if (velocityY < 0)
             velocityY = 0.0f; // 顶到窗口顶部，停止上升
     }
-    if (player.y >= GameConfig::ScreenHeight - player.height)
+    if (!world.IsTutorial() && player.y >= GameConfig::ScreenHeight - player.height) // 教学图允许掉出屏幕，由安全点复位处理
     {
         player.y = GameConfig::ScreenHeight - player.height;
         velocityY = 0.0f; // 底部边界也必须同时修正速度
@@ -159,6 +169,8 @@ void Player::Reset(Vector2 spawn)
     player.x = spawn.x; // 从当前关卡取得出生坐标，教学图与正式图互不混用
     player.y = spawn.y;
     frameStartX = spawn.x;
+    knockbackTimeLeft = 0.0f;
+    knockbackSpeedX = 0.0f;
     directionX = 0.0f;
     facingDirection = 1.0f;
     dashDirection = 1.0f;
@@ -227,3 +239,27 @@ PlayerVisualState Player::GetVisualState(bool running) const
 // IsParrying只返回“剩余时间>0”的比较结果，不启动动作、不自动检测武器。
 // GetVisualState把真实计时复制给外观快照；Reset和死亡更新清除计时。
 // 当前弹反没有禁止左右移动/转向/跳跃，和冲刺同时输入的最终互斥规则留待下一阶段。
+
+
+bool Player::IsDashInvincible() const { return dashInvincibleTime > 0.0f; }
+bool Player::IsBeingKnockedBack() const { return knockbackTimeLeft > 0.0f; }
+
+void Player::ApplyTutorialKnockback(float direction)
+{
+    if (IsDead() || IsDashInvincible() || IsBeingKnockedBack()) return;
+    knockbackTimeLeft = GameConfig::TutorialKnockbackDuration;
+    knockbackSpeedX = direction * GameConfig::TutorialKnockbackSpeed;
+    velocityY = -GameConfig::TutorialKnockbackUpSpeed;
+    isGrounded = false;
+    coyoteTimeLeft = 0.0f;
+    dashTimeLeft = 0.0f;
+    parryTimeLeft = 0.0f;
+    hurtTimeLeft = GameConfig::PlayerHurtDuration; // 复用受击姿势，但完全不扣血
+}
+
+void Player::RespawnAt(Vector2 position)
+{
+    int savedHealth = playerHealth; // 跌落只重置运动，不恢复满血，也不扣血
+    Reset(position);
+    playerHealth = savedHealth;
+}

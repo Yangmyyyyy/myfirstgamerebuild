@@ -15,6 +15,10 @@ public:
     void Reset(Vector2 spawn = {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2.0f,
         (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2.0f}); // 按当前关卡出生点重开；省略参数仍用原出生点
     void TakeDamage(int amount);
+    void ApplyTutorialKnockback(float direction); // 只击飞，不调用TakeDamage
+    void RespawnAt(Vector2 position); // 跌落复位保留当前血量
+    bool IsDashInvincible() const;
+    bool IsBeingKnockedBack() const;
     const Rectangle& GetBounds() const;
     int GetHealth() const;
     bool IsDead() const;
@@ -35,12 +39,14 @@ private:
     bool isGrounded = false;
     int airJumpsLeft = GameConfig::AirJumps;
     float coyoteTimeLeft = 0.0f;
-    float hurtTimeLeft = 0.0f; // 实际扣血后短暂显示原版受击姿势
+    float hurtTimeLeft = 0.0f; // 普通受伤或红块击飞时短暂显示原版受击姿势
     float damageCooldown = 0.0f;
     float dashTimeLeft = 0.0f;
     float dashCooldown = 0.0f;
     float dashDirection = 1.0f;
     float dashInvincibleTime = 0.0f;
+    float knockbackTimeLeft = 0.0f; // 红块击飞的剩余控制时间
+    float knockbackSpeedX = 0.0f; // 击飞横向速度，不与普通输入或冲刺叠加
     float directionX = 0.0f; // 本帧输入结果，用于动画判断
     float frameStartX = 0.0f;
 };

@@ -17,6 +17,11 @@ public:
     void Unload();
     void SetLevel(LevelId level); // 只切换地图数据，不重复加载素材
     bool IsTutorial() const;
+    bool HasEnemies() const; // 教学图右侧暂留空，两个小怪后续再加
+    Rectangle GetTutorialHazard() const; // 红色陷阱独立于平台，冲刺无敌时不会挡路
+    void UpdateTutorialCheckpoint(const Rectangle& player, bool grounded);
+    Vector2 GetFallRespawnPoint() const; // 掉坑后回到最后安全点，不重开整局
+    void DrawTutorialHazard() const;
     Vector2 GetPlayerSpawn() const; // 当前关卡的玩家出生点
     Vector2 GetEnemySpawn() const; // 当前关卡的敌人出生点
     Rectangle GetExitBounds() const; // 教学地图右端的出口触发区
@@ -29,6 +34,7 @@ private:
     Texture2D forestTexture = {};
     Texture2D terrainTexture = {};
     Rectangle terrainFrames[2] = {};
+    Vector2 fallRespawnPoint = {480, 280}; // 当前关卡的安全复位点
     LevelId currentLevel = LevelId::Main; // 默认保留原关卡；标题开始时显式进入教学图
     std::vector<Rectangle> platforms = {
         { 0, 550, GameConfig::WorldWidth, 50 }, // 地面宽度等于世界宽度

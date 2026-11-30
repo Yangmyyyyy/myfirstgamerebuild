@@ -122,8 +122,26 @@ int main()
                 if (!player.IsDead()) // 玩家没有死亡，才更新战斗和角色运动
                 {
                     combat.UpdateTimers(deltaTime); // 推进攻击时间
-                    enemy.Update(deltaTime, world, player.GetBounds()); // 更新敌人AI和运动
+                    if (world.HasEnemies()) enemy.Update(deltaTime, world, player.GetBounds()); // 教学图右侧目前留空
                     player.Update(deltaTime, input, world, combat, enemy); // 更新玩家输入和运动
+                    if (world.IsTutorial())
+                    {
+                        world.UpdateTutorialCheckpoint(player.GetBounds(), player.IsGrounded());
+                        if (player.GetBounds().y > world.GetHeight() + 120.0f)
+                        {
+                            player.RespawnAt(world.GetFallRespawnPoint()); // 回左崖安全点，保留当前血量
+                            combat.Cancel();
+                        }
+                        else if (CheckCollisionRecs(player.GetBounds(), world.GetTutorialHazard()) &&
+                            !player.IsDashInvincible() && !player.IsBeingKnockedBack())
+                        {
+                            Rectangle hazard = world.GetTutorialHazard();
+                            float center = player.GetBounds().x + player.GetBounds().width / 2;
+                            float direction = center < hazard.x + hazard.width / 2 ? -1.0f : 1.0f;
+                            player.ApplyTutorialKnockback(direction); // 红块只击飞，冲刺无敌可以穿过
+                            combat.Cancel();
+                        }
+                    }
                     if (world.IsTutorial() && input.interactPressed &&
                         CheckCollisionRecs(player.GetBounds(), world.GetExitBounds()))
                     {
@@ -133,8 +151,11 @@ int main()
                         combat.Cancel(); // 攻击与连击不跨地图保留
                         defeatSelectedOption = 0;
                     }
-                    combat.ResolvePlayerAttack(player, enemy); // 结算玩家攻击
-                    combat.ResolveEnemyAttack(player, enemy); // 结算敌人攻击
+                    if (world.HasEnemies())
+                    {
+                        combat.ResolvePlayerAttack(player, enemy);
+                        combat.ResolveEnemyAttack(player, enemy);
+                    }
 
                     if (enemy.ConsumeStaggerStarted() && IsSoundValid(parrySound))
                     {
@@ -166,7 +187,8 @@ int main()
             BeginMode2D(camera.GetCamera());
             world.DrawPlatforms();
             world.DrawExit(title.GetFont()); // 世界坐标下画教学出口；正式图自动不画
-            enemy.Draw();
+            world.DrawTutorialHazard(); // 红色占位陷阱，不是挡住冲刺的墙体
+            if (world.HasEnemies()) enemy.Draw();
             combat.DrawAttackBox(player);
             playerVisual.Draw(player.GetBounds());
             if (showCollision) DrawRectangleLinesEx(player.GetBounds(), 1.0f, LIME);

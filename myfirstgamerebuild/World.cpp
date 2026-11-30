@@ -2,6 +2,7 @@
 #include "GameText.h" // 教学提示使用统一的日文文本
 #include <filesystem>
 #include <algorithm>
+#include <cmath> // 检查脚底是否确实站在悬崖顶面
 
 void World::Load(const char* resourceDirectory)
 {
@@ -31,20 +32,31 @@ void World::DrawPlatforms() const
             DrawRectangleRec(platform, RED); // 素材丢失时保留可见的测试平台
             continue;
         }
-        Rectangle source = terrainFrames[i == 0 ? 0 : 1];
-        if (i == 0)
+        bool solidBlock = platform.height >= 50.0f; // 高台是实体地形，不能套用薄悬空平台外观
+        Rectangle source = terrainFrames[solidBlock ? 0 : 1];
+        if (solidBlock)
         {
-            // 厚地面重复铺，末块只画剩余部分，避免把岩石拉成长条。
-            float tileHeight = platform.height; // 草地顶面直接对齐碰撞面，不再上抬8像素。
-            float tileWidth = source.width / source.height * tileHeight;
-            for (float x = platform.x; x < platform.x + platform.width; x += tileWidth)
+            // 顶部铺一次草皮；高台下方只重复泥土，不把草皮堆成多层，也不放大成巨大石块。
+            constexpr float tileHeight = 50.0f;
+            float textureScale = tileHeight / source.height;
+            auto drawRow = [&](Rectangle rowSource, float y, float height)
             {
-                float width = tileWidth;
-                if (x + width > platform.x + platform.width) width = platform.x + platform.width - x;
-                Rectangle piece = source;
-                piece.width *= width / tileWidth;
-                DrawTexturePro(terrainTexture, piece, { x, platform.y, width, tileHeight }, { 0, 0 }, 0, WHITE);
-            }
+                float tileWidth = source.width * textureScale;
+                for (float x = platform.x; x < platform.x + platform.width; x += tileWidth)
+                {
+                    float width = std::min(tileWidth, platform.x + platform.width - x);
+                    rowSource.width = width / textureScale;
+                    rowSource.height = height / textureScale;
+                    DrawTexturePro(terrainTexture,rowSource,{x,y,width,height},{0,0},0,WHITE);
+                }
+            };
+            drawRow(source,platform.y,std::min(tileHeight,platform.height));
+            Rectangle dirt = source;
+            dirt.y += 55.0f; // 跳过草皮，只取土石部分
+            dirt.height -= 55.0f;
+            float dirtRowHeight = dirt.height * textureScale;
+            for (float y = platform.y + tileHeight; y < platform.y + platform.height; y += dirtRowHeight)
+                drawRow(dirt,y,std::min(dirtRowHeight,platform.y+platform.height-y));
         }
         else
         {
@@ -94,10 +106,12 @@ void World::SetLevel(LevelId level)
     if (level == LevelId::Tutorial)
     {
         platforms = {
-            {0, 550, GameConfig::TutorialWorldWidth, 50}, // 连续地面，练习失误也能落回安全地面
-            {360, 480, 150, 20}, // 低平台：练习单次跳跃
-            {610, 410, 150, 20}, // 继续向上：练习控制落点
-            {860, 340, 170, 20} // 也可使用二段跳，离开平台后回到平地练冲刺
+            {0, 550, 1200, 50}, // 出生后的安全平地，预留以后的小动画区域
+            {1200, 480, 300, 120}, // 比平地高70：单跳能上
+            {1500, 330, 300, 270}, // 再高150：需要二段跳
+            // 1800～2280没有地面：真实悬崖，不用隐藏的屏幕底边托住玩家
+            {2280, 330, 320, 270}, // 对岸高台，前端红块用于练冲刺无敌
+            {2600, 550, 1400, 50} // 右侧空地，两个战斗教学敌人以后再放
         };
     }
     else
@@ -108,6 +122,7 @@ void World::SetLevel(LevelId level)
             {430, 330, 160, 20}
         };
     }
+    fallRespawnPoint = GetPlayerSpawn(); // 开新关卡才重置安全点，普通跌落不会重开关卡
 }
 
 bool World::IsTutorial() const { return currentLevel == LevelId::Tutorial; }
@@ -121,11 +136,11 @@ Vector2 World::GetPlayerSpawn() const
 
 Vector2 World::GetEnemySpawn() const
 {
-    if (IsTutorial()) return {1760, 510}; // 前段没有敌人干扰，后段再练普通攻击与弹反
+    if (IsTutorial()) return {3200, 510}; // 预留位置，目前HasEnemies返回false，不更新/绘制敌人
     return {250, 350}; // 原关卡哥布林的出生点
 }
 
-Rectangle World::GetExitBounds() const { return {2280, 450, 120, 100}; }
+Rectangle World::GetExitBounds() const { return {3880, 450, 120, 100}; }
 
 const char* World::GetTutorialHint(float playerX) const
 {
@@ -146,4 +161,23 @@ void World::DrawExit(const Font& font) const
     DrawRectangle(static_cast<int>(exit.x),450,static_cast<int>(exit.width),8,{132,184,186,255});
     DrawRectangleLinesEx(exit,2,{233,240,199,255});
     DrawTextEx(font,"E",{exit.x+exit.width/2-16,408},48,0,{39,43,70,255});
+}
+
+
+bool World::HasEnemies() const { return !IsTutorial(); }
+Rectangle World::GetTutorialHazard() const { return {2280, 260, 60, 70}; }
+
+void World::UpdateTutorialCheckpoint(const Rectangle& player, bool grounded)
+{
+    if (!IsTutorial() || !grounded) return;
+    bool onLeftCliff = player.x >= 1500 && player.x + player.width <= 1800;
+    bool feetOnCliff = std::fabs(player.y + player.height - 330.0f) < 1.0f;
+    if (onLeftCliff && feetOnCliff) fallRespawnPoint = {1700, 290}; // 确实站上左崖才保存，避免从下方经过误设
+}
+
+Vector2 World::GetFallRespawnPoint() const { return fallRespawnPoint; }
+
+void World::DrawTutorialHazard() const
+{
+    if (IsTutorial()) DrawRectangleRec(GetTutorialHazard(),RED); // 按用户草图先用红块，之后再换仙人掌贴图
 }
