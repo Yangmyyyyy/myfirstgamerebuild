@@ -1,0 +1,26 @@
+{
+  "source": "C:\\Users\\yang9\\Desktop\\游戏学习知识点\\素材列表和一部分素材\\角色冲刺声音改造素材（未完成）.mp3",
+  "source_duration": 2.1159375,
+  "duration_seconds": 0.46,
+  "sample_rate": 48000,
+  "channels": 1,
+  "peak_dbfs": -5.108148057549956,
+  "rms_dbfs": -20.33781505653942,
+  "clipped_samples": 0,
+  "source_windows": [
+    [
+      0.615,
+      0.83
+    ],
+    [
+      1.175,
+      1.37
+    ],
+    [
+      0.315,
+      0.44
+    ]
+  ],
+  "seed": 20261130,
+  "status": "候选音效，待用户试听；未接入游戏；原录音未改"
+}

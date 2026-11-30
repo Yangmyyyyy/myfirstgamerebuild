@@ -12,10 +12,12 @@ void GameAudio::Load(const char* resourceDirectory)
     levelMusic = LoadMusicStream((audio/"bgm_stages.mp3").string().c_str());
     titleMusic.looping = false; // 关闭库的无间隔循环，改由下面的倒计时重播
     levelMusic.looping = false;
+    slide = LoadSound((audio/"slide_dirt.wav").string().c_str()); // 已确认的0.46秒擦土音效
     swing = LoadSound((audio/"weapon_swing.wav").string().c_str());
     hit = LoadSound((audio/"weapon_hit.mp3").string().c_str());
     enemyHurt = LoadSound((audio/"enemy_hurt.mp3").string().c_str());
     playerHurt = LoadSound((audio/"player_hurt.mp3").string().c_str());
+    if (IsSoundValid(slide)) SetSoundVolume(slide,GameConfig::SlideVolume);
     if (IsSoundValid(swing)) SetSoundVolume(swing,GameConfig::WeaponSwingVolume);
     if (IsSoundValid(hit)) SetSoundVolume(hit,GameConfig::WeaponHitVolume);
     if (IsSoundValid(enemyHurt)) SetSoundVolume(enemyHurt,GameConfig::EnemyHurtVolume);
@@ -58,6 +60,10 @@ void GameAudio::Update(AudioScene scene, float deltaTime)
     }
 }
 
+void GameAudio::PlaySlide()
+{
+    if (IsSoundValid(slide)) PlaySound(slide); // 播放一次完整短音效，不在滑铲每帧重播
+}
 void GameAudio::PlaySwing()
 {
     if (IsSoundValid(swing)) PlaySound(swing);
@@ -75,12 +81,13 @@ void GameAudio::Unload()
 {
     if (IsMusicValid(titleMusic)) UnloadMusicStream(titleMusic);
     if (IsMusicValid(levelMusic)) UnloadMusicStream(levelMusic);
+    if (IsSoundValid(slide)) UnloadSound(slide);
     if (IsSoundValid(swing)) UnloadSound(swing);
     if (IsSoundValid(hit)) UnloadSound(hit);
     if (IsSoundValid(enemyHurt)) UnloadSound(enemyHurt);
     if (IsSoundValid(playerHurt)) UnloadSound(playerHurt);
     titleMusic = {}; levelMusic = {};
-    swing = {}; hit = {}; enemyHurt = {}; playerHurt = {};
+    slide = {}; swing = {}; hit = {}; enemyHurt = {}; playerHurt = {};
     currentTrack = Track::None;
     waitingForLoop = false;
     loopWaitLeft = 0.0f;

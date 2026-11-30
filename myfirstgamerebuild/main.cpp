@@ -127,6 +127,7 @@ int main()
                     combat.UpdateTimers(deltaTime); // 推进攻击时间
                     if (world.HasEnemies()) enemy.Update(deltaTime, world, player.GetBounds()); // 教学图右侧目前留空
                     player.Update(deltaTime, input, world, combat, enemy); // 更新玩家输入和运动
+                    if (player.ConsumeDashStarted()) gameAudio.PlaySlide(); // 先处理发动条件，再播放；冷却/死亡时不误响
                     if (world.IsTutorial())
                     {
                         world.UpdateTutorialCheckpoint(player.GetBounds(), player.IsGrounded());

@@ -22,6 +22,7 @@ public:
     bool IsParrying() const; // 查询玩家当前是否处于弹反有效时间内，不修改玩家数据
     bool IsGrounded() const;
     float GetDashTimeLeft() const;
+    bool ConsumeDashStarted(); // 取走本帧成功发动滑铲的通知；同一次发动只返回一次true
     float GetVelocityY() const;
     float GetFacingDirection() const;
     PlayerVisualState GetVisualState(bool running) const;
@@ -38,6 +39,7 @@ private:
     float coyoteTimeLeft = 0.0f;
     float hurtTimeLeft = 0.0f; // 普通受伤时短暂显示原版受击姿势
     float damageCooldown = 0.0f;
+    bool dashStarted = false; // 只记录发动事件，不代表整段滑铲持续状态
     float dashTimeLeft = 0.0f;
     float dashCooldown = 0.0f;
     float dashDirection = 1.0f;

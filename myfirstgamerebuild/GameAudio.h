@@ -3,7 +3,7 @@
 
 enum class AudioScene { Title, Level, Defeat }; // 两张地图属于同一种音乐场景，不换曲也不重头播放
 
-// 负责本轮新增的两首BGM和四种战斗音效；原UI、脚步、弹反音效继续原来的调用。
+// 负责本轮新增的两首BGM、战斗与滑铲音效；原UI、脚步、弹反音效继续原来的调用。
 class GameAudio
 {
 public:
@@ -12,6 +12,7 @@ public:
     GameAudio& operator=(const GameAudio&) = delete; // 音频句柄不能复制后重复释放
     void Load(const char* resourceDirectory); // 先由main创建声音设备，再加载一次
     void Update(AudioScene scene, float deltaTime); // 每帧补流，并用真实秒数计循环前的间隔
+    void PlaySlide(); // 只在滑铲成功发动的当帧调用一次
     void PlaySwing(); // 每段挥剑进入生效阶段时调用一次
     void PlayEnemyHit(); // 一次真实伤害同时播放命中声和怪物痛叫
     void PlayPlayerHurt(); // 玩家确实扣血才调用，无敌/弹反/红块不调用
@@ -23,6 +24,7 @@ private:
     float loopWaitLeft = 0.0f; // 循环前还要等待多少现实秒
     Music titleMusic = {};
     Music levelMusic = {};
+    Sound slide = {};
     Sound swing = {};
     Sound hit = {};
     Sound enemyHurt = {};

@@ -6,6 +6,7 @@
 
 void Player::Update(float deltaTime, const PlayerInput& input, const World& world, Combat& combat, const Enemy& enemy)
 {
+    dashStarted = false; // 每帧清除旧通知，只有下面成功发动时才设为true
     const auto& platforms = world.GetPlatforms(); // 引用地图，不复制所有平台
     float playercurSpeed = GameConfig::WalkSpeed;
     frameStartX = player.x; // 用实际位移区分行走和推墙，不只看有没有按键
@@ -97,6 +98,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     }
     if (input.dashPressed && dashCooldown <= 0 && playerHealth > 0)
     {
+        dashStarted = true; // 冷却结束且活着，确实发动这次滑铲，才通知播放声音
         dashTimeLeft = GameConfig::DashDuration; // 设置冲刺持续时间
         dashCooldown = GameConfig::DashCooldown; // 设置冲刺冷却时间
         dashInvincibleTime = GameConfig::DashInvincibleTime; // 设置冲刺无敌时间
@@ -166,6 +168,7 @@ void Player::Reset(Vector2 spawn)
     velocityY = 0.0f;
     dashTimeLeft = 0.0f;
     dashCooldown = 0.0f;
+    dashStarted = false; // 重开或跌落复位不沿用旧的发动通知
     dashInvincibleTime = 0.0f;
     airJumpsLeft = GameConfig::AirJumps;
     coyoteTimeLeft = 0.0f;
@@ -192,6 +195,12 @@ bool Player::IsParrying() const
 }
 bool Player::IsGrounded() const { return isGrounded; }
 float Player::GetDashTimeLeft() const { return dashTimeLeft; }
+bool Player::ConsumeDashStarted()
+{
+    bool started = dashStarted; // 先保存这一次要返回的结果
+    dashStarted = false; // 通知取走后清除，后面再次查询不会重复播放
+    return started;
+}
 float Player::GetVelocityY() const { return velocityY; }
 float Player::GetFacingDirection() const { return facingDirection; }
 

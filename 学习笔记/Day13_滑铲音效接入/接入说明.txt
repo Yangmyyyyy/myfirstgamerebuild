@@ -1,0 +1,5 @@
+﻿### Day13 滑铲音效正式接入（2026-11-30）
+- 用户已试听认可slide_dirt_v1并要求入游戏，原样复制为resources/audio/slide_dirt.wav，0.46秒；原桌面录音不改。GameAudio统一Load/PlaySlide/Unload，GameConfig.SlideVolume=0.85。
+- Player成功发动处写dashStarted=true，Update开头和Reset清旧事件；ConsumeDashStarted先保存返回值再清除。main紧跟Player.Update取通知播放，不按C键直接播放、不在滑铲每帧播放。撞墙同帧结束仍响一次，空中沿用原发动规则和同一声音。
+- 正式Debug/x64构建通过。真实Player/World/Combat与raylib声音检查通过：资源解码0.46秒、实际PlaySound调用、成功一次、持续/冷却不重复、冷却恢复再响、死亡不响、空中/撞墙、Reset/Respawn清理、重复Unload和重新Load。F5中的混音/手感待用户确认。临时验证工具遇调试数据库链接错误，关闭该工具的链接调试信息后通过，游戏项目配置不变。
+- 助手代做/待学习；“动作持续状态”和“刚发动事件”不同，后者适合触发一次声音。源码已有逐步中文注释，未记为用户独立掌握。此前UI/脚步的未提交改动保留，不混入本次Git提交。
