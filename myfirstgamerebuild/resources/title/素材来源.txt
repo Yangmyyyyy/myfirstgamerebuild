@@ -1,0 +1,4 @@
+﻿背景：用户提供的草原截图，原图原样保存；TitleScreen绘制时去掉截图外框。原作者和背景许可尚待用户原下载页核对。
+UI：Tiny RPG - Dragon Regalia GUI，Gabriel 'tiopalada' Lima，原包附CC0许可，license.html保留。
+https://tiopalada.itch.io/tiny-rpg---dragon-regalia-gui
+跑步：复用resources/hero/free_knight/_Run.png，原包FreeKnight许可仍待原下载页核对，没有重新绘制模型。

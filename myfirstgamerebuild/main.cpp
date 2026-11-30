@@ -8,12 +8,15 @@
 #include "PlayerVisual.h"
 #include "CameraController.h"
 #include "Hud.h"
+#include "TitleScreen.h"
+#include "GameText.h"
 #include <filesystem>
 
 // Day08：main只安排顺序。找具体规则时，进入对应模块的.cpp，不需要翻一个长函数。
 int main()
 {
-    InitWindow(GameConfig::ScreenWidth, GameConfig::ScreenHeight, "My First Game");
+    InitWindow(GameConfig::ScreenWidth, GameConfig::ScreenHeight, GameText::Title);
+    SetExitKey(KEY_NULL); // 说明页的Esc用于返回；游戏中仍显式处理Esc退出
     SetTargetFPS(60); // 目标刷新率，所有逻辑按正常时间推进
     InitAudioDevice(); // 声音设备只初始化一次，不放进每帧循环
     namespace fs = std::filesystem;
@@ -35,44 +38,69 @@ int main()
         parrySound = LoadSound((resourceDir / "audio" / "parry.ogg").string().c_str());
         if (IsSoundValid(parrySound)) SetSoundVolume(parrySound, 0.8f); // 原音效不变，仅设置播放音量
     }
+    TitleScreen title;
+    title.Load(resourceDir.string().c_str());
+    enum class Screen { Title, Playing }; // 标题界面不推进战斗，不改变原来的战斗模块
+    Screen screen = Screen::Title;
+    bool exitRequested = false;
     bool showCollision = false;
 
-    while (!WindowShouldClose())
+    while (!exitRequested && !WindowShouldClose())
     {
         float deltaTime = GetFrameTime(); // 本帧真实经过的秒数；已移除慢动作，不再乘时间倍率
-        PlayerInput input = ReadPlayerInput(); // 先读这一帧的输入
-        combat.UpdateTimers(deltaTime); // 更新已有攻击倒计时，再允许启动下一次攻击
-        enemy.Update(deltaTime, world, player.GetBounds()); // 移动、攻击与2秒眩晕都使用正常时间
-        player.Update(deltaTime, input, world, combat, enemy); // 输入和角色物理；身体接触敌人不再扣血
-        combat.ResolvePlayerAttack(player, enemy);
-        combat.ResolveEnemyAttack(player, enemy); // 玩家攻击结算后，再检查敌人攻击
-        if (enemy.ConsumeStaggerStarted() && IsSoundValid(parrySound))
+        if (screen == Screen::Title)
         {
-            PlaySound(parrySound); // 只在破防开始时播放一次，保留原音效速度与音高
+            TitleAction action = title.Update(deltaTime, ReadTitleInput());
+            if (action == TitleAction::Start)
+            {
+                player.Reset(); // 标题中的骑士只播放图片，开始时玩家从正式出生点出发
+                combat.Cancel();
+                screen = Screen::Playing;
+            }
+            else if (action == TitleAction::Quit) exitRequested = true;
         }
-        // 玩家移动和状态处理完成后，再结算攻击命中
-        camera.Update(player.GetBounds(), world.GetWidth()); // 使用玩家处理后的最新位置
-        PlayerVisualState visualState = player.GetVisualState(input.running); // 先取得移动、跳跃等已有外观信息
-        visualState.attacking = combat.IsAttacking(); // 把当前是否攻击填进外观信息
-        visualState.attackTimeLeft = combat.GetTimeLeft(); // 把攻击剩余时间也填进去
-        visualState.comboStep = combat.GetComboStep(); // 取得当前攻击段数，填入外观快照
-        playerVisual.Update(deltaTime, visualState); // 将补充完整的信息交给动画模块
+        else
+        {
+            if (IsKeyPressed(KEY_ESCAPE)) exitRequested = true;
+            PlayerInput input = ReadPlayerInput(); // 先读这一帧的输入
+            combat.UpdateTimers(deltaTime); // 更新已有攻击倒计时，再允许启动下一次攻击
+            enemy.Update(deltaTime, world, player.GetBounds()); // 移动、攻击与2秒眩晕都使用正常时间
+            player.Update(deltaTime, input, world, combat, enemy); // 输入和角色物理；身体接触敌人不再扣血
+            combat.ResolvePlayerAttack(player, enemy);
+            combat.ResolveEnemyAttack(player, enemy); // 玩家攻击结算后，再检查敌人攻击
+            if (enemy.ConsumeStaggerStarted() && IsSoundValid(parrySound))
+            {
+                PlaySound(parrySound); // 只在破防开始时播放一次，保留原音效速度与音高
+            }
+            // 玩家移动和状态处理完成后，再结算攻击命中
+            camera.Update(player.GetBounds(), world.GetWidth()); // 使用玩家处理后的最新位置
+            PlayerVisualState visualState = player.GetVisualState(input.running); // 先取得移动、跳跃等已有外观信息
+            visualState.attacking = combat.IsAttacking(); // 把当前是否攻击填进外观信息
+            visualState.attackTimeLeft = combat.GetTimeLeft(); // 把攻击剩余时间也填进去
+            visualState.comboStep = combat.GetComboStep(); // 取得当前攻击段数，填入外观快照
+            playerVisual.Update(deltaTime, visualState); // 将补充完整的信息交给动画模块
+            if (input.debugPressed) showCollision = !showCollision;
+        }
 
         BeginDrawing();
-        ClearBackground(SKYBLUE);
-        world.DrawBackground(); // 固定远景在镜头外
-        BeginMode2D(camera.GetCamera());
-        world.DrawPlatforms();
-        enemy.Draw();
-        combat.DrawAttackBox(player);
-        playerVisual.Draw(player.GetBounds());
-        if (input.debugPressed) showCollision = !showCollision;
-        if (showCollision) DrawRectangleLinesEx(player.GetBounds(), 1.0f, LIME);
-        EndMode2D();
-        DrawHud(player, enemy, combat, playerVisual, showCollision); // 界面固定在窗口上
+        if (screen == Screen::Title) title.Draw();
+        else
+        {
+            ClearBackground(SKYBLUE);
+            world.DrawBackground(); // 固定远景在镜头外
+            BeginMode2D(camera.GetCamera());
+            world.DrawPlatforms();
+            enemy.Draw();
+            combat.DrawAttackBox(player);
+            playerVisual.Draw(player.GetBounds());
+            if (showCollision) DrawRectangleLinesEx(player.GetBounds(), 1.0f, LIME);
+            EndMode2D();
+            DrawHud(player, enemy, combat, playerVisual, showCollision, title.GetFont()); // 界面固定在窗口上
+        }
         EndDrawing();
     }
 
+    title.Unload(); // 字体与菜单纹理在关闭窗口前释放
     enemy.Unload(); // 释放哥布林纹理，再关闭窗口
     playerVisual.Unload(); // 在CloseWindow之前释放GPU资源
     world.Unload();
@@ -115,3 +143,7 @@ int main()
 // 保留前0.4秒受击过渡与总2秒破防，正常绘制仍为目标60帧。
 // 声音设备/音效在循环外创建；破防事件在Combat结算后消费并PlaySound一次，退出时释放。
 // 音频与动画过渡由助手代做，不等于用户已经独立掌握音频生命周期与事件消费。
+
+// Day13 标题界面由助手代做：Title只更新原地跑步与菜单，Playing才读取玩家输入并更新战斗。
+// 菜单/制作信息/HUD共用打包的日文字体；文字集中在GameText.h，不依赖电脑安装字体。
+// 此轮没有接胜利/关卡结束页面，也没有把玩家、敌人等做整局重置，后续学习再逐步完成。

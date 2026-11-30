@@ -125,4 +125,9 @@
     <ClCompile Include="EnemyVisual.cpp"><Filter>源文件</Filter></ClCompile>
     <ClInclude Include="EnemyVisual.h"><Filter>头文件</Filter></ClInclude>
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="GameText.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="TitleScreen.h"><Filter>头文件</Filter></ClInclude>
+    <ClCompile Include="TitleScreen.cpp"><Filter>源文件</Filter></ClCompile>
+  </ItemGroup>
 </Project>

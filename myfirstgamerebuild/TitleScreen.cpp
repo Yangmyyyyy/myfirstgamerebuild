@@ -1,0 +1,192 @@
+﻿#include "TitleScreen.h"
+#include "GameConfig.h"
+#include "GameText.h"
+#include "HeroAnimationData.h"
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <vector>
+
+namespace
+{
+    constexpr Color Ink = { 39, 43, 70, 255 };
+    // 用户提供的背景是带外框的截图；绘制时只取内部草原，原PNG原样保留。
+    constexpr Rectangle MeadowSource = { 55, 180, 2701, 1518 };
+    Texture2D LoadPixelTexture(const std::filesystem::path& path, int scale = 1)
+    {
+        Image image = LoadImage(path.string().c_str());
+        if (!IsImageValid(image)) return {};
+        if (scale > 1) ImageResizeNN(&image, image.width * scale, image.height * scale);
+        Texture2D texture = LoadTextureFromImage(image);
+        UnloadImage(image);
+        SetTextureFilter(texture, TEXTURE_FILTER_POINT);
+        return texture;
+    }
+}
+
+TitleInput ReadTitleInput()
+{
+    TitleInput input;
+    input.up = IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W);
+    input.down = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S);
+    input.confirm = IsKeyPressed(KEY_ENTER);
+    input.back = IsKeyPressed(KEY_ESCAPE);
+    Vector2 movement = GetMouseDelta();
+    input.pointerMoved = movement.x != 0 || movement.y != 0;
+    input.pointerPressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    input.pointer = GetMousePosition();
+    return input;
+}
+
+void TitleScreen::Load(const char* resourceDirectory)
+{
+    Unload();
+    const auto folder = std::filesystem::path(resourceDirectory);
+    background = LoadPixelTexture(folder / "title" / "meadow_reference.png");
+    panel = LoadPixelTexture(folder / "title" / "20240707dragon9SlicesC.png", 2);
+    button = LoadPixelTexture(folder / "title" / "20240707dragonHeaderB.png", 2);
+    runner = LoadPixelTexture(folder / "hero" / HeroAnimationData::Clips[2].file);
+
+    std::vector<int> glyphs;
+    for (int code = 32; code <= 126; ++code) glyphs.push_back(code);
+    auto addText = [&glyphs](const char* text)
+    {
+        int count = 0;
+        int* codes = LoadCodepoints(text, &count);
+        for (int i = 0; i < count; ++i)
+            if (std::find(glyphs.begin(), glyphs.end(), codes[i]) == glyphs.end()) glyphs.push_back(codes[i]);
+        UnloadCodepoints(codes);
+    };
+    for (const char* text : { GameText::Title, GameText::Start, GameText::Credits, GameText::Quit,
+        GameText::Back, GameText::MenuHelp, GameText::CreditsTitle, GameText::Defeat, GameText::Restart,
+        GameText::Health, GameText::EnemyHealth, GameText::Attacking, GameText::Controls, GameText::Debug }) addText(text);
+    for (const char* text : GameText::CreditsLines) addText(text);
+    for (const char* text : GameText::MotionNames) addText(text);
+    // 原生16点字体按整数倍绘制，让日文与像素素材保持一致；不依赖电脑安装日文字体。
+    font = LoadFontEx((folder / "fonts" / "DotGothic16-Regular.ttf").string().c_str(),
+        16, glyphs.data(), static_cast<int>(glyphs.size()));
+    if (IsFontValid(font)) SetTextureFilter(font.texture, TEXTURE_FILTER_POINT);
+    selected = 0;
+    showingCredits = false;
+    runTime = 0.0f;
+}
+
+Rectangle TitleScreen::ButtonBounds(int index) const
+{
+    return { (GameConfig::ScreenWidth - 256.0f) / 2, 218.0f + index * 80.0f, 256, 64 };
+}
+
+TitleAction TitleScreen::Update(float deltaTime, const TitleInput& input)
+{
+    runTime = std::fmod(runTime + deltaTime, GameConfig::RunAnimationCycle); // 只换跑步帧，位置固定
+    if (showingCredits)
+    {
+        Rectangle back = { 372, 462, 256, 64 };
+        if (input.back || input.confirm || (input.pointerPressed && CheckCollisionPointRec(input.pointer, back)))
+            showingCredits = false;
+        return TitleAction::None; // 返回说明页不同时发动开始/退出
+    }
+    if (input.up) selected = (selected + 2) % 3;
+    if (input.down) selected = (selected + 1) % 3;
+    bool clicked = false;
+    if (input.pointerMoved || input.pointerPressed)
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            if (!CheckCollisionPointRec(input.pointer, ButtonBounds(i))) continue;
+            selected = i;
+            clicked = input.pointerPressed;
+        }
+    }
+    if (!input.confirm && !clicked) return TitleAction::None;
+    if (selected == 0) return TitleAction::Start;
+    if (selected == 1) { showingCredits = true; return TitleAction::None; }
+    return TitleAction::Quit;
+}
+
+int TitleScreen::GetRunnerFrame() const
+{
+    const auto& clip = HeroAnimationData::Clips[2];
+    return std::clamp(static_cast<int>(runTime / GameConfig::RunAnimationCycle * clip.count), 0, clip.count - 1);
+}
+
+void TitleScreen::DrawCentered(const char* text, Rectangle bounds, float size, Color color) const
+{
+    Vector2 extent = MeasureTextEx(font, text, size, 0);
+    Vector2 position = { std::round(bounds.x + (bounds.width - extent.x) / 2),
+        std::round(bounds.y + (bounds.height - extent.y) / 2) };
+    DrawTextEx(font, text, position, size, 0, color);
+}
+
+void TitleScreen::DrawPanel(Rectangle bounds) const
+{
+    if (panel.id == 0) { DrawRectangleRec(bounds, { 132, 184, 186, 255 }); return; }
+    NPatchInfo patch = { {0,0,static_cast<float>(panel.width),static_cast<float>(panel.height)}, 16,16,16,16,NPATCH_NINE_PATCH };
+    DrawTextureNPatch(panel, patch, bounds, {0,0}, 0, WHITE); // 保留四角，只拉伸中间区域
+}
+
+void TitleScreen::DrawButton(Rectangle bounds, const char* label, bool active) const
+{
+    if (button.id != 0)
+    {
+        NPatchInfo patch = { {0,0,static_cast<float>(button.width),static_cast<float>(button.height)}, 40,0,40,0,NPATCH_THREE_PATCH_HORIZONTAL };
+        DrawTextureNPatch(button, patch, bounds, {0,0}, 0, active ? Color{245,255,232,255} : WHITE);
+    }
+    else DrawPanel(bounds);
+    DrawCentered(label, bounds, 32, Ink);
+    if (active)
+    {
+        int x = static_cast<int>(bounds.x) - 19, y = static_cast<int>(bounds.y + bounds.height / 2);
+        DrawRectangle(x-2,y-6,4,12,{255,231,155,255});
+        DrawRectangle(x-6,y-2,12,4,{255,231,155,255});
+    }
+}
+
+void TitleScreen::Draw() const
+{
+    Rectangle screen = {0,0,static_cast<float>(GameConfig::ScreenWidth),static_cast<float>(GameConfig::ScreenHeight)};
+    if (background.id != 0) DrawTexturePro(background, MeadowSource, screen, {0,0}, 0, WHITE);
+    else ClearBackground(SKYBLUE);
+    Rectangle title = {236,98,528,80};
+    DrawPanel(title);
+    DrawCentered(GameText::Title, title, 48, Ink);
+
+    // 复用现有骑士原图与脚底锚点，放大3倍；没有重绘、变形或黑色背景框。
+    const auto& clip = HeroAnimationData::Clips[2];
+    const auto& pose = clip.frames[GetRunnerFrame()];
+    constexpr float scale = 3.0f;
+    constexpr Vector2 feet = {192,493};
+    DrawEllipse(static_cast<int>(feet.x),static_cast<int>(feet.y),19,3,Fade(Ink,0.18f));
+    Rectangle destination = {feet.x+(pose.source.x-pose.anchor.x)*scale,
+        feet.y+(pose.source.y-pose.anchor.y)*scale,pose.source.width*scale,pose.source.height*scale};
+    if (runner.id != 0) DrawTexturePro(runner,pose.source,destination,{0,0},0,WHITE);
+
+    DrawButton(ButtonBounds(0),GameText::Start,selected==0);
+    DrawButton(ButtonBounds(1),GameText::Credits,selected==1);
+    DrawButton(ButtonBounds(2),GameText::Quit,selected==2);
+    DrawCentered(GameText::MenuHelp,{270,551,620,24},16,Ink);
+    if (showingCredits)
+    {
+        DrawRectangleRec(screen,Fade(Ink,0.28f));
+        DrawPanel({176,180,648,368});
+        DrawCentered(GameText::CreditsTitle,{196,200,608,40},32,Ink);
+        int y=256;
+        for (const char* line : GameText::CreditsLines)
+        {
+            DrawTextEx(font,line,{218,static_cast<float>(y)},16,0,Ink);
+            y+=25;
+        }
+        DrawButton({372,462,256,64},GameText::Back,true);
+    }
+}
+
+void TitleScreen::Unload()
+{
+    for (Texture2D* texture : { &background, &panel, &button, &runner })
+    {
+        if (texture->id != 0) UnloadTexture(*texture);
+        *texture = {};
+    }
+    if (font.texture.id != 0 && font.texture.id != GetFontDefault().texture.id) UnloadFont(font);
+    font = {};
+}
