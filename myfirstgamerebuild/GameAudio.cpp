@@ -17,11 +17,13 @@ void GameAudio::Load(const char* resourceDirectory)
     hit = LoadSound((audio/"weapon_hit.mp3").string().c_str());
     enemyHurt = LoadSound((audio/"enemy_hurt.mp3").string().c_str());
     playerHurt = LoadSound((audio/"player_hurt.mp3").string().c_str());
+    parrySuccess = LoadSound((audio/"parry_success.wav").string().c_str());
     if (IsSoundValid(slide)) SetSoundVolume(slide,GameConfig::SlideVolume);
     if (IsSoundValid(swing)) SetSoundVolume(swing,GameConfig::WeaponSwingVolume);
     if (IsSoundValid(hit)) SetSoundVolume(hit,GameConfig::WeaponHitVolume);
     if (IsSoundValid(enemyHurt)) SetSoundVolume(enemyHurt,GameConfig::EnemyHurtVolume);
     if (IsSoundValid(playerHurt)) SetSoundVolume(playerHurt,GameConfig::PlayerHurtVolume);
+    if (IsSoundValid(parrySuccess)) SetSoundVolume(parrySuccess,GameConfig::ParrySuccessVolume);
 }
 
 void GameAudio::Update(AudioScene scene, float deltaTime)
@@ -77,6 +79,11 @@ void GameAudio::PlayPlayerHurt()
 {
     if (IsSoundValid(playerHurt)) PlaySound(playerHurt);
 }
+void GameAudio::PlayParrySuccess()
+{
+    if (IsSoundValid(parrySuccess)) PlaySound(parrySuccess);
+}
+
 void GameAudio::Unload()
 {
     if (IsMusicValid(titleMusic)) UnloadMusicStream(titleMusic);
@@ -86,8 +93,9 @@ void GameAudio::Unload()
     if (IsSoundValid(hit)) UnloadSound(hit);
     if (IsSoundValid(enemyHurt)) UnloadSound(enemyHurt);
     if (IsSoundValid(playerHurt)) UnloadSound(playerHurt);
+    if (IsSoundValid(parrySuccess)) UnloadSound(parrySuccess);
     titleMusic = {}; levelMusic = {};
-    slide = {}; swing = {}; hit = {}; enemyHurt = {}; playerHurt = {};
+    slide = {}; swing = {}; hit = {}; enemyHurt = {}; playerHurt = {}; parrySuccess = {};
     currentTrack = Track::None;
     waitingForLoop = false;
     loopWaitLeft = 0.0f;

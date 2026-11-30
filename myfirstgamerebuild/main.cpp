@@ -43,11 +43,20 @@ int main()
     world.SetLevel(LevelId::Main); // 准备预览的原场景数据；开始游戏仍会切到教学图
     bossPreview.Load(resourceDir.string().c_str()); // 只加载五组非魔法动作，F2预览使用
     playerVisual.Load(resourceDir.string().c_str());
-    Sound parrySound = {};
+    Sound uiFeedback = {};
+    Sound footstepSound = {};
+    Sound enemyFootstepSound = {};
+    constexpr float uiVolume = 0.40f; // 界面反馈比原素材音量轻一些
+    constexpr float walkVolume = 0.34f;
+    constexpr float runVolume = 0.44f;
+    constexpr float enemyFootstepVolume = 0.28f; // 给哥布林留出独立音量，轻于玩家脚步
     if (IsAudioDeviceReady())
     {
-        parrySound = LoadSound((resourceDir / "audio" / "parry.ogg").string().c_str());
-        if (IsSoundValid(parrySound)) SetSoundVolume(parrySound, 0.8f); // 原音效不变，仅设置播放音量
+        uiFeedback = LoadSound((resourceDir / "audio" / "ui_feedback.ogg").string().c_str());
+        if (IsSoundValid(uiFeedback)) SetSoundVolume(uiFeedback, uiVolume);
+        footstepSound = LoadSound((resourceDir / "audio" / "footstep.ogg").string().c_str());
+        enemyFootstepSound = LoadSound((resourceDir / "audio" / "enemy_footstep.ogg").string().c_str());
+        if (IsSoundValid(enemyFootstepSound)) SetSoundVolume(enemyFootstepSound, enemyFootstepVolume);
     }
     TitleScreen title;
     title.Load(resourceDir.string().c_str());
@@ -85,7 +94,13 @@ int main()
         }
         else if (screen == Screen::Title)
         {
+            int previousOption = title.GetSelectedButton();
+            bool wasShowingCredits = title.IsShowingCredits();
             TitleAction action = title.Update(deltaTime, ReadTitleInput());
+            bool menuChanged = title.GetSelectedButton() != previousOption ||
+                               title.IsShowingCredits() != wasShowingCredits;
+            if ((menuChanged || action != TitleAction::None) && IsSoundValid(uiFeedback))
+                PlaySound(uiFeedback); // 切换选项或页面、确认按钮时，同一帧只响一次
             if (action == TitleAction::Start)
             {
                 world.SetLevel(LevelId::Tutorial); // 新的一局先从教学关卡开始
@@ -103,6 +118,7 @@ int main()
             PlayerInput input = ReadPlayerInput(); // 先读这一帧的输入
             if (player.IsDead()) // 只有死亡后，才处理失败菜单
             {
+                int previousOption = defeatSelectedOption;
                 if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W))
                 {
                     defeatSelectedOption = 0; // 按上或W，选中重新挑战
@@ -134,6 +150,8 @@ int main()
                     }
                 }
                 bool confirmed = IsKeyPressed(KEY_ENTER) || clickedOption; // Enter或点击按钮，都算确认
+                if ((confirmed || defeatSelectedOption != previousOption) && IsSoundValid(uiFeedback))
+                    PlaySound(uiFeedback); // 失败菜单也沿用同一套选择和确认反馈
                 bool choseRetry = confirmed && defeatSelectedOption == 0; // 按下确认，并且选中了重新挑战
                 bool choseTitle = confirmed && defeatSelectedOption == 1; // 按下确认，并且选中了返回标题
 
@@ -160,7 +178,11 @@ int main()
                 {
                     combat.UpdateTimers(deltaTime); // 推进攻击时间
                     for (int i=0; i<world.GetEnemyCount(); ++i)
-                        enemies[i].Update(deltaTime, world, player.GetBounds());
+                    {
+                        bool enemyFootstep = enemies[i].Update(deltaTime, world, player.GetBounds());
+                        if (enemyFootstep && IsSoundValid(enemyFootstepSound))
+                            PlaySound(enemyFootstepSound); // 教学怪不移动，所以不产生脚步
+                    }
                     player.Update(deltaTime, input, world, combat, enemy); // 更新玩家输入和运动
                     if (player.ConsumeDashStarted()) gameAudio.PlaySlide(); // 先处理发动条件，再播放；冷却/死亡时不误响
                     if (world.IsTutorial())
@@ -188,16 +210,7 @@ int main()
                     for (int i=0; i<world.GetEnemyCount(); ++i)
                         if (combat.ResolveEnemyAttack(player, enemies[i])) gameAudio.PlayPlayerHurt();
 
-                    ParryImpact impact;
-                    while (combat.ConsumeParryImpact(impact)) // 每次成功接触各产生一次，可处理同帧两次弹反
-                        parryEffects.Spawn(impact.position,impact.direction);
-
                     if (combat.ConsumeSwingStarted()) gameAudio.PlaySwing(); // 挥出时才响，预约按键不直接播放
-                    for (int i=0; i<world.GetEnemyCount(); ++i)
-                    {
-                        if (enemies[i].ConsumeStaggerStarted() && IsSoundValid(parrySound))
-                            PlaySound(parrySound); // 各自破防事件各播放一次
-                    }
                 }
 
                 if (player.IsDead()) // 上面的敌人攻击可能刚刚让玩家死亡
@@ -211,7 +224,21 @@ int main()
                 visualState.attacking = combat.IsAttacking(); // 把当前是否攻击填进外观信息
                 visualState.attackTimeLeft = combat.GetTimeLeft(); // 把攻击剩余时间也填进去
                 visualState.comboStep = combat.GetComboStep(); // 取得当前攻击段数，填入外观快照
-                playerVisual.Update(deltaTime, visualState); // 将补充完整的信息交给动画模块
+                bool footstep = playerVisual.Update(deltaTime, visualState); // 动画推进后报告这一帧有没有踩地
+                // 先选好本帧的盾牌姿势，再把已结算的接触事件贴到这一帧的盾沿。
+                ParryImpact impact;
+                while (combat.ConsumeParryImpact(impact))
+                {
+                    Vector2 origin = playerVisual.GetParrySparkOrigin(
+                        player.GetBounds(), impact.position, impact.direction);
+                    parryEffects.Spawn(origin, impact.direction);
+                    gameAudio.PlayParrySuccess(); // 同一条成功接触事件同时出火花与金属声
+                }
+                if (footstep && IsSoundValid(footstepSound))
+                {
+                    SetSoundVolume(footstepSound, visualState.running ? runVolume : walkVolume);
+                    PlaySound(footstepSound); // 走跑都用这段素材，音高与原音效相同
+                }
                 if (input.debugPressed) showCollision = !showCollision;
             }
         }
@@ -258,7 +285,9 @@ int main()
     for (Enemy& current : enemies) current.Unload(); // 每份纹理各释放一次，再关闭窗口
     playerVisual.Unload(); // 在CloseWindow之前释放GPU资源
     world.Unload();
-    if (IsSoundValid(parrySound)) UnloadSound(parrySound); // 先释放声音，再关闭音频设备
+    if (IsSoundValid(uiFeedback)) UnloadSound(uiFeedback);
+    if (IsSoundValid(footstepSound)) UnloadSound(footstepSound);
+    if (IsSoundValid(enemyFootstepSound)) UnloadSound(enemyFootstepSound);
     gameAudio.Unload(); // Music/Sound必须在声音设备关闭前释放
     if (IsAudioDeviceReady()) CloseAudioDevice();
     CloseWindow();

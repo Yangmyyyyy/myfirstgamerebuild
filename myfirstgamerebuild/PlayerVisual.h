@@ -30,8 +30,9 @@ public: // 外部使用这些函数；main不需要知道内部怎样截帧和�
     PlayerVisual& operator=(const PlayerVisual&) = delete;
 
     void Load(const char* resourceDirectory); // InitWindow之后调用一次，加载图片
-    void Update(float deltaTime, const PlayerVisualState& state); // 物理更新后，按最新状态推进动画
+    bool Update(float deltaTime, const PlayerVisualState& state); // 推进动画；本帧跨过落脚帧时返回true
     void Draw(const Rectangle& player) const; // 镜头模式内绘制，只读取玩家位置
+    Vector2 GetParrySparkOrigin(const Rectangle& player, Vector2 contact, float direction) const;
     void Unload(); // CloseWindow之前释放；清空句柄，重复调用也不会再次释放
     const char* GetMotionName() const; // F1调试文字使用
     int GetFrameCount() const; // 调试界面读取当前动作的实际总帧数

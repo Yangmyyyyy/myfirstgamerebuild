@@ -3,7 +3,7 @@
 
 enum class AudioScene { Title, Level, Defeat }; // 两张地图属于同一种音乐场景，不换曲也不重头播放
 
-// 负责本轮新增的两首BGM、战斗与滑铲音效；原UI、脚步、弹反音效继续原来的调用。
+// 负责两首BGM、战斗与滑铲音效；UI和脚步仍由main播放。
 class GameAudio
 {
 public:
@@ -16,6 +16,7 @@ public:
     void PlaySwing(); // 每段挥剑进入生效阶段时调用一次
     void PlayEnemyHit(); // 一次真实伤害同时播放命中声和怪物痛叫
     void PlayPlayerHurt(); // 玩家确实扣血才调用，无敌/弹反/红块不调用
+    void PlayParrySuccess(); // 成功接触事件被取走时，和盾沿火花一起触发
     void Unload(); // 必须先释放，再由main关闭声音设备
 private:
     enum class Track { None, Title, Level };
@@ -29,4 +30,5 @@ private:
     Sound hit = {};
     Sound enemyHurt = {};
     Sound playerHurt = {};
+    Sound parrySuccess = {};
 };

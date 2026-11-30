@@ -115,6 +115,13 @@ namespace HeroAnimationData
         { { 720, 0, 120, 80 }, { 775, 80 } }, // 第7帧，脚底锚点与原角色一致
         { { 840, 0, 120, 80 }, { 895, 80 } } // 第8帧，脚底锚点与原角色一致
     } };
+    // 用户指定盾牌图集的八个盾沿接触点：用单格原像素坐标，和上面的帧一一对应。
+    inline constexpr Vector2 ParryShieldEdges[] = {
+        { 65.5f, 58 }, { 64.5f, 57 }, { 64.5f, 58 }, { 71.5f, 56 },
+        { 76.5f, 55 }, { 75.5f, 55 }, { 74.5f, 56 }, { 74.5f, 55 }
+    };
+    static_assert(sizeof(ParryShieldEdges) / sizeof(ParryShieldEdges[0]) == Parry.count);
+
     // 第三段暂用蹲姿横扫占位：素材包没有突刺动画，不改变三连击功能。
     inline const Clip& GetClip(int animation)
     {

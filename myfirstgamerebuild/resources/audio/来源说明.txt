@@ -1,6 +1,20 @@
 ﻿parry.ogg：用户选择的弹反.ogg，原样复制，来源Kenney Impact Sounds（CC0）。
 来源：https://kenney.nl/assets/impact-sounds
-仅在成功弹反耗尽韧性、进入破防时播放一次；不随时间倍率改变音高。
+历史用途：原破防音效保留归档。现用以下成功弹反音效。
+
+parry_success.wav ← 用户提供的 新弹反.mp3。24kHz MP3 解码为48kHz/16bit立体声 WAV。
+截取原 0.020～0.510 秒，保留金属起音；略加音量、限制峰值，未变速或变调。
+只在每次实际成功接触时与盾沿火花同帧播放，播放音量0.92。素材出处和许可由用户后续补充。
+
+ui_feedback.ogg：用户选择的 UI反馈音效.ogg，原样复制。Kenney Interface Sounds（CC0）。
+来源：https://kenney.nl/assets/interface-sounds
+footstep.ogg：用户选择的 走路.ogg，原样复制。Kenney Impact Sounds（CC0）。
+来源：https://kenney.nl/assets/impact-sounds
+脚步跟随 FreeKnight 步态图第 2、7 帧；慢走音量 0.34，快跑音量 0.44。
+
+enemy_footstep.ogg：用户选择的 敌人走路.ogg，原样复制。Kenney Impact Sounds（CC0）。
+来源：https://kenney.nl/assets/impact-sounds
+哥布林在地面巡逻或追击时，按 Run.png 第 2、6 帧播放，音量 0.28。
 
 Day13用户提供并要求接入：
 bgm_title.ogg ← 标题界面音乐.ogg；bgm_stages.mp3 ← 一二号地图BGM.mp3。

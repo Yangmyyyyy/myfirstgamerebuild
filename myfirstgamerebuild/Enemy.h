@@ -22,8 +22,8 @@ public:
     void OnParried(); // 敌人被成功弹反后，停止当前攻击并播放受击反应
     bool ConsumeStaggerStarted(); // 取出一次破防开始事件，并立即清除，避免每帧重播音效
     void Draw() const;
-    void Update(float deltaTime, const World& world,
-        const Rectangle& playerBounds); // 读取玩家矩形，移动和眩晕都按正常deltaTime推进
+    bool Update(float deltaTime, const World& world,
+        const Rectangle& playerBounds); // 更新敌人；地面步态跨过落脚帧时返回true
 private:
     bool stationaryTraining = false; // 教学怪不巡逻、不追击，仅在近距离反复出刀
     EnemyVisual visual; // 助手代做：外观不混进用户写的巡逻/追击判断

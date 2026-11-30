@@ -10,6 +10,8 @@ namespace
     constexpr float OutlineWidth = Scale; // 外描边厚度：原图1像素，随角色一起等比放大。
     constexpr float HurtDuration = 0.24f; // 三张原色受击姿势，每张0.08秒。
     constexpr float DeathDuration = 0.48f; // 死亡4帧，播放一次后隐藏。
+    constexpr float WalkFrameDuration = 0.09f;
+    constexpr int WalkFrameCount = 8;
 
     void DrawBlueStar(Vector2 center)
     {
@@ -77,7 +79,7 @@ void EnemyVisual::OnStaggered()
     animationTime = 0.0f;
 }
 
-void EnemyVisual::Update(float deltaTime, bool moving, bool dead, float facing,
+bool EnemyVisual::Update(float deltaTime, bool moving, bool dead, float facing,
     bool attacking, float timeLeft, float staggerLeft) // 与头文件中的参数对应
 {
     facingDirection = facing;
@@ -91,8 +93,22 @@ void EnemyVisual::Update(float deltaTime, bool moving, bool dead, float facing,
     else if (moving) next = Motion::Walk; // 其他情况再考虑走路
 
     if (motion != next) { motion = next; animationTime = 0.0f; }
+    float previousTime = animationTime;
     animationTime += deltaTime;
     hurtTimeLeft = std::max(0.0f, hurtTimeLeft - deltaTime);
+
+    if (motion != Motion::Walk) return false;
+    int previousFrame = static_cast<int>(previousTime / WalkFrameDuration);
+    int currentFrame = static_cast<int>(animationTime / WalkFrameDuration);
+    int cycleStart = (previousFrame / WalkFrameCount) * WalkFrameCount;
+    constexpr int contactFrames[] = { 1, 5 }; // 原图第2、6帧分别为左右脚踩实；下标从0开始
+    for (int contactFrame : contactFrames)
+    {
+        int nextContact = cycleStart + contactFrame;
+        if (nextContact <= previousFrame) nextContact += WalkFrameCount; // 这一步已过，检查下一轮
+        if (currentFrame >= nextContact) return true; // 跨过落脚帧也只返回一次
+    }
+    return false;
 }
 
 void EnemyVisual::Draw(const Rectangle& body) const
@@ -156,7 +172,7 @@ void EnemyVisual::Draw(const Rectangle& body) const
         }
     }
     else if (motion == Motion::Walk)
-        frame = static_cast<int>(animationTime / 0.09f) % 8; // Goblin跑步原图8帧，不能沿用骷髅4帧。
+        frame = static_cast<int>(animationTime / WalkFrameDuration) % WalkFrameCount; // 绘制和落脚共用步态时间
     else
         frame = static_cast<int>(animationTime / 0.18f) % 4; // 待机4帧。
 

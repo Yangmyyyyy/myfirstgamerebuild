@@ -149,14 +149,14 @@ void Enemy::TakeDamage(int damage) // 实现敌人的受伤功能
     }
     visual.OnDamage(health <= 0); // 破防中普通挨打不重播过渡，致命伤害仍立即播放死亡
 }
-void Enemy::Update(float deltaTime, const World& world,
+bool Enemy::Update(float deltaTime, const World& world,
     const Rectangle& playerBounds) // 与头文件声明的参数保持一致
 {
     if (health <= 0)
     {
         visual.Update(deltaTime, false, true, facingDirection,
             false, 0.0f, 0.0f); // 最后的0表示：死亡时不提供有效眩晕时间
-        return; // 敌人死亡后，结束本次更新，不再执行下面的巡逻逻辑
+        return false; // 死亡动画仍推进，没有脚步，也不执行下面的巡逻逻辑
     }
     if (staggerTimeLeft > 0.0f) // 比较剩余时间是否大于0，大于0表示眩晕尚未结束
     {
@@ -317,8 +317,9 @@ void Enemy::Update(float deltaTime, const World& world,
     {
         velocityY = 0.0f; // 碰到平台后停止纵向运动，避免速度持续累积
     }
-    visual.Update(deltaTime, body.x != oldX, false, facingDirection,
-        isAttacking, attackTimeLeft, staggerTimeLeft); // 把当前剩余眩晕秒数传给外观模块
+    bool footstep = visual.Update(deltaTime, body.x != oldX, false, facingDirection,
+        isAttacking, attackTimeLeft, staggerTimeLeft); // 动画仍用实际横移，并报告是否经过落脚帧
+    return vertical.landed && footstep; // 脚下有平台而且步态踩地，才向主循环报告脚步
 }
 
 // Day09复盘（2026-11-24，本段是学习注释，不增加玩法）：

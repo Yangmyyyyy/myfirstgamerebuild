@@ -19,7 +19,7 @@ void PlayerVisual::Load(const char* resourceDirectory)
 
 }
 
-void PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
+bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
 {
     int flashStep = static_cast<int>(state.dashInvincibleTime / 0.08f);
     int damageStep = static_cast<int>(state.damageCooldown / 0.08f);
@@ -61,11 +61,20 @@ void PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
     bool locomoting = motion == Motion::Walk || motion == Motion::Run;
     bool wasLocomoting = previousAnimation == Motion::Walk || previousAnimation == Motion::Run;
     if (!locomoting || !wasLocomoting) locomotionPhase = 0.0f; // 停下、起跳或攻击后，下次重新迈步；走跑互切保留阶段
+    bool footstep = false;
     if (locomoting)
     {
         float cycle = motion == Motion::Run ? GameConfig::RunAnimationCycle : GameConfig::WalkAnimationCycle;
-        locomotionPhase += deltaTime / cycle; // 一轮所需时间越短，相同步长内推进越快
-        locomotionPhase -= static_cast<int>(locomotionPhase); // 去掉完整轮数，只留下当前这一轮的进度
+        float nextPhase = locomotionPhase + deltaTime / cycle; // 先保留可能超过1的进度，才能检查跨轮落脚
+        constexpr int contactFrames[] = {1, 6}; // 图集第2和第7帧的脚第一次踩实；下标从0开始
+        constexpr int frameCount = HeroAnimationData::Clips[1].count; // 走和跑共用10帧原图
+        for (int contactFrame : contactFrames)
+        {
+            float contactPhase = static_cast<float>(contactFrame) / frameCount;
+            if (contactPhase <= locomotionPhase) contactPhase += 1.0f; // 本轮已播过，检查下一轮
+            if (nextPhase >= contactPhase) footstep = true; // 掉帧跨过落脚帧时，也只请求播放一次
+        }
+        locomotionPhase = nextPhase - static_cast<int>(nextPhase); // 绘制只读取当前轮的0到1进度
     }
     if (motion != previousAnimation) { animationTime = 0.0f; previousAnimation = motion; }
     animationTime += deltaTime;
@@ -131,6 +140,23 @@ void PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
 
     grounded = state.grounded;
     lookDirection = motion == Motion::Dash ? state.dashDirection : state.facingDirection;
+    return footstep;
+}
+
+Vector2 PlayerVisual::GetParrySparkOrigin(const Rectangle& player, Vector2 contact, float direction) const
+{
+    // 只有来刀侧确实显示盾时才用盾沿。背后来刀沿用碰撞接触点，玩法判定不依赖外观。
+    if (motion != Motion::Parry || lookDirection * direction <= 0.0f || heroTextures[animation].id == 0)
+        return contact;
+    const auto& clip = HeroAnimationData::Parry;
+    const auto& pose = clip.frames[frame];
+    Vector2 shield = HeroAnimationData::ParryShieldEdges[frame];
+    float offsetX = (pose.source.x + shield.x - pose.anchor.x) * clip.scale;
+    float offsetY = (pose.source.y + shield.y - pose.anchor.y) * clip.scale;
+    return {
+        player.x + player.width / 2 + lookDirection * offsetX,
+        player.y + player.height + offsetY
+    };
 }
 
 void PlayerVisual::Draw(const Rectangle& player) const

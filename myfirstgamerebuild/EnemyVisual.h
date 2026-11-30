@@ -13,8 +13,8 @@ public:
     void Reset(); // 重置动画状态，保留已经加载的图片
     void OnDamage(bool dead); // 扣血后通知：普通受击或死亡。
     void OnStaggered(); // 进入破防时当帧启动受击过渡，不修改生命或韧性
-    void Update(float deltaTime, bool moving, bool dead, float facing,
-        bool attacking, float timeLeft, float staggerLeft); // 最后一个参数接收剩余眩晕秒数
+    bool Update(float deltaTime, bool moving, bool dead, float facing,
+        bool attacking, float timeLeft, float staggerLeft); // 本帧跨过步态落脚帧时返回true
     void Draw(const Rectangle& body) const;
     bool IsHurt() const { return hurtTimeLeft > 0.0f; }
 
