@@ -1,0 +1,35 @@
+{
+  "file": "Staggered_user_20261130.png",
+  "frame_count": 12,
+  "frame_width": 150,
+  "frame_height": 150,
+  "anchor_in_each_cell": [
+    75,
+    101
+  ],
+  "scale": 2.0,
+  "intended_state": "Staggered",
+  "intended_trigger": "poise <= 0",
+  "phase_layout_proposal_zero_based": {
+    "enter": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "hold_loop": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "recover": [
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  "timing_not_configured": true,
+  "gameplay_state_connected": false
+}
