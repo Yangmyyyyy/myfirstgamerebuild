@@ -1,4 +1,5 @@
 ﻿#include "World.h"
+#include "GameText.h" // 教学提示使用统一的日文文本
 #include <filesystem>
 #include <algorithm>
 
@@ -78,6 +79,71 @@ void World::Unload()
     terrainTexture = {};
 }
 
-const std::array<Rectangle, 3>& World::GetPlatforms() const { return platforms; }
-float World::GetWidth() const { return GameConfig::WorldWidth; }
+const std::vector<Rectangle>& World::GetPlatforms() const { return platforms; }
+float World::GetWidth() const
+{
+    return IsTutorial() ? GameConfig::TutorialWorldWidth : GameConfig::WorldWidth;
+}
 float World::GetHeight() const { return static_cast<float>(GameConfig::ScreenHeight); }
+
+
+// 教学关卡只替换数据，移动/碰撞仍共用原来的处理。原长地图坐标不向右平移。
+void World::SetLevel(LevelId level)
+{
+    currentLevel = level;
+    if (level == LevelId::Tutorial)
+    {
+        platforms = {
+            {0, 550, GameConfig::TutorialWorldWidth, 50}, // 连续地面，练习失误也能落回安全地面
+            {360, 480, 150, 20}, // 低平台：练习单次跳跃
+            {610, 410, 150, 20}, // 继续向上：练习控制落点
+            {860, 340, 170, 20} // 也可使用二段跳，离开平台后回到平地练冲刺
+        };
+    }
+    else
+    {
+        platforms = {
+            {0, 550, GameConfig::WorldWidth, 50}, // 原3000像素长图，保持原布局
+            {200, 430, 160, 20},
+            {430, 330, 160, 20}
+        };
+    }
+}
+
+bool World::IsTutorial() const { return currentLevel == LevelId::Tutorial; }
+
+Vector2 World::GetPlayerSpawn() const
+{
+    if (IsTutorial()) return {100, 510}; // 教学图从左端地面开始
+    return {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2.0f,
+        (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2.0f}; // 原关卡出生点保持不变
+}
+
+Vector2 World::GetEnemySpawn() const
+{
+    if (IsTutorial()) return {1760, 510}; // 前段没有敌人干扰，后段再练普通攻击与弹反
+    return {250, 350}; // 原关卡哥布林的出生点
+}
+
+Rectangle World::GetExitBounds() const { return {2280, 450, 120, 100}; }
+
+const char* World::GetTutorialHint(float playerX) const
+{
+    if (playerX < 300) return GameText::TutorialMove;
+    if (playerX < 1000) return GameText::TutorialJump;
+    if (playerX < 1350) return GameText::TutorialDash;
+    if (playerX < 2160) return GameText::TutorialCombat;
+    return GameText::TutorialExit;
+}
+
+void World::DrawExit(const Font& font) const
+{
+    if (!IsTutorial()) return;
+    Rectangle exit = GetExitBounds();
+    DrawRectangleRec(exit, Fade(Color{151,211,191,255},0.25f)); // 只是提示区，不加入平台碰撞
+    DrawRectangle(static_cast<int>(exit.x),450,4,100,{70,57,49,255});
+    DrawRectangle(static_cast<int>(exit.x+exit.width-4),450,4,100,{70,57,49,255});
+    DrawRectangle(static_cast<int>(exit.x),450,static_cast<int>(exit.width),8,{132,184,186,255});
+    DrawRectangleLinesEx(exit,2,{233,240,199,255});
+    DrawTextEx(font,"E",{exit.x+exit.width/2-16,408},48,0,{39,43,70,255});
+}

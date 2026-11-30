@@ -11,6 +11,7 @@ struct PlayerInput
     bool parryPressed = false; // 保存本帧是否刚按下弹反键，初始为没有按下
     bool dashPressed = false;
     bool restartPressed = false;
+    bool interactPressed = false; // E：与教学出口交互
     bool debugPressed = false;
 };
 PlayerInput ReadPlayerInput(); // 主循环每帧读取一次，方便检查输入和做回归测试

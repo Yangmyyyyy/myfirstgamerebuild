@@ -6,6 +6,7 @@ namespace GameConfig
     constexpr int ScreenWidth = 1000;
     constexpr int ScreenHeight = 600;
     constexpr float WorldWidth = 3000.0f;
+    constexpr float TutorialWorldWidth = 2400.0f; // 教学关卡宽度，独立于原关卡
     constexpr float PlayerWidth = 40.0f;
     constexpr float PlayerHeight = 40.0f;
     constexpr float PlayerHurtDuration = 0.18f; // 原版单帧受击姿势的显示时间，独立于1秒受伤冷却

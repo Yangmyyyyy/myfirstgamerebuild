@@ -152,12 +152,16 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     }
 }
 
-void Player::Reset()
+void Player::Reset(Vector2 spawn)
 {
     playerHealth = GameConfig::PlayerMaxHealth; // 恢复已有复位规则，不重新加载图片
     parryTimeLeft = 0.0f; // 重开后清除上一局的弹反剩余时间
-    player.x = (GameConfig::ScreenWidth - player.width) / 2.0f;
-    player.y = (GameConfig::ScreenHeight - player.height) / 2.0f;
+    player.x = spawn.x; // 从当前关卡取得出生坐标，教学图与正式图互不混用
+    player.y = spawn.y;
+    frameStartX = spawn.x;
+    directionX = 0.0f;
+    facingDirection = 1.0f;
+    dashDirection = 1.0f;
     isGrounded = false;
     damageCooldown = 0.0f;
     hurtTimeLeft = 0.0f; // 重开清掉上一次受击外观

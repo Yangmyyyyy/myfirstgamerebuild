@@ -60,6 +60,9 @@ void TitleScreen::Load(const char* resourceDirectory)
     for (const char* text : { GameText::Title, GameText::Start, GameText::Credits, GameText::Quit,
         GameText::Back, GameText::MenuHelp, GameText::CreditsTitle, GameText::Defeat, GameText::Restart,
         GameText::Health, GameText::EnemyHealth, GameText::Attacking, GameText::Controls, GameText::Debug }) addText(text);
+    for (const char* text : { GameText::Retry, GameText::ReturnTitle, GameText::TutorialName,
+        GameText::TutorialMove, GameText::TutorialJump, GameText::TutorialDash,
+        GameText::TutorialCombat, GameText::TutorialExit }) addText(text); // 新提示的日文字形也需要预先载入
     for (const char* text : GameText::CreditsLines) addText(text);
     for (const char* text : GameText::MotionNames) addText(text);
     // FONT_BITMAP直接生成不带灰色抗锯齿边缘的字形，放大后笔画清楚，不把小号灰边一起放大。

@@ -19,6 +19,12 @@ namespace GameText
         "書体：DotGothic16 / SIL OFL 1.1",
         "騎士・背景：ユーザー提供素材"
     };
+    inline constexpr const char* TutorialName = "操作練習";
+    inline constexpr const char* TutorialMove = "A / D で移動。Shift を押しながら走る";
+    inline constexpr const char* TutorialJump = "Space でジャンプ。空中でもう一度押すと二段ジャンプ";
+    inline constexpr const char* TutorialDash = "C で回避。向いている方向へ素早く移動";
+    inline constexpr const char* TutorialCombat = "J：攻撃（続けて押すと三段） / K：敵の攻撃を受け流す";
+    inline constexpr const char* TutorialExit = "出口で E を押して次のステージへ";
     inline constexpr const char* Defeat = "倒れました";
     inline constexpr const char* Restart = "Rキーで再挑戦 / Enterでタイトルへ"; // 日语：R重新挑战，Enter返回标题
     inline constexpr const char* Retry = "再挑戦"; // 重新挑战按钮

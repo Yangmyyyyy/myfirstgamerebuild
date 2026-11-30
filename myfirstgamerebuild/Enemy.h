@@ -10,7 +10,7 @@ class Enemy
 public:
     void Load(const char* resourceDirectory); // 窗口创建后加载哥布林素材
     void Unload(); // 窗口关闭前释放纹理
-    void Reset(); // 恢复敌人的出生位置、数值、AI和动画状态
+    void Reset(Vector2 spawn = {250, 350}); // 传入当前关卡出生点；省略参数仍使用原关卡位置
     const Rectangle& GetBounds() const;
     int GetHealth() const;
     Rectangle GetAttackBox() const; // 返回攻击矩形，查询时不修改敌人状态

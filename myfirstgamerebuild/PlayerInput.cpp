@@ -13,6 +13,7 @@ PlayerInput ReadPlayerInput()
     input.parryPressed = IsKeyPressed(KEY_K); // 本帧刚按下K得到true，否则得到false
     input.dashPressed = IsKeyPressed(KEY_C);
     input.restartPressed = IsKeyPressed(KEY_R);
+    input.interactPressed = IsKeyPressed(KEY_E); // 按下一次只产生一帧交互输入
     input.debugPressed = IsKeyPressed(KEY_F1);
     return input;
 }

@@ -8,9 +8,9 @@ bool Enemy::HasHitPlayer() const
 {
     return hasHitPlayer; // 返回已经保存的真假，不改变它
 }
-void Enemy::Reset()
+void Enemy::Reset(Vector2 spawn)
 {
-    body = { 250, 350, 40, 40 }; // 恢复出生矩形：横坐标、纵坐标、宽度、高度
+    body = {spawn.x, spawn.y, 40, 40}; // 当前关卡的出生点；碰撞体尺寸保持不变
     health = GameConfig::EnemyMaxHealth; // 恢复满血
     poise = GameConfig::EnemyMaxPoise; // 恢复满韧性
 

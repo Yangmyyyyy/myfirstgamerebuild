@@ -53,8 +53,10 @@ int main()
             TitleAction action = title.Update(deltaTime, ReadTitleInput());
             if (action == TitleAction::Start)
             {
-                player.Reset(); // 恢复玩家
-                enemy.Reset(); // 恢复敌人的数据和动画
+                world.SetLevel(LevelId::Tutorial); // 新的一局先从教学关卡开始
+                player.Reset(world.GetPlayerSpawn());
+                enemy.Reset(world.GetEnemySpawn());
+                camera.Update(player.GetBounds(), world.GetWidth()); // 首个游戏画面也使用正确镜头边界
                 combat.Cancel(); // 清除上一局的攻击和连击预约
                 screen = Screen::Playing; // 完成重置后，进入游戏
             }
@@ -102,8 +104,8 @@ int main()
 
                 if (input.restartPressed || choseRetry) // R快捷重开，或者确认了重新挑战
                 {
-                    player.Reset(); // 恢复玩家
-                    enemy.Reset(); // 恢复敌人
+                    player.Reset(world.GetPlayerSpawn()); // 重新挑战保留当前关卡
+                    enemy.Reset(world.GetEnemySpawn());
                     combat.Cancel(); // 清除攻击记录
                     defeatSelectedOption = 0; // 下次失败时，默认选中重新挑战
                 }
@@ -122,6 +124,15 @@ int main()
                     combat.UpdateTimers(deltaTime); // 推进攻击时间
                     enemy.Update(deltaTime, world, player.GetBounds()); // 更新敌人AI和运动
                     player.Update(deltaTime, input, world, combat, enemy); // 更新玩家输入和运动
+                    if (world.IsTutorial() && input.interactPressed &&
+                        CheckCollisionRecs(player.GetBounds(), world.GetExitBounds()))
+                    {
+                        world.SetLevel(LevelId::Main); // 只在教学出口按E时进入原关卡
+                        player.Reset(world.GetPlayerSpawn()); // 清除旧跳跃、冲刺与弹反，进入原出生点
+                        enemy.Reset(world.GetEnemySpawn());
+                        combat.Cancel(); // 攻击与连击不跨地图保留
+                        defeatSelectedOption = 0;
+                    }
                     combat.ResolvePlayerAttack(player, enemy); // 结算玩家攻击
                     combat.ResolveEnemyAttack(player, enemy); // 结算敌人攻击
 
@@ -154,12 +165,13 @@ int main()
             world.DrawBackground(); // 固定远景在镜头外
             BeginMode2D(camera.GetCamera());
             world.DrawPlatforms();
+            world.DrawExit(title.GetFont()); // 世界坐标下画教学出口；正式图自动不画
             enemy.Draw();
             combat.DrawAttackBox(player);
             playerVisual.Draw(player.GetBounds());
             if (showCollision) DrawRectangleLinesEx(player.GetBounds(), 1.0f, LIME);
             EndMode2D();
-            DrawHud(player, enemy, combat, playerVisual, showCollision, title.GetFont()); // 界面固定在窗口上
+            DrawHud(player, enemy, combat, playerVisual, world, showCollision, title.GetFont()); // 界面固定在窗口上
             if (player.IsDead()) // 玩家死亡后，才显示失败菜单
             {
                 title.DrawDefeatMenu(defeatSelectedOption); // 把当前选中项传给绘制函数
@@ -215,3 +227,6 @@ int main()
 // Day13 标题界面由助手代做：Title只更新原地跑步与菜单，Playing才读取玩家输入并更新战斗。
 // 菜单/制作信息/HUD共用打包的日文字体；文字集中在GameText.h，不依赖电脑安装字体。
 // 此轮没有接胜利/关卡结束页面，也没有把玩家、敌人等做整局重置，后续学习再逐步完成。
+
+// 教学关卡第一版由助手代做：World::SetLevel换平台数据；移动/碰撞仍共用原系统。
+// 开始→教学，重试→当前关卡，教学出口E→原长图；不跳过EndDrawing，也不在同帧重复读菜单。

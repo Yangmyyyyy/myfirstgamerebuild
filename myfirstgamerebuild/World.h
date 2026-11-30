@@ -1,7 +1,9 @@
 ﻿#pragma once
 #include "raylib.h"
 #include "GameConfig.h"
-#include <array> // std::array同时保存平台数据和固定数量
+#include <vector> // 各关卡可以拥有不同数量的平台
+
+enum class LevelId { Tutorial, Main }; // 教学地图与原来的正式地图
 
 class World
 {
@@ -13,16 +15,24 @@ public:
     void DrawBackground() const; // 窗口坐标下先画远景
     void DrawPlatforms() const;  // 镜头模式内画平台
     void Unload();
-    const std::array<Rectangle, 3>& GetPlatforms() const; // 只读地图，碰撞不能改平台
+    void SetLevel(LevelId level); // 只切换地图数据，不重复加载素材
+    bool IsTutorial() const;
+    Vector2 GetPlayerSpawn() const; // 当前关卡的玩家出生点
+    Vector2 GetEnemySpawn() const; // 当前关卡的敌人出生点
+    Rectangle GetExitBounds() const; // 教学地图右端的出口触发区
+    const char* GetTutorialHint(float playerX) const; // 根据练习区域返回日文提示
+    void DrawExit(const Font& font) const; // 在世界坐标中绘制教学出口
+    const std::vector<Rectangle>& GetPlatforms() const; // 只读地图，碰撞不能改平台
     float GetWidth() const;
     float GetHeight() const;
 private:
     Texture2D forestTexture = {};
     Texture2D terrainTexture = {};
     Rectangle terrainFrames[2] = {};
-    std::array<Rectangle, 3> platforms = {{
+    LevelId currentLevel = LevelId::Main; // 默认保留原关卡；标题开始时显式进入教学图
+    std::vector<Rectangle> platforms = {
         { 0, 550, GameConfig::WorldWidth, 50 }, // 地面宽度等于世界宽度
         { 200, 430, 160, 20 },
         { 430, 330, 160, 20 }
-    }};
+    };
 };

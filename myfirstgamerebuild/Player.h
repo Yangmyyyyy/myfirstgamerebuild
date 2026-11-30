@@ -12,7 +12,8 @@ class Player
 {
 public:
     void Update(float deltaTime, const PlayerInput& input, const World& world, Combat& combat, const Enemy& enemy);
-    void Reset(); // 恢复当前版本已有的玩家状态；不会重新加载图片
+    void Reset(Vector2 spawn = {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2.0f,
+        (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2.0f}); // 按当前关卡出生点重开；省略参数仍用原出生点
     void TakeDamage(int amount);
     const Rectangle& GetBounds() const;
     int GetHealth() const;
