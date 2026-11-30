@@ -53,9 +53,10 @@ int main()
             TitleAction action = title.Update(deltaTime, ReadTitleInput());
             if (action == TitleAction::Start)
             {
-                player.Reset(); // 标题中的骑士只播放图片，开始时玩家从正式出生点出发
-                combat.Cancel();
-                screen = Screen::Playing;
+                player.Reset(); // 恢复玩家
+                enemy.Reset(); // 恢复敌人的数据和动画
+                combat.Cancel(); // 清除上一局的攻击和连击预约
+                screen = Screen::Playing; // 完成重置后，进入游戏
             }
             else if (action == TitleAction::Quit) exitRequested = true;
         }
@@ -63,6 +64,12 @@ int main()
         {
             if (IsKeyPressed(KEY_ESCAPE)) exitRequested = true;
             PlayerInput input = ReadPlayerInput(); // 先读这一帧的输入
+            if (player.IsDead() && input.restartPressed) // 玩家已经死亡，并且这一帧按下R，才重新开始
+            {
+                player.Reset(); // 恢复玩家血量、位置和状态
+                enemy.Reset(); // 恢复敌人血量、位置、AI和动画
+                combat.Cancel(); // 清除上一局的攻击记录
+            }
             combat.UpdateTimers(deltaTime); // 更新已有攻击倒计时，再允许启动下一次攻击
             enemy.Update(deltaTime, world, player.GetBounds()); // 移动、攻击与2秒眩晕都使用正常时间
             player.Update(deltaTime, input, world, combat, enemy); // 输入和角色物理；身体接触敌人不再扣血

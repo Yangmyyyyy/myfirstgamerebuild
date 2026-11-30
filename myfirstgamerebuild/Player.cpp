@@ -10,11 +10,6 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     float playercurSpeed = GameConfig::WalkSpeed;
     frameStartX = player.x; // 用实际位移区分行走和推墙，不只看有没有按键
     // 方向每帧从零开始。左右两个独立 if 可以同时成立，屏幕 x 向右增大，y 向下增大。
-    if (playerHealth <= 0 && input.restartPressed)
-    {
-        Reset(); // 恢复玩家的位置、血量等状态
-        combat.Cancel(); // 同时清除上一局剩余的攻击
-    }
     if (isGrounded)
     {
         coyoteTimeLeft = GameConfig::CoyoteTime; // 站在地面上，持续准备好 0.1 秒宽限
@@ -77,7 +72,8 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         combat.TryStart(input.attackPressed, playerHealth > 0, dashTimeLeft, facingDirection);
         // 没在弹反时，才允许处理普通攻击输入
     }
-    if (playerHealth > 0 && !combat.IsAttacking())
+    if (playerHealth > 0 && !combat.IsAttacking() && parryTimeLeft <= 0.0f)
+        // 玩家活着、没有攻击、没有弹反，才处理下面的移动、转向和跳跃输入
         // 玩家活着，并且没有正在攻击，才处理下面的移动、转向和跳跃输入
     {
         if (input.jumpPressed &&

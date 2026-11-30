@@ -51,7 +51,15 @@ void EnemyVisual::Load(const char* resourceDirectory)
         if (textures[i].id != 0) SetTextureFilter(textures[i], TEXTURE_FILTER_POINT);
     }
 }
-
+void EnemyVisual::Reset()
+{
+    motion = Motion::Idle; // 恢复待机动作
+    animationTime = 0.0f; // 动画从头开始
+    hurtTimeLeft = 0.0f; // 清除受击时间
+    staggerTimeLeft = 0.0f; // 清除眩晕外观时间
+    attackElapsed = 0.0f; // 清除攻击动画进度
+    facingDirection = 1.0f; // 恢复初始朝右
+}
 void EnemyVisual::OnDamage(bool dead)
 {
     if (!dead && staggerTimeLeft > 0.0f) return; // 眩晕中挨普通攻击，不重置眩晕动作进度

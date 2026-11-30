@@ -10,6 +10,7 @@ public:
     EnemyVisual& operator=(const EnemyVisual&) = delete;
     void Load(const char* resourceDirectory);
     void Unload();
+    void Reset(); // 重置动画状态，保留已经加载的图片
     void OnDamage(bool dead); // 扣血后通知：普通受击或死亡。
     void OnStaggered(); // 进入破防时当帧启动受击过渡，不修改生命或韧性
     void Update(float deltaTime, bool moving, bool dead, float facing,

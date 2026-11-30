@@ -8,7 +8,32 @@ bool Enemy::HasHitPlayer() const
 {
     return hasHitPlayer; // 返回已经保存的真假，不改变它
 }
+void Enemy::Reset()
+{
+    body = { 250, 350, 40, 40 }; // 恢复出生矩形：横坐标、纵坐标、宽度、高度
+    health = GameConfig::EnemyMaxHealth; // 恢复满血
+    poise = GameConfig::EnemyMaxPoise; // 恢复满韧性
 
+    staggerTimeLeft = 0.0f; // 清除眩晕
+    staggerStarted = false; // 清除尚未播放的破防音效事件
+    velocityY = 0.0f; // 清除之前的下落速度
+
+    facingDirection = 1.0f; // 恢复朝右
+    patrolTimeLeft = GameConfig::EnemyPatrolDuration; // 从一段完整巡逻开始
+    isPatrolWaiting = false; // 初始正在巡逻，不在等待
+
+    canSeePlayer = false; // 清除上一次的索敌结果
+    isChasing = false; // 退出追击
+    chaseTimeLeft = 0.0f; // 清除追击剩余时间
+
+    isWindingUp = false; // 退出攻击准备
+    windupTimeLeft = 0.0f; // 清除准备时间
+    isAttacking = false; // 结束出刀
+    attackTimeLeft = 0.0f; // 清除攻击时间
+    hasHitPlayer = false; // 清除上一刀的命中记录
+
+    visual.Reset(); // 调用你刚写的外观重置，清除死亡、受击或眩晕动作
+}
 void Enemy::MarkPlayerHit()
 {
     hasHitPlayer = true; // 记住这一刀已经命中过
