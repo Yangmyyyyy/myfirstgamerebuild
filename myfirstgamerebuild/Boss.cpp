@@ -10,6 +10,9 @@ void Boss::Reset(Vector2 spawn)
 {
     body={spawn.x,spawn.y,GameConfig::BossBodyWidth,GameConfig::BossBodyHeight};
     health=GameConfig::BossMaxHealth;
+    poise=GameConfig::BossMaxPoise;
+    staggerTimeLeft=0.0f;staggerHurtTimeLeft=0.0f;walkStepTime=0.0f;
+    audioEvents={};
     velocityY=0.0f;facing=-1.0f;
     state=BossState::Idle;stateTime=0.0f;
     engaged=false;hasHitPlayer=false;nextAction=BossAction::Melee;
@@ -25,6 +28,7 @@ void Boss::Update(float deltaTime,const World& world,const Rectangle& player)
 {
     if(!IsReady())return;
     float seconds=std::max(0.0f,deltaTime);
+    staggerHurtTimeLeft=std::max(0.0f,staggerHurtTimeLeft-seconds);
     visual.Update(seconds); // 死亡时仍需推进原消散动画
     if(IsDead())return;
     const auto& platforms=world.GetPlatforms();
@@ -64,9 +68,22 @@ void Boss::Update(float deltaTime,const World& world,const Rectangle& player)
                 moveX=facing*GameConfig::BossChaseSpeed*seconds;
         }
     }
+    else if(state==BossState::Staggered)
+    {
+        staggerTimeLeft=std::max(0.0f,staggerTimeLeft-seconds); // 受击照常走时，不重新延长2秒
+        if(staggerTimeLeft<=0.0f)
+        {
+            poise=GameConfig::BossMaxPoise; // 眩晕结束恢复完整韧性，再继续下一招
+            staggerHurtTimeLeft=0.0f;
+            FinishAction();
+        }
+    }
     else if(state==BossState::Melee)
     {
+        float previousTime=stateTime;
         stateTime+=seconds;
+        if(previousTime<GameConfig::BossMeleeActiveStart && stateTime>=GameConfig::BossMeleeActiveStart)
+            audioEvents.swing=true; // 跨进挥刀生效时响一次，不在亮蓝光时提前响
         if(stateTime>=GameConfig::BossMeleeDuration)FinishAction();
     }
     else if(state==BossState::CastWindup || state==BossState::CastRelease || state==BossState::Spell)
@@ -79,6 +96,7 @@ void Boss::Update(float deltaTime,const World& world,const Rectangle& player)
         if(state==BossState::CastRelease && stateTime>=4*GameConfig::BossCastReleaseFrame)
         {
             stateTime-=4*GameConfig::BossCastReleaseFrame;state=BossState::Spell;
+            audioEvents.spell=true; // Spell真正出现时触发一次法术声音
             visual.SetMotion(BossMotion::Idle,true); // 第8帧完整播完才生成Spell
         }
         if(state==BossState::Spell && stateTime>=16*GameConfig::BossSpellFrame)FinishAction();
@@ -95,22 +113,55 @@ void Boss::Update(float deltaTime,const World& world,const Rectangle& player)
     body.x=std::clamp(body.x,0.0f,world.GetWidth()-body.width);
     if(state==BossState::Chase && (visual.GetMotion()!=BossMotion::Hurt || visual.IsFinished()))
         visual.SetMotion(body.x!=oldX?BossMotion::Walk:BossMotion::Idle);
+    if(state==BossState::Chase && body.x!=oldX)
+    {
+        walkStepTime+=seconds;
+        if(walkStepTime>=GameConfig::BossWalkStepInterval)
+        {
+            walkStepTime=std::fmod(walkStepTime,GameConfig::BossWalkStepInterval);
+            audioEvents.step=true; // 实际走动才有脚步，贴墙空走不会响
+        }
+    }
+    else walkStepTime=0.0f;
     velocityY+=GameConfig::Gravity*seconds;
     auto vertical=Collision::MoveY(body,velocityY*seconds,platforms.data(),static_cast<int>(platforms.size()));
     if(vertical.hit)velocityY=0.0f;
 }
+void Boss::ApplyPoiseDamage(int damage)
+{
+    poise=std::max(0,poise-damage);
+    audioEvents.hurt=true;
+    hasHitPlayer=true; // 打断或破防立即关闭这刀的后续结算
+    stateTime=0.0f;
+    if(poise==0)
+    {
+        state=BossState::Staggered;
+        staggerTimeLeft=GameConfig::BossStaggerDuration;
+        staggerHurtTimeLeft=0.0f;
+        visual.SetMotion(BossMotion::Idle,true); // 完整眩晕改由指定12帧绘制
+    }
+    else
+    {
+        state=BossState::Interrupted;
+        visual.SetMotion(BossMotion::Hurt,true); // 还有韧性时，仅短暂受击打断
+    }
+}
 bool Boss::TryInterruptCast()
 {
     if(IsDead() || state!=BossState::CastWindup)return false;
-    state=BossState::Interrupted;stateTime=0.0f;
-    visual.SetMotion(BossMotion::Hurt,true);
+    ApplyPoiseDamage(GameConfig::KickPoiseDamage); // 只有踢断施法前摇成功才扣韧性
     return true;
 }
 void Boss::OnParried()
 {
     if(!IsMeleeActive())return;
-    state=BossState::Interrupted;stateTime=0.0f;hasHitPlayer=true;
-    visual.SetMotion(BossMotion::Hurt,true); // 砍击只由弹反中断，不将红光法术当作可弹反攻击
+    ApplyPoiseDamage(GameConfig::ParryPoiseDamage); // 与小怪共用当前弹反削韧100
+}
+BossAudioEvents Boss::ConsumeAudioEvents()
+{
+    BossAudioEvents result=audioEvents; // 先复制本轮已经发生的声音事件
+    audioEvents={}; // 再清空，下次取不会重复
+    return result;
 }
 void Boss::TakeDamage(int damage)
 {
@@ -119,10 +170,21 @@ void Boss::TakeDamage(int damage)
     if(IsDead())
     {
         state=BossState::Dead;stateTime=0.0f;hasHitPlayer=true;
+        staggerTimeLeft=0.0f;staggerHurtTimeLeft=0.0f;
+        audioEvents={};audioEvents.death=true; // 致命伤只响死亡，不再补这一帧的挥刀/受击声
         visual.SetMotion(BossMotion::Death,true); // 死亡立即取消刀框及Spell
     }
-    else if(state==BossState::Idle || state==BossState::Chase)
-        visual.SetMotion(BossMotion::Hurt,true);
+    else
+    {
+        audioEvents.hurt=true; // 每次实际扣血响一次，即使施法中不打断动作
+        if(state==BossState::Staggered)
+        {
+            staggerHurtTimeLeft=GameConfig::BossHurtDuration;
+            visual.SetMotion(BossMotion::Hurt,true); // 眩晕中挨打插播受击，不刷新眩晕时间
+        }
+        else if(state==BossState::Idle || state==BossState::Chase)
+            visual.SetMotion(BossMotion::Hurt,true);
+    }
 }
 bool Boss::IsMeleeActive() const
 {
@@ -157,7 +219,9 @@ void Boss::Draw() const
 {
     if(IsDead()&&visual.IsFinished())return;
     Vector2 feet={body.x+body.width/2.0f,body.y+body.height};
-    if(state==BossState::Melee)visual.DrawMelee(feet,facing,GetMeleeFrame(),IsBlueWarning());
+    if(state==BossState::Staggered && staggerHurtTimeLeft<=0.0f)
+        visual.DrawStaggered(feet,facing,staggerTimeLeft);
+    else if(state==BossState::Melee)visual.DrawMelee(feet,facing,GetMeleeFrame(),IsBlueWarning());
     else if(state==BossState::CastWindup || state==BossState::CastRelease)
         visual.DrawCast(feet,facing,GetCastFrame(),IsRedWarning());
     else visual.Draw(feet,facing);

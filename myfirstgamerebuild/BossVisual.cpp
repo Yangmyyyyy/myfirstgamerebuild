@@ -1,4 +1,4 @@
-#include "BossVisual.h"
+﻿#include "BossVisual.h"
 #include "GameConfig.h"
 #include <algorithm>
 #include <cmath>
@@ -44,6 +44,12 @@ bool BossVisual::Load(const char* resourceDirectory)
             if(IsTextureValid(textures[action][frame]))SetTextureFilter(textures[action][frame],TEXTURE_FILTER_POINT);
             else complete=false;
         }
+    auto staggerPath=folder/"Staggered_user_20261201.png";
+    if(std::filesystem::exists(staggerPath))
+    {
+        staggerTexture=LoadTexture(staggerPath.string().c_str());
+        if(IsTextureValid(staggerTexture))SetTextureFilter(staggerTexture,TEXTURE_FILTER_POINT);
+    }
     ready=complete;
     magicReady=ready;
     float spellLeft=CellWidth,spellRight=0.0f,spellBottom=0.0f;
@@ -88,6 +94,8 @@ void BossVisual::Unload()
     }
     for (Texture2D& texture : castTextures) { if(IsTextureValid(texture))UnloadTexture(texture); texture={}; }
     for (Texture2D& texture : spellTextures) { if(IsTextureValid(texture))UnloadTexture(texture); texture={}; }
+    if(IsTextureValid(staggerTexture))UnloadTexture(staggerTexture);
+    staggerTexture={};
     magicReady=false;
     ready=false;motion=BossMotion::Idle;elapsed=0.0f;
 }
@@ -170,4 +178,38 @@ void BossVisual::DrawSpell(const Rectangle& player, int frame) const
     DrawTexturePro(spellTextures[frame],{0,0,CellWidth,CellHeight},
         {centerX-spellAnchor.x*scale,footY-spellAnchor.y*scale,CellWidth*scale,CellHeight*scale},
         {0,0},0,WHITE);
+}
+
+void BossVisual::DrawStaggered(Vector2 feet,float facing,float timeLeft) const
+{
+    if(!IsTextureValid(staggerTexture)){Draw(feet,facing);return;}
+    float progress=GameConfig::BossStaggerDuration-timeLeft;
+    float edgeDuration=4.0f*GameConfig::BossStaggerPoseFrame;
+    int frame=0;
+    if(progress<edgeDuration)
+        frame=std::clamp(static_cast<int>(progress/GameConfig::BossStaggerPoseFrame),0,3);
+    else if(timeLeft<=edgeDuration)
+        frame=8+std::clamp(static_cast<int>((edgeDuration-timeLeft)/GameConfig::BossStaggerPoseFrame),0,3);
+    else
+        frame=4+static_cast<int>((progress-edgeDuration)/GameConfig::BossStaggerLoopFrame)%4;
+    bool right=facing>0.0f;
+    float scale=GameConfig::BossVisualScale;
+    float anchorX=right?CellWidth-Anchor.x:Anchor.x;
+    Rectangle destination={feet.x-anchorX*scale,feet.y-Anchor.y*scale,CellWidth*scale,CellHeight*scale};
+    DrawTexturePro(staggerTexture,{frame*CellWidth,0,right?-CellWidth:CellWidth,CellHeight},destination,{0,0},0,WHITE);
+    // 和小怪一样的黄色眩晕星，绕头顶转动；只叠加特效，不重绘人物或改体型。
+    if(frame>=4 && frame<=7)
+    {
+        for(int i=0;i<3;++i)
+        {
+            float angle=progress*6.0f+i*2.0943951f;
+            float nativeX=105.0f+std::cos(angle)*13.0f;
+            if(right)nativeX=CellWidth-nativeX;
+            Vector2 star={destination.x+nativeX*scale,destination.y+(42.0f+std::sin(angle)*3.0f)*scale};
+            float pixel=scale;
+            DrawRectangleRec({star.x-pixel,star.y-2*pixel,pixel,3*pixel},{255,213,64,255});
+            DrawRectangleRec({star.x-2*pixel,star.y-pixel,3*pixel,pixel},{255,213,64,255});
+            DrawRectangleRec({star.x-pixel,star.y-pixel,pixel,pixel},{255,246,160,255});
+        }
+    }
 }

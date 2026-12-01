@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "raylib.h"
 
 enum class BossMotion { Idle, Walk, Attack, Hurt, Death }; // 原有五动作枚举保留；施法由BossState独立计时
@@ -18,6 +18,7 @@ public:
     bool IsMagicReady() const { return magicReady; }
     void DrawCast(Vector2 feet, float facing, int frame, bool warning) const;
     void DrawMelee(Vector2 feet, float facing, int frame, bool warning) const;
+    void DrawStaggered(Vector2 feet, float facing, float timeLeft) const; // 原12帧+头顶星星
     void DrawSpell(const Rectangle& player, int frame) const; // 全动画可见底边对齐当前玩家脚底
     Vector2 GetSpellAnchor() const { return spellAnchor; } // 原图内固定锚点，预览/检查使用
     bool IsFinished() const; // 查询非循环动作是否已经完整播完
@@ -29,6 +30,7 @@ private:
     Texture2D textures[5][10] = {}; // 每个动作最多10帧，保留原单帧图，不重新生成角色
     Texture2D castTextures[8] = {}; // 第9帧不用，按用户指定的1～8帧播放
     Texture2D spellTextures[16] = {};
+    Texture2D staggerTexture = {}; // 用户指定图集，12格140×93
     bool magicReady = false;
     Vector2 spellAnchor={70.0f,93.0f}; // Load时按16帧透明边界求全动画固定中心/底部
     BossMotion motion = BossMotion::Idle;

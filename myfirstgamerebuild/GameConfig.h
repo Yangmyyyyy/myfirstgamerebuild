@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 // 会经常调手感的数值集中在这里。constexpr表示编译期常量，不是每帧变化的状态。
 namespace GameConfig
 {
@@ -27,7 +27,14 @@ namespace GameConfig
     constexpr float BossMeleeReach = 190.0f; // 独立刀框，方向在本次攻击开始时锁定
     constexpr int BossMeleeDamage = 10;
     constexpr float BossCastRange = 520.0f; // 轮到施法时，追进此距离后停下准备
-    constexpr int BossMaxHealth = 300; // Day14测试血量，现有每刀20点，后续按战斗难度再调
+    constexpr int BossMaxHealth = 500; // Day14测试血量，现有每刀20点，后续按战斗难度再调
+    constexpr int BossMaxPoise = 200; // 韧性与生命值分开，归零才进入完整眩晕
+    constexpr int KickPoiseDamage = 100; // 成功踢断红光前摇时削减100韧性
+    constexpr float BossStaggerDuration = 2.0f; // 先沿用小怪的2秒，受击不会刷新
+    constexpr float BossStaggerPoseFrame = 0.08f; // 进入和恢复各4帧
+    constexpr float BossStaggerLoopFrame = 0.10f; // 中间4帧循环，直到即将恢复
+    constexpr float BossHurtDuration = 0.27f; // 原受击3帧，每帧0.09秒
+    constexpr float BossWalkStepInterval = 0.40f; // 行走8帧一轮0.8秒，左右脚各一次
     constexpr float BossBodyWidth = 60.0f; // 躯干受击宽度，不含武器/刀光
     constexpr float BossBodyHeight = 150.0f; // 脚底到身体上部的受击高度
     constexpr float BossVisualScale = 3.0f; // 原54像素高的身体显示约162世界像素，和玩家对比后可调
@@ -36,6 +43,13 @@ namespace GameConfig
     constexpr float BgmLoopGap = 2.5f; // 本轮播完后等2.5秒再从头播放，使用真实deltaTime
     constexpr float TitleBgmVolume = 0.28f;
     constexpr float StageBgmVolume = 0.22f;
+    constexpr float BossBgmVolume = 0.20f;
+    constexpr float BossChargeVolume = 0.38f;
+    constexpr float BossSpellVolume = 0.65f;
+    constexpr float BossSwingVolume = 0.75f;
+    constexpr float BossHurtVolume = 0.65f;
+    constexpr float BossDeathVolume = 0.80f;
+    constexpr float BossStepVolume = 0.50f;
     constexpr float DefeatBgmVolume = 0.12f;
     constexpr float WeaponSwingVolume = 0.55f;
     constexpr float WeaponHitVolume = 0.55f;

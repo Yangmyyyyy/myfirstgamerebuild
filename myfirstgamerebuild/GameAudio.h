@@ -1,9 +1,9 @@
-#pragma once
+﻿#pragma once
 #include "raylib.h"
 
-enum class AudioScene { Title, Level, Defeat }; // 两张地图属于同一种音乐场景，不换曲也不重头播放
+enum class AudioScene { Title, Level, Defeat, Boss, BossDefeat }; // 前两图共用关卡曲；第三图使用独立BOSS曲
 
-// 负责两首BGM、战斗与滑铲音效；UI和脚步仍由main播放。
+// 负责标题/关卡/BOSS三首BGM及战斗音效；UI和脚步仍由main播放。
 class GameAudio
 {
 public:
@@ -14,7 +14,14 @@ public:
     void Update(AudioScene scene, float deltaTime); // 每帧补流，并用真实秒数计循环前的间隔
     void PlaySlide(); // 只在滑铲成功发动的当帧调用一次
     void PlaySwing(); // 每段挥剑进入生效阶段时调用一次
-    void PlayBossHit(); // BOSS先只用已有武器命中声，不播放哥布林痛叫
+    void PlayBossHit(); // 玩家武器接触声；BOSS自己的受击/死亡声由事件另播
+    void SetBossCharging(bool charging); // 状态发生变化才启停，不在每帧重新播放
+    void PlayBossSwing();
+    void PlayBossSpell();
+    void PlayBossHurt();
+    void PlayBossDeath();
+    void PlayBossStep();
+    void StopBossSounds(); // 切图、重试或离开战斗时，清理旧动作的声音
     void PlayEnemyHit(); // 一次真实伤害同时播放命中声和怪物痛叫
     void PlayEnemySwing(); // 小怪这一刀首次进入生效阶段，空挥也能响
     void PlayEnemyAttackHit(); // 仅实际扣血时播放匕首命中和已有受伤声音
@@ -24,12 +31,16 @@ public:
     void PlayParrySuccess(); // 成功接触事件被取走时，和盾沿火花一起触发
     void Unload(); // 必须先释放，再由main关闭声音设备
 private:
-    enum class Track { None, Title, Level };
+    enum class Track { None, Title, Level, Boss };
+    Music& GetMusic(Track track); // 返回当前曲目的句柄，不复制音乐资源
     Track currentTrack = Track::None;
     bool waitingForLoop = false; // 音乐播完后，先等待而不是立即循环
     float loopWaitLeft = 0.0f; // 循环前还要等待多少现实秒
     Music titleMusic = {};
     Music levelMusic = {};
+    Music bossMusic = {};
+    Sound bossCharge={}, bossSpell={}, bossSwing={}, bossHurt={}, bossDeath={}, bossStep={};
+    bool bossCharging=false;
     Sound slide = {};
     Sound swing = {};
     Sound hit = {};

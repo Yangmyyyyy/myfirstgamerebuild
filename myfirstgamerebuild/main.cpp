@@ -1,4 +1,4 @@
-#include "raylib.h"
+﻿#include "raylib.h"
 #include "GameConfig.h"
 #include "World.h"
 #include "Player.h"
@@ -72,6 +72,7 @@ int main()
     auto resetEnemies = [&]()
     {
         parryEffects.Clear(); // 开始、重试或切图时，旧火花不能留在新位置
+        gameAudio.StopBossSounds(); // 重试/切图前停止旧BOSS动作声
         boss.Reset(world.GetBossSpawn()); // 先切关卡，再取得该地图出生点，清BOSS血量/动作
         for (int i=0; i<static_cast<int>(enemies.size()); ++i)
             enemies[i].Reset(world.GetEnemySpawn(i), world.IsTutorial()); // 重试/开始/切图同时清两只的状态
@@ -235,6 +236,18 @@ int main()
                     }
 
                     if(world.HasBoss() && combat.ResolveBossAttack(player,boss))gameAudio.PlayPlayerHurt();
+                    if(world.HasBoss())
+                    {
+                        BossAudioEvents events=boss.ConsumeAudioEvents(); // 战斗结算后取走，致命伤可取消旧事件
+                        if(events.death)gameAudio.PlayBossDeath();
+                        else
+                        {
+                            if(events.step)gameAudio.PlayBossStep();
+                            if(events.swing)gameAudio.PlayBossSwing();
+                            if(events.spell)gameAudio.PlayBossSpell();
+                            if(events.hurt)gameAudio.PlayBossHurt();
+                        }
+                    }
                     if (combat.ConsumeSwingStarted()) gameAudio.PlaySwing(); // 挥出时才响，预约按键不直接播放
                 }
 
@@ -271,7 +284,13 @@ int main()
         AudioScene audioScene = AudioScene::Title;
         Screen musicScreen = screen == Screen::BossPreview ? screenBeforePreview : screen;
         if (musicScreen == Screen::Playing)
-            audioScene = player.IsDead() ? AudioScene::Defeat : AudioScene::Level;
+        {
+            if(world.IsBossArena())audioScene=player.IsDead()?AudioScene::BossDefeat:AudioScene::Boss;
+            else audioScene=player.IsDead()?AudioScene::Defeat:AudioScene::Level;
+        }
+        bool bossBattleRunning=screen==Screen::Playing && world.HasBoss() && !player.IsDead();
+        if(!bossBattleRunning)gameAudio.StopBossSounds(); // 标题、动作预览和失败面板不残留动作声
+        gameAudio.SetBossCharging(bossBattleRunning && boss.GetState()==BossState::CastWindup);
         gameAudio.Update(audioScene,deltaTime); // 状态/伤害更新之后决定音乐；标题和死亡菜单也必须每帧补缓冲
 
         BeginDrawing();

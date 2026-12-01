@@ -89,5 +89,49 @@
     "damage_enabled": false,
     "follow_player_feet": true,
     "anchor_from_animation_alpha_bounds": true
+  },
+  "Staggered": {
+    "file": "Staggered_user_20261201.png",
+    "frames": 12,
+    "cell": [
+      140,
+      93
+    ],
+    "anchor": [
+      105,
+      92
+    ],
+    "scale": 3,
+    "duration_seconds": 2,
+    "enter_frames": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "loop_frames": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "recover_frames": [
+      9,
+      10,
+      11,
+      12
+    ],
+    "enter_recover_frame_seconds": 0.08,
+    "loop_frame_seconds": 0.1,
+    "yellow_stars": "runtime orbit overlay; original sprite unchanged",
+    "hurt_does_not_refresh_stagger": true
+  },
+  "Stats": {
+    "health": 500,
+    "poise": 200,
+    "parry_poise_damage": 100,
+    "successful_cast_interrupt_kick_poise_damage": 100,
+    "ordinary_attack_poise_damage": 0,
+    "poise_restored_after_stagger": 200
   }
 }

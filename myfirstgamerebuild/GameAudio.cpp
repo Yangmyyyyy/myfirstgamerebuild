@@ -1,6 +1,7 @@
-#include "GameAudio.h"
+﻿#include "GameAudio.h"
 #include "GameConfig.h"
 #include <filesystem>
+#include <initializer_list> // 遍历几项音效句柄，不转移它们的所有权
 
 void GameAudio::Load(const char* resourceDirectory)
 {
@@ -10,6 +11,20 @@ void GameAudio::Load(const char* resourceDirectory)
     // BGM较长，使用流式音乐；短音效一次读入，避免每次攻击重新读文件。
     titleMusic = LoadMusicStream((audio/"bgm_title.ogg").string().c_str());
     levelMusic = LoadMusicStream((audio/"bgm_stages.mp3").string().c_str());
+    bossMusic=LoadMusicStream((audio/"bgm_boss.mp3").string().c_str());
+    bossMusic.looping=false;
+    bossCharge=LoadSound((audio/"boss_charge.wav").string().c_str());
+    bossSpell=LoadSound((audio/"boss_spell.wav").string().c_str());
+    bossSwing=LoadSound((audio/"boss_swing.wav").string().c_str());
+    bossHurt=LoadSound((audio/"boss_hurt.mp3").string().c_str());
+    bossDeath=LoadSound((audio/"boss_death.wav").string().c_str());
+    bossStep=LoadSound((audio/"boss_step.wav").string().c_str());
+    if(IsSoundValid(bossCharge))SetSoundVolume(bossCharge,GameConfig::BossChargeVolume);
+    if(IsSoundValid(bossSpell))SetSoundVolume(bossSpell,GameConfig::BossSpellVolume);
+    if(IsSoundValid(bossSwing))SetSoundVolume(bossSwing,GameConfig::BossSwingVolume);
+    if(IsSoundValid(bossHurt))SetSoundVolume(bossHurt,GameConfig::BossHurtVolume);
+    if(IsSoundValid(bossDeath))SetSoundVolume(bossDeath,GameConfig::BossDeathVolume);
+    if(IsSoundValid(bossStep))SetSoundVolume(bossStep,GameConfig::BossStepVolume);
     titleMusic.looping = false; // 关闭库的无间隔循环，改由下面的倒计时重播
     levelMusic.looping = false;
     slide = LoadSound((audio/"slide_dirt.wav").string().c_str()); // 已确认的0.46秒擦土音效
@@ -34,24 +49,35 @@ void GameAudio::Load(const char* resourceDirectory)
     if (IsSoundValid(parrySuccess)) SetSoundVolume(parrySuccess,GameConfig::ParrySuccessVolume);
 }
 
+Music& GameAudio::GetMusic(Track track)
+{
+    if(track==Track::Title)return titleMusic;
+    if(track==Track::Boss)return bossMusic;
+    return levelMusic;
+}
+
 void GameAudio::Update(AudioScene scene, float deltaTime)
 {
-    Track wanted = scene == AudioScene::Title ? Track::Title : Track::Level;
+    Track wanted=Track::Level;
+    if(scene==AudioScene::Title)wanted=Track::Title;
+    else if(scene==AudioScene::Boss || scene==AudioScene::BossDefeat)wanted=Track::Boss;
     if (wanted != currentTrack)
     {
         if (IsMusicValid(titleMusic)) StopMusicStream(titleMusic);
         if (IsMusicValid(levelMusic)) StopMusicStream(levelMusic);
-        Music& next = wanted == Track::Title ? titleMusic : levelMusic;
+        if(IsMusicValid(bossMusic))StopMusicStream(bossMusic);
+        Music& next=GetMusic(wanted);
         if (IsMusicValid(next)) PlayMusicStream(next); // 仅切曲时启动，不能放成每帧重播
         currentTrack = wanted;
         waitingForLoop = false; // 切到另一首曲目时立即播，不继承旧曲的等待
         loopWaitLeft = 0.0f;
     }
-    Music& active = currentTrack == Track::Title ? titleMusic : levelMusic;
+    Music& active=GetMusic(currentTrack);
     if (!IsMusicValid(active)) return;
     float volume = GameConfig::StageBgmVolume;
     if (scene == AudioScene::Title) volume = GameConfig::TitleBgmVolume;
-    else if (scene == AudioScene::Defeat) volume = GameConfig::DefeatBgmVolume;
+    else if(scene==AudioScene::Boss)volume=GameConfig::BossBgmVolume;
+    else if (scene == AudioScene::Defeat || scene==AudioScene::BossDefeat) volume = GameConfig::DefeatBgmVolume;
     SetMusicVolume(active,volume); // 失败面板沿用关卡曲，轻一些；重试不重头播放
     if (waitingForLoop)
     {
@@ -81,6 +107,29 @@ void GameAudio::PlaySwing()
 void GameAudio::PlayBossHit()
 {
     if(IsSoundValid(hit))PlaySound(hit);
+}
+void GameAudio::SetBossCharging(bool charging)
+{
+    if(charging==bossCharging)return; // 连续多帧处于前摇，只启动一次
+    bossCharging=charging;
+    if(!IsSoundValid(bossCharge))return;
+    if(charging)PlaySound(bossCharge);
+    else StopSound(bossCharge); // 被踢断、死亡或前摇结束，蓄力声立即结束
+}
+void GameAudio::PlayBossSwing(){if(IsSoundValid(bossSwing))PlaySound(bossSwing);}
+void GameAudio::PlayBossSpell(){if(IsSoundValid(bossSpell))PlaySound(bossSpell);}
+void GameAudio::PlayBossHurt(){if(IsSoundValid(bossHurt))PlaySound(bossHurt);}
+void GameAudio::PlayBossStep(){if(IsSoundValid(bossStep))PlaySound(bossStep);}
+void GameAudio::PlayBossDeath()
+{
+    StopBossSounds(); // 死亡不叠着旧蓄力声或挥刀声
+    if(IsSoundValid(bossDeath))PlaySound(bossDeath);
+}
+void GameAudio::StopBossSounds()
+{
+    for(Sound sound:{bossCharge,bossSpell,bossSwing,bossHurt,bossDeath,bossStep})
+        if(IsSoundValid(sound))StopSound(sound);
+    bossCharging=false;
 }
 void GameAudio::PlayEnemyHit()
 {
@@ -115,6 +164,12 @@ void GameAudio::PlayParrySuccess()
 
 void GameAudio::Unload()
 {
+    StopBossSounds();
+    for(Sound sound:{bossCharge,bossSpell,bossSwing,bossHurt,bossDeath,bossStep})
+        if(IsSoundValid(sound))UnloadSound(sound);
+    bossCharge={};bossSpell={};bossSwing={};bossHurt={};bossDeath={};bossStep={};
+    if(IsMusicValid(bossMusic))UnloadMusicStream(bossMusic);
+    bossMusic={};
     if (IsMusicValid(titleMusic)) UnloadMusicStream(titleMusic);
     if (IsMusicValid(levelMusic)) UnloadMusicStream(levelMusic);
     if (IsSoundValid(slide)) UnloadSound(slide);
