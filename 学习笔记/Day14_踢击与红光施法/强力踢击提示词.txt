@@ -1,0 +1,13 @@
+Use case: identity-preserve. EDIT the supplied knight kick sprite sheet into a MUCH MORE FORCEFUL, LARGE-AMPLITUDE FRONT PUSH KICK. The first image is the current identity/armor/palette reference and edit target. The second small original Idle sheet is an additional identity and pixel-density reference. This must remain the exact same small FreeKnight, helmet and armor, dark outline, gray/cream/muted gold/brown palette, same physical proportions and leg lengths. Do not redesign, add a cape, sword, shield, effects or ground.
+Output transparent RGBA sprite sheet, EXACTLY 4 equal columns by 2 equal rows, 8 full-body frames ordered row-major, identical cell size/padding and fixed support-boot ground baseline. Hard-edged coarse pixel art; NO painterly texture or smoothing. Each character about 36 logical pixels high, with coherent square clusters. Every frame same head/chest/body scale. Do not change the body size to imply strength.
+The old kick is timid because the torso hardly moves and the knee never chambers. Replace it with an emphatic martial FRONT KICK with heel driving forward, pronounced hip extension, a DEEP HIGH KNEE chamber, wide balancing arm motion, upper torso counter-leaning clearly backward. Keep the rear/support boot firmly planted at the SAME X/Y each frame; make the movement come from natural hip/torso rotation and leg articulation. Fully extended kicking leg nearly straight at waist/chest height, heel facing the target to the RIGHT, foot projects dramatically farther forward. Do not elongate limbs, split legs or change leg anatomy.
+FRAME CONTENTS, STRICTLY:
+1: broad grounded fighting stance, knees visibly bent and weight on support leg; arms open to brace.
+2: strong windup, hips coiled and torso begins leaning back, front thigh lifting.
+3: maximum chamber: front knee pulled HIGH near chest, ankle tucked toward hip, balancing arms spread, support knee bent.
+4: rapid half-extension: thigh thrust forward and boot driving out, torso counter-leans.
+5: near-full extension, heel drives farther right.
+6: KEY IMPACT: powerful fully extended horizontal front kick, prominent forward heel, leaned-back torso and braced arms, rear foot planted.
+7: full-extension follow-through, preserve extended knee and heel reach, slightly settle hips.
+8: decisive full-extension END HOLD, front leg STILL FULLY EXTENDED, same planted support foot.
+NO RETRACTION OR RECOVERY in any frame. Absolutely no knee folding back in frames 6-8, no lowering the kicking foot, no return to idle. The animation ENDS with the leg kicked OUT. Prioritize a forceful readable silhouette and character identity. No labels, numbers, borders, drop shadows, scene or background.

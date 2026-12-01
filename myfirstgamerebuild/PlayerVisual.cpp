@@ -111,7 +111,18 @@ bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
     else if (motion == Motion::Kick)
     {
         float elapsed = GameConfig::KickDuration - state.kickTimeLeft;
-        frame = std::clamp(static_cast<int>(elapsed / clip.seconds), 0, clip.count - 1);
+        float progress = std::clamp(elapsed / GameConfig::KickDuration, 0.0f, 1.0f);
+        float frameEnd = 0.0f;
+        frame = clip.count - 1; // 到末尾仍保持踢出，不倒放、不循环收腿
+        for (int i = 0; i < clip.count; ++i)
+        {
+            frameEnd += GameConfig::KickFrameWeights[i]; // 累加各姿势所占时间，蓄力慢、伸腿快
+            if (progress < frameEnd)
+            {
+                frame = i;
+                break; // 已找到本帧姿势，不再继续选择后面的帧
+            }
+        }
     }
     else if (motion == Motion::Rise) frame = std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds));
     else if (motion == Motion::Fall) frame = std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds));

@@ -122,9 +122,9 @@ namespace HeroAnimationData
     };
     static_assert(sizeof(ParryShieldEdges) / sizeof(ParryShieldEdges[0]) == Parry.count);
 
-    // 用户指定的4列2行踢击图，仅去白底；统一0.2倍，使约360像素高的人物显示约72像素。
-    // source是图内截取范围，anchor是同一图内的脚底参考；不按伸出的脚改变身体大小。
-    inline constexpr Clip Kick = { "free_knight/_Kick_user_20261201.png", 8, 0.08f, 0.2f, {
+    // Day14强力前踢：八帧只含蓄力/踢出，6～8保持伸腿；旧收腿版原图保留。
+    // 所有帧共用0.2倍和脚底锚点，不靠放大某一帧制造力量感；实际节奏看KickFrameWeights。
+    inline constexpr Clip Kick = { "free_knight/_Kick_power_v2.png", 8, 0.06f, 0.2f, {
         {{0,0,444,444},{215,405}}, {{444,0,443,444},{659,405}},
         {{887,0,444,444},{1102,405}}, {{1331,0,443,444},{1546,405}},
         {{0,444,444,443},{215,850}}, {{444,444,443,443},{659,850}},
