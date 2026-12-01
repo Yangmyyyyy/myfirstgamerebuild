@@ -31,6 +31,11 @@ namespace GameConfig
     constexpr float WeaponSwingVolume = 0.55f;
     constexpr float WeaponHitVolume = 0.55f;
     constexpr float EnemyHurtVolume = 0.45f;
+    constexpr float EnemyDaggerSwingVolume = 0.60f; // 小怪匕首真正挥出时播放一次
+    constexpr float EnemyDaggerHitVolume = 0.65f; // 匕首实际造成伤害时，配合原有玩家受伤声
+    constexpr float PlayerJumpVolume = 0.70f;
+    constexpr float PlayerLandVolume = 0.60f;
+    constexpr float LandSoundMinSpeed = 60.0f; // 排除出生落地检查和站稳时的重力微小步长
     constexpr float PlayerHurtVolume = 0.65f;
     constexpr float SlideVolume = 0.85f; // 滑铲擦土声的独立音量，0静音、1为原素材音量
     constexpr float ParrySuccessVolume = 0.92f; // 突出盾沿接触的金属声，保留混音余量

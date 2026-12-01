@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "raylib.h"
 #include "GameConfig.h"
 #include "EnemyVisual.h" // 独立的哥布林动画模块
@@ -20,6 +20,7 @@ public:
     void MarkPlayerHit(); // 修改：把这一刀记为已经命中过
     void TakeDamage(int damage); // 接收本次伤害数值，修改敌人的当前血量
     void OnParried(); // 敌人被成功弹反后，停止当前攻击并播放受击反应
+    bool ConsumeSwingStarted(); // 这一刀首次进入真正出刀生效阶段，报告一次空挥
     bool ConsumeStaggerStarted(); // 取出一次破防开始事件，并立即清除，避免每帧重播音效
     void Draw() const;
     bool Update(float deltaTime, const World& world,
@@ -43,5 +44,6 @@ private:
     float windupTimeLeft = 0.0f; // 攻击准备还剩多少秒，初始为0
     bool isAttacking = false; // 是否正在出刀，初始没有攻击
     float attackTimeLeft = 0.0f; // 本次出刀剩余秒数
+    bool swingSoundPlayed = false; // 每刀自己的声音记录，与这一刀是否命中玩家分开
     bool hasHitPlayer = false; // 当前这一刀是否已经命中过玩家，初始没有
 };

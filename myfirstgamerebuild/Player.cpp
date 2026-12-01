@@ -6,6 +6,9 @@
 
 void Player::Update(float deltaTime, const PlayerInput& input, const World& world, Combat& combat, const Enemy& enemy)
 {
+    jumpStarted = false;
+    landed = false; // 每帧先清旧事件，只有实际动作发生才重新置true
+    bool wasGrounded = isGrounded; // 保存本帧移动前是否落地，后面用来识别空中→地面
     dashStarted = false; // 每帧清除旧通知，只有下面成功发动时才设为true
     const auto& platforms = world.GetPlatforms(); // 引用地图，不复制所有平台
     float playercurSpeed = GameConfig::WalkSpeed;
@@ -98,6 +101,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
                 airJumpsLeft -= 1; // 已离地且宽限结束，才消耗空中跳跃次数
             }
 
+            jumpStarted = true; // 已通过存活/状态/跳跃次数检查，这次起跳确实成功
             velocityY = -GameConfig::JumpSpeed;  // 设置起跳速度
             isGrounded = false;   // 起跳后进入空中状态
             coyoteTimeLeft = 0.0f; // 本次起跳用完地面机会，避免再次免费跳
@@ -136,9 +140,12 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     bool hitWallOnX = Collision::MoveX(player, moveX, platforms.data(), static_cast<int>(platforms.size()));
     if (hitWallOnX && moveX != 0) dashTimeLeft = 0.0f; // 碰撞工具报告结果，玩法决定停止冲刺
     velocityY += GameConfig::Gravity * deltaTime; // 重力先改变纵向速度
+    float impactSpeed = velocityY; // 碰撞会把速度清零，所以先保存接触前的下落速度
     Collision::VerticalResult vertical = Collision::MoveY(player, velocityY * deltaTime,
         platforms.data(), static_cast<int>(platforms.size()));
     isGrounded = vertical.landed;
+    landed = playerHealth > 0 && !wasGrounded && vertical.landed &&
+        impactSpeed >= GameConfig::LandSoundMinSpeed; // 下落后首次踩地才响；顶头不算落地
     if (vertical.hit) velocityY = 0.0f;
     if (isGrounded) airJumpsLeft = GameConfig::AirJumps;
     // 矩形用左上角定位：右边是 x+width，脚底是 y+height。
@@ -189,6 +196,8 @@ void Player::Reset(Vector2 spawn)
     velocityY = 0.0f;
     dashTimeLeft = 0.0f;
     dashCooldown = 0.0f;
+    jumpStarted = false;
+    landed = false; // 复位不能携带上一局尚未取走的落地声
     dashStarted = false; // 重开或跌落复位不沿用旧的发动通知
     dashInvincibleTime = 0.0f;
     airJumpsLeft = GameConfig::AirJumps;
@@ -236,6 +245,18 @@ bool Player::IsParrying() const
 }
 bool Player::IsGrounded() const { return isGrounded; }
 float Player::GetDashTimeLeft() const { return dashTimeLeft; }
+bool Player::ConsumeJumpStarted()
+{
+    bool started = jumpStarted;
+    jumpStarted = false; // 同一事件第二次读取返回false，避免一帧多次播放
+    return started;
+}
+bool Player::ConsumeLanded()
+{
+    bool touchedGround = landed;
+    landed = false;
+    return touchedGround;
+}
 bool Player::ConsumeDashStarted()
 {
     bool started = dashStarted; // 先保存这一次要返回的结果

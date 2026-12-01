@@ -1,0 +1,54 @@
+[
+  {
+    "file": "enemy_dagger_swing.wav",
+    "source": "小怪匕首空挥（取第一段声音为空挥，第二段声音为命中主控角色）.mp3",
+    "start_seconds": 0.015,
+    "end_seconds": 0.15,
+    "gain": 0.8,
+    "sample_rate": 48000,
+    "channels": 1,
+    "duration": 0.135,
+    "sha256": "07047085f01fe90a8d26167fc9b88920f9f03839bfda262a3d806365e703ec44",
+    "peak": 0.601593017578125,
+    "rms": 0.09208972510965732
+  },
+  {
+    "file": "enemy_dagger_hit.wav",
+    "source": "小怪匕首空挥（取第一段声音为空挥，第二段声音为命中主控角色）.mp3",
+    "start_seconds": 0.245,
+    "end_seconds": 0.4,
+    "gain": 0.8,
+    "sample_rate": 48000,
+    "channels": 1,
+    "duration": 0.155,
+    "sha256": "0a4b3ff777d12e970c355d008b3c62634ed3ee8e0ee696a2ffee63720c82209d",
+    "peak": 0.89520263671875,
+    "rms": 0.09573570035872059
+  },
+  {
+    "file": "player_jump.wav",
+    "source": "角色起跳声音（取第三段）.mp3",
+    "start_seconds": 4.72,
+    "end_seconds": 5.1,
+    "gain": 3.0,
+    "sample_rate": 48000,
+    "channels": 1,
+    "duration": 0.38,
+    "sha256": "61966874c5523cd84fdddd144cc71bee6ac0356bf7767cf1ac2b0b97625ae80a",
+    "peak": 0.342437744140625,
+    "rms": 0.03869040459193468
+  },
+  {
+    "file": "player_land.wav",
+    "source": "角色落地声音.mp3",
+    "start_seconds": 0.0,
+    "end_seconds": 0.44,
+    "gain": 1.0,
+    "sample_rate": 48000,
+    "channels": 1,
+    "duration": 0.44,
+    "sha256": "5d49ee05d66a5cfa250282376e777ac44ec670c083bed5f23f08138ed204ad50",
+    "peak": 0.63812255859375,
+    "rms": 0.09401613062807772
+  }
+]

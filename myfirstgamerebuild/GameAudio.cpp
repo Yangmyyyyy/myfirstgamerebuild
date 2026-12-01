@@ -1,4 +1,4 @@
-﻿#include "GameAudio.h"
+#include "GameAudio.h"
 #include "GameConfig.h"
 #include <filesystem>
 
@@ -18,6 +18,14 @@ void GameAudio::Load(const char* resourceDirectory)
     enemyHurt = LoadSound((audio/"enemy_hurt.mp3").string().c_str());
     playerHurt = LoadSound((audio/"player_hurt.mp3").string().c_str());
     parrySuccess = LoadSound((audio/"parry_success.wav").string().c_str());
+    enemySwing = LoadSound((audio/"enemy_dagger_swing.wav").string().c_str());
+    enemyAttackHit = LoadSound((audio/"enemy_dagger_hit.wav").string().c_str());
+    playerJump = LoadSound((audio/"player_jump.wav").string().c_str());
+    playerLand = LoadSound((audio/"player_land.wav").string().c_str());
+    if (IsSoundValid(enemySwing)) SetSoundVolume(enemySwing,GameConfig::EnemyDaggerSwingVolume);
+    if (IsSoundValid(enemyAttackHit)) SetSoundVolume(enemyAttackHit,GameConfig::EnemyDaggerHitVolume);
+    if (IsSoundValid(playerJump)) SetSoundVolume(playerJump,GameConfig::PlayerJumpVolume);
+    if (IsSoundValid(playerLand)) SetSoundVolume(playerLand,GameConfig::PlayerLandVolume);
     if (IsSoundValid(slide)) SetSoundVolume(slide,GameConfig::SlideVolume);
     if (IsSoundValid(swing)) SetSoundVolume(swing,GameConfig::WeaponSwingVolume);
     if (IsSoundValid(hit)) SetSoundVolume(hit,GameConfig::WeaponHitVolume);
@@ -79,6 +87,23 @@ void GameAudio::PlayEnemyHit()
     if (IsSoundValid(hit)) PlaySound(hit);
     if (IsSoundValid(enemyHurt)) PlaySound(enemyHurt);
 }
+void GameAudio::PlayEnemySwing()
+{
+    if (IsSoundValid(enemySwing)) PlaySound(enemySwing);
+}
+void GameAudio::PlayEnemyAttackHit()
+{
+    if (IsSoundValid(enemyAttackHit)) PlaySound(enemyAttackHit);
+    PlayPlayerHurt(); // 武器接触声与原有受伤声职责不同，不覆盖其他伤害的声音入口
+}
+void GameAudio::PlayJump()
+{
+    if (IsSoundValid(playerJump)) PlaySound(playerJump);
+}
+void GameAudio::PlayLand()
+{
+    if (IsSoundValid(playerLand)) PlaySound(playerLand);
+}
 void GameAudio::PlayPlayerHurt()
 {
     if (IsSoundValid(playerHurt)) PlaySound(playerHurt);
@@ -98,6 +123,11 @@ void GameAudio::Unload()
     if (IsSoundValid(enemyHurt)) UnloadSound(enemyHurt);
     if (IsSoundValid(playerHurt)) UnloadSound(playerHurt);
     if (IsSoundValid(parrySuccess)) UnloadSound(parrySuccess);
+    if (IsSoundValid(enemySwing)) UnloadSound(enemySwing);
+    if (IsSoundValid(enemyAttackHit)) UnloadSound(enemyAttackHit);
+    if (IsSoundValid(playerJump)) UnloadSound(playerJump);
+    if (IsSoundValid(playerLand)) UnloadSound(playerLand);
+    enemySwing={}; enemyAttackHit={}; playerJump={}; playerLand={};
     titleMusic = {}; levelMusic = {};
     slide = {}; swing = {}; hit = {}; enemyHurt = {}; playerHurt = {}; parrySuccess = {};
     currentTrack = Track::None;

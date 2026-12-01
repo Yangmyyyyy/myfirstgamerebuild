@@ -200,6 +200,8 @@ int main()
                     }
                     if(world.HasBoss())boss.Update(deltaTime,world,player.GetBounds()); // 与敌人同样受失败/F2暂停控制
                     player.Update(deltaTime, input, world, combat, enemy); // 更新玩家输入和运动
+                    if (player.ConsumeJumpStarted()) gameAudio.PlayJump(); // 更新确认成功后才响，空按不响
+                    if (player.ConsumeLanded()) gameAudio.PlayLand(); // 使用物理落地事件，不用动画帧猜测
                     if (player.ConsumeDashStarted()) gameAudio.PlaySlide(); // 先处理发动条件，再播放；冷却/死亡时不误响
                     if (world.IsTutorial())
                     {
@@ -226,7 +228,11 @@ int main()
                     if(world.HasBoss()) combat.ResolvePlayerKick(player,boss); // 先查真实踢中，再决定能否打断
                     if(world.HasBoss()&&combat.ResolvePlayerAttack(player,boss))gameAudio.PlayBossHit();
                     for (int i=0; i<world.GetEnemyCount(); ++i)
-                        if (combat.ResolveEnemyAttack(player, enemies[i])) gameAudio.PlayPlayerHurt();
+                    {
+                        if (enemies[i].ConsumeSwingStarted()) gameAudio.PlayEnemySwing(); // 普攻结算后检查，死亡怪不再空挥
+                        if (combat.ResolveEnemyAttack(player, enemies[i])) gameAudio.PlayEnemyAttackHit();
+                        // 弹反/冲刺无敌/受伤冷却挡住伤害时，Resolve返回false，不播命中声。
+                    }
 
                     if (combat.ConsumeSwingStarted()) gameAudio.PlaySwing(); // 挥出时才响，预约按键不直接播放
                 }

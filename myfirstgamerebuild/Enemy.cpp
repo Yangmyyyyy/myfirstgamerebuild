@@ -1,4 +1,4 @@
-﻿#include "Enemy.h"
+#include "Enemy.h"
 #include "Collision.h" // 使用已经写好的平台碰撞功能
 #include "World.h" // 引入完整定义，为后续读取平台做准备
 
@@ -31,6 +31,7 @@ void Enemy::Reset(Vector2 spawn, bool stationary)
     windupTimeLeft = 0.0f; // 清除准备时间
     isAttacking = false; // 结束出刀
     attackTimeLeft = 0.0f; // 清除攻击时间
+    swingSoundPlayed = false;
     hasHitPlayer = false; // 清除上一刀的命中记录
 
     visual.Reset(); // 调用你刚写的外观重置，清除死亡、受击或眩晕动作
@@ -67,6 +68,12 @@ void Enemy::OnParried()
     {
         visual.OnDamage(false); // 未耗尽韧性时，仍只播放普通受击
     }
+}
+bool Enemy::ConsumeSwingStarted()
+{
+    if (!IsAttackActive() || swingSoundPlayed) return false;
+    swingSoundPlayed = true; // 先记住已经响过，后续生效帧不能反复报告
+    return true;
 }
 bool Enemy::ConsumeStaggerStarted()
 {
@@ -267,6 +274,7 @@ bool Enemy::Update(float deltaTime, const World& world,
 
             isAttacking = true; // 进入出刀阶段
             attackTimeLeft = GameConfig::EnemyAttackDuration; // 使用集中配置的0.72秒出刀时长
+            swingSoundPlayed = false; // 新的一刀重新允许播放一次空挥声
             hasHitPlayer = false; // 新的一刀开始，清除上一刀的命中记录
         }
     }
