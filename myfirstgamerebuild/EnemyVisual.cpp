@@ -15,7 +15,8 @@ namespace
 
     void DrawBlueStar(Vector2 center)
     {
-        // 简单像素十字星用代码叠加，保留原PNG和模型；原图1像素对应Scale个世界像素。
+        // 像素十字星用代码叠加，保留原PNG和模型；提示像素尺寸独立配置。
+        constexpr float Pixel=GameConfig::WarningStarPixelSize; // 只放大提示，不改变哥布林模型
         for (int y = -6; y <= 6; ++y)
         {
             for (int x = -6; x <= 6; ++x)
@@ -27,8 +28,8 @@ namespace
                 if (ax + ay <= 3 || ((x == 0 || y == 0) && ax + ay <= 5))
                     color = { 35, 170, 255, 255 }; // 明亮蓝色十字。
                 if (ax + ay <= 1) color = { 105, 235, 255, 255 }; // 青蓝中心。
-                DrawRectangleRec({ center.x + (x - 0.5f) * Scale,
-                    center.y + (y - 0.5f) * Scale, Scale, Scale }, color);
+                DrawRectangleRec({ center.x + (x - 0.5f) * Pixel,
+                    center.y + (y - 0.5f) * Pixel, Pixel, Pixel }, color);
             }
         }
     }
@@ -64,8 +65,7 @@ void EnemyVisual::Reset()
 }
 void EnemyVisual::OnDamage(bool dead)
 {
-    if (!dead && staggerTimeLeft > 0.0f) return; // 眩晕中挨普通攻击，不重置眩晕动作进度
-    staggerTimeLeft = 0.0f; // 死亡或普通受击不沿用旧破防外观
+    if(dead)staggerTimeLeft=0.0f; // 致命伤清破防；非致命伤保留真实眩晕进度
     motion = dead ? Motion::Dead : Motion::Hurt;
     animationTime = 0.0f; // 结算发生在Draw前，命中当帧就能显示首帧。
     hurtTimeLeft = dead ? 0.0f : HurtDuration;
@@ -87,8 +87,8 @@ bool EnemyVisual::Update(float deltaTime, bool moving, bool dead, float facing,
     attackElapsed = GameConfig::EnemyAttackDuration - timeLeft; // 出刀总时长减剩余时间，得到已经过的时间
     Motion next = Motion::Idle;
     if (dead) next = Motion::Dead; // 死亡优先
-    else if (staggerLeft > 0.0f) next = Motion::Staggered; // 还有眩晕时间，就选择破防动作
-    else if (hurtTimeLeft > 0.0f) next = Motion::Hurt; // 其他情况下才考虑普通受击
+    else if (hurtTimeLeft > 0.0f) next = Motion::Hurt; // 眩晕中挨打也先短播受击
+    else if (staggerLeft > 0.0f) next = Motion::Staggered; // 受击结束后回当前眩晕阶段，不从头眩晕
     else if (attacking) next = Motion::Attack; // 正在出刀，选择攻击
     else if (moving) next = Motion::Walk; // 其他情况再考虑走路
 

@@ -21,7 +21,24 @@
       140,
       93
     ],
-    "source_variant": "original"
+    "source_variant": "original",
+    "combat_frame_weights": [
+      0.1,
+      0.15,
+      0.15,
+      0.15,
+      0.1,
+      0.1,
+      0.1,
+      0.05,
+      0.05,
+      0.05
+    ],
+    "blue_warning_frames": [
+      2,
+      3,
+      4
+    ]
   },
   "Hurt": {
     "frames": 3,
@@ -68,7 +85,9 @@
   "Spell": {
     "frames": 16,
     "frame_seconds": 0.08,
-    "follow_player_head": true,
-    "damage_enabled": false
+    "follow_player_head": false,
+    "damage_enabled": false,
+    "follow_player_feet": true,
+    "anchor_from_animation_alpha_bounds": true
   }
 }

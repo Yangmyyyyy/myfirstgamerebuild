@@ -17,7 +17,9 @@ public:
     void Draw(Vector2 feet, float facing) const;
     bool IsMagicReady() const { return magicReady; }
     void DrawCast(Vector2 feet, float facing, int frame, bool warning) const;
-    void DrawSpell(const Rectangle& player, int frame) const; // 每帧读最新玩家头顶，不存施法时的旧坐标
+    void DrawMelee(Vector2 feet, float facing, int frame, bool warning) const;
+    void DrawSpell(const Rectangle& player, int frame) const; // 全动画可见底边对齐当前玩家脚底
+    Vector2 GetSpellAnchor() const { return spellAnchor; } // 原图内固定锚点，预览/检查使用
     bool IsFinished() const; // 查询非循环动作是否已经完整播完
     bool IsReady() const { return ready; }
     BossMotion GetMotion() const { return motion; }
@@ -28,6 +30,7 @@ private:
     Texture2D castTextures[8] = {}; // 第9帧不用，按用户指定的1～8帧播放
     Texture2D spellTextures[16] = {};
     bool magicReady = false;
+    Vector2 spellAnchor={70.0f,93.0f}; // Load时按16帧透明边界求全动画固定中心/底部
     BossMotion motion = BossMotion::Idle;
     float elapsed = 0.0f;
     bool ready = false;

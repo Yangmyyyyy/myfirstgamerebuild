@@ -234,6 +234,7 @@ int main()
                         // 弹反/冲刺无敌/受伤冷却挡住伤害时，Resolve返回false，不播命中声。
                     }
 
+                    if(world.HasBoss() && combat.ResolveBossAttack(player,boss))gameAudio.PlayPlayerHurt();
                     if (combat.ConsumeSwingStarted()) gameAudio.PlaySwing(); // 挥出时才响，预约按键不直接播放
                 }
 
@@ -289,11 +290,11 @@ int main()
             world.DrawPlatforms();
             world.DrawTutorialGuides(title.GetFont()); // 与平台同一世界坐标，镜头移动时自然移出画面
             world.DrawExit(title.GetFont()); // 第一/二图的世界坐标出口，第三BOSS房不画
+            if(world.HasBoss())boss.DrawSpell(player.GetBounds()); // 法术放在人物后方，底部贴脚底但不遮住角色
             for (int i=0; i<world.GetEnemyCount(); ++i) enemies[i].Draw();
             if(world.HasBoss())boss.Draw(); // BOSS画在玩家之前，命中反馈仍由真实状态决定
             combat.DrawAttackBox(player);
             playerVisual.Draw(player.GetBounds());
-            if(world.HasBoss())boss.DrawSpell(player.GetBounds()); // 使用本帧移动后的头顶位置，持续跟随
             parryEffects.Draw(); // 和角色同一世界相机，画在角色前方以看清接触瞬间
             if (showCollision)
             {

@@ -1,4 +1,4 @@
-#include "Boss.h"
+﻿#include "Boss.h"
 #include "World.h"
 #include "Collision.h"
 #include <algorithm>
@@ -10,104 +10,160 @@ void Boss::Reset(Vector2 spawn)
 {
     body={spawn.x,spawn.y,GameConfig::BossBodyWidth,GameConfig::BossBodyHeight};
     health=GameConfig::BossMaxHealth;
-    velocityY=0.0f; facing=-1.0f;
-    state=BossState::Idle; stateTime=0.0f;
-    castCooldown=GameConfig::BossCastCooldown;
-    visual.SetMotion(BossMotion::Idle,true); // 重开清法术进度，不重新加载图片
+    velocityY=0.0f;facing=-1.0f;
+    state=BossState::Idle;stateTime=0.0f;
+    engaged=false;hasHitPlayer=false;nextAction=BossAction::Melee;
+    visual.SetMotion(BossMotion::Idle,true); // 重试清追击、下一招和未结束的法术
 }
-void Boss::Update(float deltaTime, const World& world, const Rectangle& player)
+void Boss::FinishAction()
 {
-    if (!IsReady()) return;
+    state=BossState::Recovery;
+    stateTime=0.0f;
+    visual.SetMotion(BossMotion::Idle,true);
+}
+void Boss::Update(float deltaTime,const World& world,const Rectangle& player)
+{
+    if(!IsReady())return;
     float seconds=std::max(0.0f,deltaTime);
-    if (!IsDead())
+    visual.Update(seconds); // 死亡时仍需推进原消散动画
+    if(IsDead())return;
+    const auto& platforms=world.GetPlatforms();
+    if(!engaged && world.IsBossArena())
     {
-        const auto& platforms=world.GetPlatforms();
-        velocityY+=GameConfig::Gravity*seconds;
-        auto result=Collision::MoveY(body,velocityY*seconds,platforms.data(),static_cast<int>(platforms.size()));
-        if(result.hit)velocityY=0.0f;
-    }
-    visual.Update(seconds); // 死亡后仍推进消散动画
-    if (IsDead()) return;
-    if (state==BossState::Interrupted)
-    {
-        if (visual.IsFinished()) {state=BossState::Idle;visual.SetMotion(BossMotion::Idle,true);}
-        return;
-    }
-    if (state==BossState::Idle)
-    {
-        if (visual.GetMotion()==BossMotion::Hurt && !visual.IsFinished()) return;
-        visual.SetMotion(BossMotion::Idle);
-        castCooldown=std::max(0.0f,castCooldown-seconds);
-        float dx=(player.x+player.width/2.0f)-(body.x+body.width/2.0f);
-        float feetDifference=std::fabs(player.y+player.height-body.y-body.height);
-        if (visual.IsMagicReady() && castCooldown<=0.0f && std::fabs(dx)<=GameConfig::BossCastRange && feetDifference<=140.0f)
+        bool insideArena=player.x+player.width>GameConfig::BossArenaLedgeWidth &&
+            player.x<world.GetWidth()-GameConfig::BossArenaLedgeWidth;
+        bool belowLedge=player.y+player.height>GameConfig::BossArenaLedgeY+24.0f;
+        if(insideArena && belowLedge)
         {
-            facing=dx<0.0f ? -1.0f : 1.0f; // 开始施法时锁定朝向，手部红星随这一方向翻转
-            state=BossState::CastWindup;
-            stateTime=0.0f;
+            engaged=true;state=BossState::Chase; // 只激活一次，之后没有索敌超时
         }
-        return;
     }
-    stateTime+=seconds;
-    // 用减去已用阶段时长保留掉帧余量，避免每次切阶段都额外延长一帧。
-    if (state==BossState::CastWindup && stateTime>=GameConfig::BossCastWindup)
+    if(state==BossState::Idle && visual.GetMotion()==BossMotion::Hurt && visual.IsFinished())visual.SetMotion(BossMotion::Idle);
+    float moveX=0.0f;
+    float dx=player.x+player.width/2.0f-body.x-body.width/2.0f;
+    if(state==BossState::Chase)
     {
-        stateTime-=GameConfig::BossCastWindup;
-        state=BossState::CastRelease; // 从这里开始不再接受踢击打断
+        if(visual.GetMotion()!=BossMotion::Hurt || visual.IsFinished())
+        {
+            if(dx!=0.0f)facing=dx<0.0f?-1.0f:1.0f;
+            float feetDifference=std::fabs(player.y+player.height-body.y-body.height);
+            bool near=std::fabs(dx)<=GameConfig::BossMeleeDistance;
+            if(nextAction==BossAction::Melee && near && feetDifference<=90.0f)
+            {
+                state=BossState::Melee;stateTime=0.0f;hasHitPlayer=false;
+                nextAction=BossAction::Cast; // 这一刀空挥或被弹反，都算用过，下次轮到法术
+                visual.SetMotion(BossMotion::Attack,true);
+            }
+            else if(nextAction==BossAction::Cast && visual.IsMagicReady() && std::fabs(dx)<=GameConfig::BossCastRange)
+            {
+                state=BossState::CastWindup;stateTime=0.0f;
+                nextAction=BossAction::Melee; // 被踢断也消耗本次施法，不连续重复施法
+                visual.SetMotion(BossMotion::Idle,true);
+            }
+            else if(std::fabs(dx)>4.0f)
+                moveX=facing*GameConfig::BossChaseSpeed*seconds;
+        }
     }
-    if (state==BossState::CastRelease && stateTime>=4*GameConfig::BossCastReleaseFrame)
+    else if(state==BossState::Melee)
     {
-        stateTime-=4*GameConfig::BossCastReleaseFrame;
-        state=BossState::Spell; // 第8帧播完才生成头顶Spell，不能提前出现
-        visual.SetMotion(BossMotion::Idle,true);
+        stateTime+=seconds;
+        if(stateTime>=GameConfig::BossMeleeDuration)FinishAction();
     }
-    if (state==BossState::Spell && stateTime>=16*GameConfig::BossSpellFrame)
+    else if(state==BossState::CastWindup || state==BossState::CastRelease || state==BossState::Spell)
     {
-        state=BossState::Idle;
-        stateTime=0.0f;
-        castCooldown=GameConfig::BossCastCooldown;
+        stateTime+=seconds;
+        if(state==BossState::CastWindup && stateTime>=GameConfig::BossCastWindup)
+        {
+            stateTime-=GameConfig::BossCastWindup;state=BossState::CastRelease;
+        }
+        if(state==BossState::CastRelease && stateTime>=4*GameConfig::BossCastReleaseFrame)
+        {
+            stateTime-=4*GameConfig::BossCastReleaseFrame;state=BossState::Spell;
+            visual.SetMotion(BossMotion::Idle,true); // 第8帧完整播完才生成Spell
+        }
+        if(state==BossState::Spell && stateTime>=16*GameConfig::BossSpellFrame)FinishAction();
     }
+    else if(state==BossState::Recovery)
+    {
+        stateTime+=seconds;
+        if(stateTime>=GameConfig::BossActionRecovery){state=BossState::Chase;stateTime=0.0f;}
+    }
+    else if(state==BossState::Interrupted && visual.IsFinished())FinishAction();
+    // 动作中停步，空闲时追击；横向位移仍通过平台碰撞，不能穿两侧高墙。
+    float oldX=body.x;
+    Collision::MoveX(body,moveX,platforms.data(),static_cast<int>(platforms.size()));
+    body.x=std::clamp(body.x,0.0f,world.GetWidth()-body.width);
+    if(state==BossState::Chase && (visual.GetMotion()!=BossMotion::Hurt || visual.IsFinished()))
+        visual.SetMotion(body.x!=oldX?BossMotion::Walk:BossMotion::Idle);
+    velocityY+=GameConfig::Gravity*seconds;
+    auto vertical=Collision::MoveY(body,velocityY*seconds,platforms.data(),static_cast<int>(platforms.size()));
+    if(vertical.hit)velocityY=0.0f;
 }
 bool Boss::TryInterruptCast()
 {
-    if (IsDead() || state!=BossState::CastWindup) return false;
-    state=BossState::Interrupted;
-    stateTime=0.0f;
-    castCooldown=GameConfig::BossCastCooldown;
-    visual.SetMotion(BossMotion::Hurt,true); // 播原受击动画，不扣血、不闪白、不生成Spell
+    if(IsDead() || state!=BossState::CastWindup)return false;
+    state=BossState::Interrupted;stateTime=0.0f;
+    visual.SetMotion(BossMotion::Hurt,true);
     return true;
+}
+void Boss::OnParried()
+{
+    if(!IsMeleeActive())return;
+    state=BossState::Interrupted;stateTime=0.0f;hasHitPlayer=true;
+    visual.SetMotion(BossMotion::Hurt,true); // 砍击只由弹反中断，不将红光法术当作可弹反攻击
 }
 void Boss::TakeDamage(int damage)
 {
-    if (IsDead()||!IsReady()||damage<=0)return;
+    if(IsDead()||!IsReady()||damage<=0)return;
     health=std::max(0,health-damage);
-    if (IsDead())
+    if(IsDead())
     {
-        state=BossState::Dead; stateTime=0.0f;
-        visual.SetMotion(BossMotion::Death,true); // 死亡优先于施法，清掉尚未出现/正在播放的Spell
+        state=BossState::Dead;stateTime=0.0f;hasHitPlayer=true;
+        visual.SetMotion(BossMotion::Death,true); // 死亡立即取消刀框及Spell
     }
-    else if (state==BossState::Idle)
-        visual.SetMotion(BossMotion::Hurt,true); // 施法中不切受击，普攻不能造成施法中断
+    else if(state==BossState::Idle || state==BossState::Chase)
+        visual.SetMotion(BossMotion::Hurt,true);
+}
+bool Boss::IsMeleeActive() const
+{
+    return !IsDead() && state==BossState::Melee && stateTime>=GameConfig::BossMeleeActiveStart &&
+        stateTime<GameConfig::BossMeleeActiveEnd;
+}
+Rectangle Boss::GetAttackBox() const
+{
+    Rectangle box={body.x+body.width/2.0f,body.y+body.height*0.35f,GameConfig::BossMeleeReach+body.width/2.0f,body.height*0.65f}; // 包含身体前半，贴身重叠也能命中
+    if(facing<0.0f)box.x=body.x-GameConfig::BossMeleeReach; // 左右都从身体中心向前覆盖，包含贴身范围
+    return box;
+}
+int Boss::GetMeleeFrame() const
+{
+    float progress=stateTime/GameConfig::BossMeleeDuration,frameEnd=0.0f;
+    for(int i=0;i<10;++i){frameEnd+=GameConfig::BossMeleeFrameWeights[i];if(progress<frameEnd)return i;}
+    return 9;
 }
 int Boss::GetCastFrame() const
 {
-    if (state==BossState::CastRelease)
-        return 4+std::min(3,static_cast<int>(stateTime/GameConfig::BossCastReleaseFrame));
-    if (stateTime<GameConfig::BossCastFirstFrame)return 0;
+    if(state==BossState::CastRelease)return 4+std::min(3,static_cast<int>(stateTime/GameConfig::BossCastReleaseFrame));
+    if(stateTime<GameConfig::BossCastFirstFrame)return 0;
     return 1+static_cast<int>((stateTime-GameConfig::BossCastFirstFrame)/GameConfig::BossCastLoopFrame)%3;
 }
-int Boss::GetSpellFrame() const {return std::min(15,static_cast<int>(stateTime/GameConfig::BossSpellFrame));}
-bool Boss::IsRedWarning() const {return state==BossState::CastWindup && GetCastFrame()>0;}
+int Boss::GetSpellFrame() const{return std::min(15,static_cast<int>(stateTime/GameConfig::BossSpellFrame));}
+bool Boss::IsRedWarning() const{return state==BossState::CastWindup && GetCastFrame()>0;}
+bool Boss::IsBlueWarning() const
+{
+    return state==BossState::Melee && stateTime>=GameConfig::BossMeleeWarningStart && stateTime<GameConfig::BossMeleeActiveStart;
+}
 void Boss::Draw() const
 {
-    if (IsDead()&&visual.IsFinished())return;
+    if(IsDead()&&visual.IsFinished())return;
     Vector2 feet={body.x+body.width/2.0f,body.y+body.height};
-    if (state==BossState::CastWindup || state==BossState::CastRelease)
+    if(state==BossState::Melee)visual.DrawMelee(feet,facing,GetMeleeFrame(),IsBlueWarning());
+    else if(state==BossState::CastWindup || state==BossState::CastRelease)
         visual.DrawCast(feet,facing,GetCastFrame(),IsRedWarning());
     else visual.Draw(feet,facing);
 }
 void Boss::DrawSpell(const Rectangle& player) const
 {
-    if (state==BossState::Spell)visual.DrawSpell(player,GetSpellFrame());
-    // 当前只接动画跟随；法术伤害和生效范围由下一次玩法约定决定。
+    if(state==BossState::Spell)visual.DrawSpell(player,GetSpellFrame());
+    // 本轮调整范围显示与AI，Spell伤害仍等待具体生效规则，不能随跟随每帧扣血。
 }

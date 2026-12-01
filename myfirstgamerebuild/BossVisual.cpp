@@ -12,6 +12,19 @@ namespace
         {"Idle",8,0.12f,true}, {"Walk",8,0.10f,true},
         {"Attack",10,0.10f,false}, {"Hurt",3,0.09f,false}, {"Death",10,0.12f,false}
     };
+    void DrawWarningStar(Vector2 center,bool blue)
+    {
+        constexpr float pixel=GameConfig::WarningStarPixelSize;
+        for(int y=-6;y<=6;++y)for(int x=-6;x<=6;++x)
+        {
+            int ax=std::abs(x),ay=std::abs(y);
+            if(!((ax<=1&&ay<=6)||(ay<=1&&ax<=6)||ax+ay<=4))continue;
+            Color color=blue?Color{20,65,230,255}:Color{185,15,35,255};
+            if(ax+ay<=3||((x==0||y==0)&&ax+ay<=5))color=blue?Color{35,170,255,255}:Color{255,45,65,255};
+            if(ax+ay<=1)color=blue?Color{105,235,255,255}:Color{255,175,155,255};
+            DrawRectangleRec({center.x+(x-.5f)*pixel,center.y+(y-.5f)*pixel,pixel,pixel},color);
+        }
+    }
     constexpr float CellWidth = 140.0f, CellHeight = 93.0f;
     constexpr Vector2 Anchor = {105.0f,92.0f}; // 原图身体中心/脚底基准，所有帧共用
 }
@@ -33,6 +46,7 @@ bool BossVisual::Load(const char* resourceDirectory)
         }
     ready=complete;
     magicReady=ready;
+    float spellLeft=CellWidth,spellRight=0.0f,spellBottom=0.0f;
     for (int i=0; i<24; ++i)
     {
         bool cast = i<8;
@@ -40,10 +54,29 @@ bool BossVisual::Load(const char* resourceDirectory)
         std::string action = cast ? "Cast" : "Spell";
         auto path = folder/action/("Bringer-of-Death_"+action+"_"+std::to_string(frame+1)+".png");
         Texture2D& texture = cast ? castTextures[frame] : spellTextures[frame];
-        if (std::filesystem::exists(path)) texture = LoadTexture(path.string().c_str());
+        if (std::filesystem::exists(path))
+        {
+            Image image=LoadImage(path.string().c_str());
+            if(IsImageValid(image))
+            {
+                texture=LoadTextureFromImage(image);
+                if(!cast)
+                {
+                    Rectangle visible=GetImageAlphaBorder(image,0.0f);
+                    if(visible.width>0.0f)
+                    {
+                        spellLeft=std::min(spellLeft,visible.x);
+                        spellRight=std::max(spellRight,visible.x+visible.width);
+                        spellBottom=std::max(spellBottom,visible.y+visible.height);
+                    }
+                }
+                UnloadImage(image);
+            }
+        }
         if (IsTextureValid(texture)) SetTextureFilter(texture,TEXTURE_FILTER_POINT);
         else magicReady=false; // 缺魔法素材时保留旧五动作预览，但不生成隐形法术
     }
+    if(magicReady)spellAnchor={(spellLeft+spellRight)/2.0f,spellBottom};
     return ready;
 }
 void BossVisual::Unload()
@@ -107,25 +140,34 @@ void BossVisual::DrawCast(Vector2 feet, float facing, int frame, bool warning) c
     // 与哥布林蓝星相同的像素十字形状，只把颜色改红；原Cast PNG完全不重画。
     float orbX=right ? CellWidth-84.0f : 84.0f;
     Vector2 center={destination.x+orbX*scale,destination.y+66.0f*scale};
-    constexpr float pixel=2.0f;
-    for (int y=-6;y<=6;++y) for (int x=-6;x<=6;++x)
+    DrawWarningStar(center,false);
+}
+void BossVisual::DrawMelee(Vector2 feet,float facing,int frame,bool warning) const
+{
+    if(!ready)return;
+    frame=std::clamp(frame,0,9);
+    bool right=facing>0.0f;
+    float scale=GameConfig::BossVisualScale;
+    float anchorX=right?CellWidth-Anchor.x:Anchor.x;
+    Rectangle destination={feet.x-anchorX*scale,feet.y-Anchor.y*scale,CellWidth*scale,CellHeight*scale};
+    DrawTexturePro(textures[2][frame],{0,0,right?-CellWidth:CellWidth,CellHeight},destination,{0,0},0,WHITE);
+    if(warning)
     {
-        int ax=std::abs(x), ay=std::abs(y);
-        if (!((ax<=1 && ay<=6)||(ay<=1 && ax<=6)||ax+ay<=4))continue;
-        Color color={185,15,35,255};
-        if(ax+ay<=3||((x==0||y==0)&&ax+ay<=5))color={255,45,65,255};
-        if(ax+ay<=1)color={255,175,155,255};
-        DrawRectangleRec({center.x+(x-0.5f)*pixel,center.y+(y-0.5f)*pixel,pixel,pixel},color);
+        const Vector2 bladeTips[]={{111,62},{122,67},{128,31},{130,26}};
+        Vector2 tip=bladeTips[std::min(frame,3)];
+        if(right)tip.x=CellWidth-tip.x;
+        DrawWarningStar({destination.x+tip.x*scale,destination.y+tip.y*scale},true);
     }
 }
+
 void BossVisual::DrawSpell(const Rectangle& player, int frame) const
 {
     if (!magicReady) return;
     frame=std::clamp(frame,0,15);
     float scale=GameConfig::BossVisualScale;
     float centerX=player.x+player.width/2.0f;
-    float bottomY=player.y+player.height-GameConfig::PlayerVisualHeight-GameConfig::BossSpellHeadGap; // 角色外观约72像素高；用真实头顶而不是40像素受击框顶
+    float footY=player.y+player.height;
     DrawTexturePro(spellTextures[frame],{0,0,CellWidth,CellHeight},
-        {centerX-CellWidth*scale/2.0f,bottomY-CellHeight*scale,CellWidth*scale,CellHeight*scale},
+        {centerX-spellAnchor.x*scale,footY-spellAnchor.y*scale,CellWidth*scale,CellHeight*scale},
         {0,0},0,WHITE);
 }

@@ -154,7 +154,7 @@ void Enemy::TakeDamage(int damage) // 实现敌人的受伤功能
         staggerTimeLeft = 0.0f; // 死亡后不保留破防计时或未消费事件
         staggerStarted = false;
     }
-    visual.OnDamage(health <= 0); // 破防中普通挨打不重播过渡，致命伤害仍立即播放死亡
+    visual.OnDamage(health <= 0); // 眩晕中也短播原色受击；Enemy的眩晕倒计时不刷新
 }
 bool Enemy::Update(float deltaTime, const World& world,
     const Rectangle& playerBounds) // 与头文件声明的参数保持一致

@@ -185,6 +185,26 @@ bool Combat::ResolvePlayerKick(Player& player, Boss& boss)
     player.MarkKickConnected(); // 踢到身体才消耗本次接触机会，空踢不能远程打断
     return boss.TryInterruptCast(); // BOSS自己检查是否仍在第1～4帧前摇
 }
+bool Combat::ResolveBossAttack(Player& player, Boss& boss)
+{
+    if(player.IsDead()||!boss.IsMeleeActive()||boss.HasHitPlayer())return false;
+    Rectangle attackBox=boss.GetAttackBox();
+    if(!CheckCollisionRecs(attackBox,player.GetBounds()))return false;
+    int before=player.GetHealth();
+    if(player.IsParrying())
+    {
+        const Rectangle& body=player.GetBounds();
+        const Rectangle& enemyBody=boss.GetBounds();
+        float direction=enemyBody.x+enemyBody.width/2>=body.x+body.width/2?1.0f:-1.0f;
+        float x=direction>0?std::min(body.x+body.width,attackBox.x+attackBox.width):std::max(body.x,attackBox.x);
+        float top=std::max(body.y,attackBox.y),bottom=std::min(body.y+body.height,attackBox.y+attackBox.height);
+        parryImpacts.push_back({{x,top+(bottom-top)*.2f},direction});
+        boss.OnParried(); // 普通砍击可弹反；没有把红光施法接进这个分支
+    }
+    else player.TakeDamage(GameConfig::BossMeleeDamage);
+    boss.MarkPlayerHit(); // 无敌挡住伤害也消耗本刀接触，避免结束无敌后同刀补扣血
+    return player.GetHealth()<before;
+}
 bool Combat::ResolveEnemyAttack(Player& player, Enemy& enemy)
 {
     if (player.IsDead() || !enemy.IsAttackActive() || enemy.HasHitPlayer())

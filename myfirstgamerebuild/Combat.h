@@ -31,6 +31,7 @@ public:
     bool ResolvePlayerAttack(const Player& player, Enemy& enemy);
     bool ResolvePlayerAttack(const Player& player, Boss& boss); // 同名重载：Boss参数走BOSS的扣血规则
     bool ResolvePlayerKick(Player& player, Boss& boss); // 只踢断施法前摇，不扣血、不弹反蓝光
+    bool ResolveBossAttack(Player& player, Boss& boss); // BOSS蓝光砍击：实际接触后弹反/扣血二选一
     bool ResolveEnemyAttack(Player& player, Enemy& enemy); // 检查敌人挥刀，修改玩家血量和敌人命中记录
     // 两个Resolve都仅在实际扣血时返回true，主循环据此播放受击音效
 private:
