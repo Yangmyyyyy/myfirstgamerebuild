@@ -1,4 +1,4 @@
-#include "World.h"
+﻿#include "World.h"
 #include "GameText.h" // 教学提示使用统一的日文文本
 #include <filesystem>
 #include <algorithm>
@@ -478,3 +478,8 @@ void World::DrawDecorations() const
             DrawTexturePro(smallDecorationTexture,source,target,{0,0},0,WHITE);
         }
 }
+
+// 重做Day14日末复习：教学图、原长图、第三BOSS房共用移动/碰撞，切图只换关卡数据。
+// BOSS房1600宽，左右高台顶200，中间地面顶550；人物左高台出生，跳下后激活BOSS。
+// 第二图右端按E进入第三图；第三图普通敌人数为0，不更新隐藏哥布林。
+// 重试保留当前地图，新的一局从教学图开始；BOSS死亡通关结果仍未接入。

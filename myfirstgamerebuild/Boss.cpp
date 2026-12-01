@@ -247,3 +247,11 @@ void Boss::DrawSpell(const Rectangle& player) const
     if(state==BossState::Spell)visual.DrawSpell(player,GetSpellFrame());
     // Combat使用同一个本帧玩家位置求判定框，不让显示与伤害错开一帧。
 }
+
+// 重做Day14日末复习：HP500与Poise200分开，普攻扣HP，成功弹反/踢断各削韧100。
+// engaged记住玩家已跳进入口低地；持续追击。nextAction在开招时切换，保证一刀一法。
+// 被打断也消耗该招；不反复重试同一招。韧性归零锁行动2秒，结束恢复200，随后继续下一招。
+// 眩晕中受击只插播0.27秒原Hurt，staggerTimeLeft照常走，不从2秒重新开始。
+// Spell只有生成时才清hasSpellHitPlayer；本发和近战hasHitPlayer是两份独立记录。
+// 死亡优先取消旧刀框/法术及声音事件；Reset恢复血量/韧性/初始招式，资源不重复加载。
+// ConsumeAudioEvents先复制再清空，表示一次事件已取走，不是自动判断动作的魔法函数。

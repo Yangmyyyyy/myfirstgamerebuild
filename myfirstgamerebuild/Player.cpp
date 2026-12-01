@@ -1,4 +1,4 @@
-#include "Player.h"
+﻿#include "Player.h"
 #include "World.h"
 #include "Collision.h"
 #include "Combat.h"
@@ -296,7 +296,7 @@ PlayerVisualState Player::GetVisualState(bool running) const
 // K不要求敌人亮蓝光；存活时启动0.5秒窗口并Cancel普通攻击，窗口内不接J。
 // IsParrying只返回“剩余时间>0”的比较结果，不启动动作、不自动检测武器。
 // GetVisualState把真实计时复制给外观快照；Reset和死亡更新清除计时。
-// 当前弹反没有禁止左右移动/转向/跳跃，和冲刺同时输入的最终互斥规则留待下一阶段。
+// 历史Day12此处尚未锁移动；当前K锁普通移动/转向/新起跳，C成功发动会取消K。
 
 
 void Player::RespawnAt(Vector2 position)
@@ -305,3 +305,12 @@ void Player::RespawnAt(Vector2 position)
     Reset(position);
     playerHealth = savedHealth;
 }
+
+// 重做Day14日末复习（2026-12-01），本日新增主要为助手代做，语法仍待学习。
+// L踢击0.48秒，锁方向/普通移动/新起跳；第6～8姿势有效，同一脚只报告一次接触。
+// K可以取消L和J；C成功发动可以取消K/L/J。同帧C/K/L优先级为C、K、L。
+// 成功起跳/实际落地用一次性事件播声音；站稳、顶头、无效按键不产生落地/起跳声。
+// 用户问弹反持续多久：状态和有效期均0.5秒，8帧动画0.32秒，随后保持末帧约0.18秒。
+// 用户问举盾却失败：目前按身体矩形而非盾牌判定，0.5秒内重复K不刷新，不锁定某一刀。
+// 当前没有检查玩家是否面向来刀；敌人仍只向锁住的方向出刀。侧后方/空中手感待Day15排查。
+// 今晚按用户要求只记录，不改弹反规则。成功后也不提前清掉剩余弹反时间。
