@@ -5,7 +5,10 @@
     "start": 0,
     "duration": 1.0,
     "gain": 1.0,
-    "source_sha256": "2a005112e88d3221e38a981de50fd5b33d606910c62ae275c826e1aa4f3030f4"
+    "source_sha256": "2a005112e88d3221e38a981de50fd5b33d606910c62ae275c826e1aa4f3030f4",
+    "copied_unchanged": false,
+    "runtime_peak_normalization_gain": 1.14313,
+    "target_peak_dbfs": -1.01
   },
   {
     "source": "BOSS法术触发音效.mp3",
@@ -13,7 +16,10 @@
     "start": 0,
     "duration": 1.05,
     "gain": 1.0,
-    "source_sha256": "2a9dcabad3c1af2ddef7be482f722cdf4f450540c73f3908df9962491b3dc459"
+    "source_sha256": "2a9dcabad3c1af2ddef7be482f722cdf4f450540c73f3908df9962491b3dc459",
+    "copied_unchanged": false,
+    "runtime_peak_normalization_gain": 1.035232,
+    "target_peak_dbfs": -1.01
   },
   {
     "source": "BOSS挥砍攻击.wav",
@@ -21,7 +27,10 @@
     "start": 0,
     "duration": 0.4,
     "gain": 1.0,
-    "source_sha256": "b04e8a8d7f12e7e2b436b7bf7809d8b79238b8186fa573231ee8f68a22271c58"
+    "source_sha256": "b04e8a8d7f12e7e2b436b7bf7809d8b79238b8186fa573231ee8f68a22271c58",
+    "copied_unchanged": false,
+    "runtime_peak_normalization_gain": 2.160261,
+    "target_peak_dbfs": -1.01
   },
   {
     "source": "BOSS行走.wav",
@@ -29,7 +38,10 @@
     "start": 0,
     "duration": 0.35,
     "gain": 1.0,
-    "source_sha256": "27d826d3705f15802d08ab06d1a6d645ac55002e680924f4fecde225db68ac72"
+    "source_sha256": "27d826d3705f15802d08ab06d1a6d645ac55002e680924f4fecde225db68ac72",
+    "copied_unchanged": false,
+    "runtime_peak_normalization_gain": 1.784466,
+    "target_peak_dbfs": -1.01
   },
   {
     "source": "BOSS死亡音效.mp3",
@@ -37,7 +49,10 @@
     "start": 0,
     "duration": 6.34,
     "gain": 2.0,
-    "source_sha256": "cd0bfb6ea184cb16f1011161c6706aa1a20dca599806a7dc07a99d5993c5f651"
+    "source_sha256": "cd0bfb6ea184cb16f1011161c6706aa1a20dca599806a7dc07a99d5993c5f651",
+    "copied_unchanged": false,
+    "runtime_peak_normalization_gain": 2.847166,
+    "target_peak_dbfs": -1.01
   },
   {
     "source": "BOSS房BGM.mp3",
@@ -47,8 +62,10 @@
   },
   {
     "source": "BOSS受击音效.mp3",
-    "file": "boss_hurt.mp3",
-    "copied_unchanged": true,
-    "source_sha256": "fe02999b9fc771fa9e162c4f29d44728f0a2bf8dea8cac67a48d2742eb6779f0"
+    "file": "boss_hurt.wav",
+    "copied_unchanged": false,
+    "source_sha256": "fe02999b9fc771fa9e162c4f29d44728f0a2bf8dea8cac67a48d2742eb6779f0",
+    "runtime_peak_normalization_gain": 1.449335,
+    "target_peak_dbfs": -1.01
   }
 ]

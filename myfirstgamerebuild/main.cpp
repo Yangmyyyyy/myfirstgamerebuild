@@ -236,6 +236,7 @@ int main()
                     }
 
                     if(world.HasBoss() && combat.ResolveBossAttack(player,boss))gameAudio.PlayPlayerHurt();
+                    if(world.HasBoss() && combat.ResolveBossSpell(player,boss))gameAudio.PlayPlayerHurt();
                     if(world.HasBoss())
                     {
                         BossAudioEvents events=boss.ConsumeAudioEvents(); // 战斗结算后取走，致命伤可取消旧事件
@@ -323,6 +324,10 @@ int main()
                 {
                     const Rectangle& bounds=boss.GetBounds();
                     DrawRectangleLinesEx(bounds,1.0f,LIME);
+                    if(boss.IsMeleeActive())DrawRectangleLinesEx(boss.GetAttackBox(),2.0f,RED);
+                    if(boss.GetState()==BossState::Spell)
+                        DrawRectangleLinesEx(boss.GetSpellAttackBox(player.GetBounds()),2.0f,
+                            boss.IsSpellActive()?RED:ORANGE); // F1：红色生效，橙色只显示范围/尚不伤人
                     DrawTextEx(title.GetFont(),TextFormat(GameText::BossHealthDebug,boss.GetHealth(),GameConfig::BossMaxHealth),
                         {bounds.x-30,bounds.y-32},24,0,YELLOW); // F1时才显示，不提前加正式血条UI
                 }

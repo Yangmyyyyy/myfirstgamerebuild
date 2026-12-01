@@ -15,11 +15,13 @@ void Boss::Reset(Vector2 spawn)
     audioEvents={};
     velocityY=0.0f;facing=-1.0f;
     state=BossState::Idle;stateTime=0.0f;
+    hasSpellHitPlayer=false;
     engaged=false;hasHitPlayer=false;nextAction=BossAction::Melee;
     visual.SetMotion(BossMotion::Idle,true); // 重试清追击、下一招和未结束的法术
 }
 void Boss::FinishAction()
 {
+    hasSpellHitPlayer=true; // 本招结束，不能留下可继续结算的法术
     state=BossState::Recovery;
     stateTime=0.0f;
     visual.SetMotion(BossMotion::Idle,true);
@@ -96,6 +98,7 @@ void Boss::Update(float deltaTime,const World& world,const Rectangle& player)
         if(state==BossState::CastRelease && stateTime>=4*GameConfig::BossCastReleaseFrame)
         {
             stateTime-=4*GameConfig::BossCastReleaseFrame;state=BossState::Spell;
+            hasSpellHitPlayer=false; // 每次真正生成新法术，才重新允许一次命中
             audioEvents.spell=true; // Spell真正出现时触发一次法术声音
             visual.SetMotion(BossMotion::Idle,true); // 第8帧完整播完才生成Spell
         }
@@ -169,7 +172,7 @@ void Boss::TakeDamage(int damage)
     health=std::max(0,health-damage);
     if(IsDead())
     {
-        state=BossState::Dead;stateTime=0.0f;hasHitPlayer=true;
+        state=BossState::Dead;stateTime=0.0f;hasHitPlayer=true;hasSpellHitPlayer=true;
         staggerTimeLeft=0.0f;staggerHurtTimeLeft=0.0f;
         audioEvents={};audioEvents.death=true; // 致命伤只响死亡，不再补这一帧的挥刀/受击声
         visual.SetMotion(BossMotion::Death,true); // 死亡立即取消刀框及Spell
@@ -190,6 +193,19 @@ bool Boss::IsMeleeActive() const
 {
     return !IsDead() && state==BossState::Melee && stateTime>=GameConfig::BossMeleeActiveStart &&
         stateTime<GameConfig::BossMeleeActiveEnd;
+}
+bool Boss::IsSpellActive() const
+{
+    return !IsDead() && state==BossState::Spell && stateTime>=GameConfig::BossSpellActiveStart &&
+        stateTime<GameConfig::BossSpellActiveEnd;
+}
+Rectangle Boss::GetSpellAttackBox(const Rectangle& player) const
+{
+    float centerX=player.x+player.width/2.0f;
+    float footY=player.y+player.height;
+    return {centerX+GameConfig::BossSpellHitOffsetX-GameConfig::BossSpellHitWidth/2.0f,
+        footY-GameConfig::BossSpellHitHeight,GameConfig::BossSpellHitWidth,GameConfig::BossSpellHitHeight};
+    // 图片和判定都跟随本帧角色脚底；范围只包含柱体主体，不包含装饰光圈。
 }
 Rectangle Boss::GetAttackBox() const
 {
@@ -229,5 +245,5 @@ void Boss::Draw() const
 void Boss::DrawSpell(const Rectangle& player) const
 {
     if(state==BossState::Spell)visual.DrawSpell(player,GetSpellFrame());
-    // 本轮调整范围显示与AI，Spell伤害仍等待具体生效规则，不能随跟随每帧扣血。
+    // Combat使用同一个本帧玩家位置求判定框，不让显示与伤害错开一帧。
 }

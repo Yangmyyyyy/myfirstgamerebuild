@@ -86,9 +86,28 @@
     "frames": 16,
     "frame_seconds": 0.08,
     "follow_player_head": false,
-    "damage_enabled": false,
+    "damage_enabled": true,
     "follow_player_feet": true,
-    "anchor_from_animation_alpha_bounds": true
+    "anchor_from_animation_alpha_bounds": true,
+    "damage": 20,
+    "active_frames": [
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "active_start_seconds": 0.56,
+    "active_end_seconds": 0.96,
+    "hitbox_world_size": [
+      72,
+      156
+    ],
+    "hitbox_offset_x": -9,
+    "hitbox_anchor": "player feet; follows same player snapshot as sprite",
+    "max_contacts_per_spell": 1,
+    "parryable": false,
+    "dash_invulnerability": true
   },
   "Staggered": {
     "file": "Staggered_user_20261201.png",

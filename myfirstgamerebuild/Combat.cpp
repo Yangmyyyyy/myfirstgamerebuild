@@ -1,4 +1,4 @@
-#include "Combat.h"
+﻿#include "Combat.h"
 #include "Player.h"
 #include "Enemy.h"
 #include "Boss.h"
@@ -184,6 +184,16 @@ bool Combat::ResolvePlayerKick(Player& player, Boss& boss)
     if (!CheckCollisionRecs(player.GetKickBox(), boss.GetBounds())) return false;
     player.MarkKickConnected(); // 踢到身体才消耗本次接触机会，空踢不能远程打断
     return boss.TryInterruptCast(); // BOSS自己检查是否仍在第1～4帧前摇
+}
+bool Combat::ResolveBossSpell(Player& player, Boss& boss)
+{
+    if(player.IsDead() || !boss.IsSpellActive() || boss.HasSpellHitPlayer())return false;
+    Rectangle spellBox=boss.GetSpellAttackBox(player.GetBounds());
+    if(!CheckCollisionRecs(spellBox,player.GetBounds()))return false;
+    int beforeHealth=player.GetHealth();
+    player.TakeDamage(GameConfig::BossSpellDamage); // 复用冲刺无敌与受伤冷却，K不能挡红光法术
+    boss.MarkSpellPlayerHit(); // 无敌挡住也算躲过本次，不在无敌结束后同一法术补扣血
+    return player.GetHealth()<beforeHealth; // 只有真的扣血，main才播放玩家受伤声
 }
 bool Combat::ResolveBossAttack(Player& player, Boss& boss)
 {

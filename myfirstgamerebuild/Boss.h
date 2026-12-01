@@ -23,6 +23,10 @@ public:
     bool TryInterruptCast(); // 只有红光施法前摇可踢断
     void OnParried(); // 蓝光砍击实际接触弹反时，结束这刀并播放受击
     bool IsMeleeActive() const;
+    bool IsSpellActive() const; // 只在柱体展开的第8～12帧返回true
+    Rectangle GetSpellAttackBox(const Rectangle& player) const; // 与本帧绘制使用同一个玩家位置
+    bool HasSpellHitPlayer() const { return hasSpellHitPlayer; }
+    void MarkSpellPlayerHit() { hasSpellHitPlayer=true; } // 同一个法术只结算一次接触
     bool HasHitPlayer() const { return hasHitPlayer; }
     void MarkPlayerHit() { hasHitPlayer = true; } // 同一刀只结算一次
     Rectangle GetAttackBox() const;
@@ -60,4 +64,5 @@ private:
     float stateTime=0.0f;
     bool engaged=false; // 玩家跳下入场高台后锁存true，不因跑远/跳高而脱战
     bool hasHitPlayer=false;
+    bool hasSpellHitPlayer=false; // 法术命中记录独立于近战刀框
 };

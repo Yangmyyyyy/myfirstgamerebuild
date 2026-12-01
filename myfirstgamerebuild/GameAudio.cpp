@@ -16,7 +16,7 @@ void GameAudio::Load(const char* resourceDirectory)
     bossCharge=LoadSound((audio/"boss_charge.wav").string().c_str());
     bossSpell=LoadSound((audio/"boss_spell.wav").string().c_str());
     bossSwing=LoadSound((audio/"boss_swing.wav").string().c_str());
-    bossHurt=LoadSound((audio/"boss_hurt.mp3").string().c_str());
+    bossHurt=LoadSound((audio/"boss_hurt.wav").string().c_str());
     bossDeath=LoadSound((audio/"boss_death.wav").string().c_str());
     bossStep=LoadSound((audio/"boss_step.wav").string().c_str());
     if(IsSoundValid(bossCharge))SetSoundVolume(bossCharge,GameConfig::BossChargeVolume);
