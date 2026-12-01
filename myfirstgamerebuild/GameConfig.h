@@ -42,6 +42,11 @@ namespace GameConfig
     constexpr int ScreenWidth = 1000;
     constexpr int ScreenHeight = 600;
     constexpr float WorldWidth = 3000.0f;
+    constexpr float BossArenaWidth = 1600.0f; // 第三图：约两屏宽的小型BOSS房
+    constexpr float BossArenaLedgeWidth = 200.0f; // 两侧高台各200像素宽
+    constexpr float BossArenaLedgeY = 200.0f;
+    constexpr float BossArenaFloorY = 550.0f; // 中间战斗地面，沿用原人物脚底高度
+    constexpr float BossArenaBossCenterX = 1050.0f;
     constexpr float TutorialWorldWidth = 4000.0f; // 按草图预留开场平地、跳跃/冲刺练习区和右侧战斗空地
     constexpr float PlayerWidth = 40.0f;
     constexpr float PlayerHeight = 40.0f;

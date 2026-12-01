@@ -93,12 +93,11 @@ int main()
         }
         if (screen != Screen::BossPreview && IsKeyPressed(KEY_F3))
         {
-            world.SetLevel(LevelId::Main);
+            world.SetLevel(LevelId::BossArena);
             resetEnemies();
-            Vector2 spawn=world.GetBossSpawn();
-            player.Reset({spawn.x-100.0f,510.0f}); // 一开始面向右，走近即可测试踢断
+            player.Reset(world.GetPlayerSpawn()); // F3从第三图左高台开始，直接查看完整入场布局
             combat.Cancel();
-            camera.Update(player.GetBounds(),world.GetWidth());
+            camera.Update(player.GetBounds(),world.GetWidth(),world.IsBossArena());
             screen=Screen::Playing;
             previewTransition=true; // 当帧完成绘制/输入刷新，不把F3混入战斗
         }
@@ -121,7 +120,7 @@ int main()
                 world.SetLevel(LevelId::Tutorial); // 新的一局先从教学关卡开始
                 player.Reset(world.GetPlayerSpawn());
                 resetEnemies();
-                camera.Update(player.GetBounds(), world.GetWidth()); // 首个游戏画面也使用正确镜头边界
+                camera.Update(player.GetBounds(), world.GetWidth(),world.IsBossArena()); // 首个游戏画面也使用正确镜头边界
                 combat.Cancel(); // 清除上一局的攻击和连击预约
                 screen = Screen::Playing; // 完成重置后，进入游戏
             }
@@ -213,11 +212,12 @@ int main()
                         }
 
                     }
-                    if (world.IsTutorial() && input.interactPressed &&
+                    if (world.HasExit() && input.interactPressed &&
                         CheckCollisionRecs(player.GetBounds(), world.GetExitBounds()))
                     {
-                        world.SetLevel(LevelId::Main); // 只在教学出口按E时进入原关卡
-                        player.Reset(world.GetPlayerSpawn()); // 清除旧跳跃、冲刺与弹反，进入原出生点
+                        LevelId nextLevel = world.GetNextLevel(); // 先读取旧关卡的出口目标
+                        world.SetLevel(nextLevel); // 再替换地图，避免读到新关卡的下一个出口
+                        player.Reset(world.GetPlayerSpawn()); // 清除旧跳跃、冲刺与弹反，使用新关卡出生点
                         resetEnemies();
                         combat.Cancel(); // 攻击与连击不跨地图保留
                         defeatSelectedOption = 0;
@@ -243,7 +243,7 @@ int main()
                 }
                 // 玩家移动和状态处理完成后，再结算攻击命中
                 world.UpdateDecorations(deltaTime); // 风吹树冠继续摆动，不参与敌人/玩家的碰撞
-                camera.Update(player.GetBounds(), world.GetWidth()); // 使用玩家处理后的最新位置
+                camera.Update(player.GetBounds(), world.GetWidth(),world.IsBossArena()); // 使用玩家处理后的最新位置
                 PlayerVisualState visualState = player.GetVisualState(input.running); // 先取得移动、跳跃等已有外观信息
                 visualState.attacking = combat.IsAttacking(); // 把当前是否攻击填进外观信息
                 visualState.attackTimeLeft = combat.GetTimeLeft(); // 把攻击剩余时间也填进去
@@ -288,7 +288,7 @@ int main()
             world.DrawDecorations(); // 在平台和角色后方，树根贴草地，人物始终清楚
             world.DrawPlatforms();
             world.DrawTutorialGuides(title.GetFont()); // 与平台同一世界坐标，镜头移动时自然移出画面
-            world.DrawExit(title.GetFont()); // 世界坐标下画教学出口；正式图自动不画
+            world.DrawExit(title.GetFont()); // 第一/二图的世界坐标出口，第三BOSS房不画
             for (int i=0; i<world.GetEnemyCount(); ++i) enemies[i].Draw();
             if(world.HasBoss())boss.Draw(); // BOSS画在玩家之前，命中反馈仍由真实状态决定
             combat.DrawAttackBox(player);

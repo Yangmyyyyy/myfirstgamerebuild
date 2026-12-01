@@ -1,9 +1,9 @@
-﻿#pragma once
+#pragma once
 #include "raylib.h"
 #include "GameConfig.h"
 #include <vector> // 各关卡可以拥有不同数量的平台
 
-enum class LevelId { Tutorial, Main }; // 教学地图与原来的正式地图
+enum class LevelId { Tutorial, Main, BossArena }; // 第一教学图、第二长图、第三BOSS房
 
 class World
 {
@@ -19,18 +19,21 @@ public:
     void Unload();
     void SetLevel(LevelId level); // 只切换地图数据，不重复加载素材
     bool IsTutorial() const;
+    bool IsBossArena() const;
+    bool HasExit() const; // 第一、二图有下一关出口，BOSS房暂不设通关出口
+    LevelId GetNextLevel() const; // 查询当前出口通向哪个关卡，不在这里切换地图
     bool HasEnemies() const;
-    bool HasBoss() const; // 当前只在原长地图末段放一个BOSS
+    bool HasBoss() const; // 只在第三图放BOSS，第二图不再保留测试BOSS
     Vector2 GetBossSpawn() const; // 返回身体矩形左上角，不是贴图画布左上角
-    int GetEnemyCount() const; // 教学图两只、原地图一只；主循环按数量处理
+    int GetEnemyCount() const; // 教学图两只、第二图一只、BOSS房零只普通怪
     void UpdateTutorialCheckpoint(const Rectangle& player, bool grounded);
     Vector2 GetFallRespawnPoint() const; // 掉坑后回到最后安全点，不重开整局
     Vector2 GetPlayerSpawn() const; // 当前关卡的玩家出生点
     Vector2 GetEnemySpawn(int index = 0) const; // 当前关卡的敌人出生点
-    Rectangle GetExitBounds() const; // 教学地图右端的出口触发区
+    Rectangle GetExitBounds() const; // 第一/二图右端出口；BOSS房返回空矩形
     const char* GetTutorialHint(float playerX) const; // 根据练习区域返回日文提示
     void DrawTutorialGuides(const Font& font) const; // 固定世界坐标；在BeginMode2D内部绘制，不作为HUD
-    void DrawExit(const Font& font) const; // 在世界坐标中绘制教学出口
+    void DrawExit(const Font& font) const; // 在世界坐标中绘制第一/二图出口
     const std::vector<Rectangle>& GetPlatforms() const; // 只读地图，碰撞不能改平台
     float GetWidth() const;
     float GetHeight() const;

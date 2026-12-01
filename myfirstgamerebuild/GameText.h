@@ -36,9 +36,10 @@ namespace GameText
         "J：攻撃",
         "K：パリィ", "（敵の武器が光り始めたら押す）"
     };
+    inline constexpr const char* BossArenaEntrance = "E：ボスエリアへ";
     inline constexpr const char* BossHealthDebug = "ボスHP：%d / %d"; // 仅F1调试时显示
     inline constexpr const char* BossPreviewTitle = "ボス動作プレビュー（戦闘停止中）";
-    inline constexpr const char* BossPreviewHint = "F2：動作プレビュー　F3：ボス戦テスト（L：キック）";
+    inline constexpr const char* BossPreviewHint = "F2：動作プレビュー　F3：ボスエリア（L：キック）";
     inline constexpr const char* BossPreviewStatus = "動作：%s　コマ：%d / %d";
     inline constexpr const char* BossPreviewHelp[] = {
         "1：待機　2：歩行　3：攻撃　4：被弾　5：死亡",

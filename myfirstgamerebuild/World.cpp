@@ -1,4 +1,4 @@
-﻿#include "World.h"
+#include "World.h"
 #include "GameText.h" // 教学提示使用统一的日文文本
 #include <filesystem>
 #include <algorithm>
@@ -190,7 +190,9 @@ void World::Unload()
 const std::vector<Rectangle>& World::GetPlatforms() const { return platforms; }
 float World::GetWidth() const
 {
-    return IsTutorial() ? GameConfig::TutorialWorldWidth : GameConfig::WorldWidth;
+    if (IsTutorial()) return GameConfig::TutorialWorldWidth;
+    if (IsBossArena()) return GameConfig::BossArenaWidth;
+    return GameConfig::WorldWidth;
 }
 float World::GetHeight() const { return static_cast<float>(GameConfig::ScreenHeight); }
 
@@ -209,6 +211,18 @@ void World::SetLevel(LevelId level)
             {2280, 330, 320, 270}, // 对岸高台，仙人掌占位障碍已按用户要求移除
             {2600, 550, 1400, 50} // 右侧空地，两个战斗教学敌人以后再放
         };
+    }
+    else if (level == LevelId::BossArena)
+    {
+        const float side = GameConfig::BossArenaLedgeWidth;
+        const float top = GameConfig::BossArenaLedgeY;
+        const float floor = GameConfig::BossArenaFloorY;
+        const float width = GameConfig::BossArenaWidth;
+        platforms = {
+            {0,top,side,GameConfig::ScreenHeight-top}, // 左侧入场高台，玩家从这里进入
+            {side,floor,width-2*side,GameConfig::ScreenHeight-floor}, // 中间连续平地，无额外小平台
+            {width-side,top,side,GameConfig::ScreenHeight-top} // 右侧高墙，与草图两侧高、中间低一致
+        }; // 三块只相邻不叠放，避免把底层草皮画到高墙内部
     }
     else
     {
@@ -243,6 +257,20 @@ void World::SetLevel(LevelId level)
             {1,{3030,550},2}, {0,{3360,550},2}, {1,{3820,550},2}
         };
     }
+    else if (IsBossArena())
+    {
+        // 树都放在角色后方；两侧高台用小草石头，中间留清楚的平坦战斗空间。
+        trees = {
+            {{435,550},TreeSpecies::Oak,commonTreeHeight*0.96f,0},
+            {{760,550},TreeSpecies::Birch,commonTreeHeight*1.02f,0},
+            {{1250,550},TreeSpecies::Pine,commonTreeHeight*1.04f,0}
+        };
+        smallDecorations = {
+            {0,{65,200},2}, {1,{145,200},2},
+            {1,{340,550},2}, {0,{580,550},2}, {1,{900,550},2},
+            {0,{1325,550},2}, {1,{1480,200},2}
+        };
+    }
     else
     {
         trees = {
@@ -264,19 +292,26 @@ void World::SetLevel(LevelId level)
 }
 
 bool World::IsTutorial() const { return currentLevel == LevelId::Tutorial; }
+bool World::IsBossArena() const { return currentLevel == LevelId::BossArena; }
+bool World::HasExit() const { return !IsBossArena(); }
+LevelId World::GetNextLevel() const
+{
+    return IsTutorial() ? LevelId::Main : LevelId::BossArena; // 教学→长图→BOSS房
+}
 
 Vector2 World::GetPlayerSpawn() const
 {
     if (IsTutorial()) return {100, 510}; // 教学图从左端地面开始
+    if (IsBossArena()) return {90,GameConfig::BossArenaLedgeY-GameConfig::PlayerHeight}; // 左高台出生，脚底贴台面
     return {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2.0f,
         (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2.0f}; // 原关卡出生点保持不变
 }
 
-bool World::HasBoss() const { return !IsTutorial(); }
+bool World::HasBoss() const { return IsBossArena(); }
 Vector2 World::GetBossSpawn() const
 {
-    return {GetWidth()-400.0f-GameConfig::BossBodyWidth/2.0f,
-        550.0f-GameConfig::BossBodyHeight}; // 原图脚底中心x2600、地面y550
+    return {GameConfig::BossArenaBossCenterX-GameConfig::BossBodyWidth/2.0f,
+        GameConfig::BossArenaFloorY-GameConfig::BossBodyHeight}; // 第三图中间偏右，脚底位于战斗地面
 }
 
 Vector2 World::GetEnemySpawn(int index) const
@@ -289,7 +324,11 @@ Vector2 World::GetEnemySpawn(int index) const
     return {250, 350}; // 原关卡哥布林的出生点
 }
 
-Rectangle World::GetExitBounds() const { return {3880, 450, 120, 100}; }
+Rectangle World::GetExitBounds() const
+{
+    if (!HasExit()) return {}; // BOSS房不产生下一关触发区
+    return {GetWidth()-120.0f,450,120,100}; // 第一图右端3880，第二图右端2880
+}
 
 const char* World::GetTutorialHint(float playerX) const
 {
@@ -302,19 +341,30 @@ const char* World::GetTutorialHint(float playerX) const
 
 void World::DrawExit(const Font& font) const
 {
-    if (!IsTutorial()) return;
+    if (!HasExit()) return;
     Rectangle exit = GetExitBounds();
     DrawRectangleRec(exit, Fade(Color{151,211,191,255},0.25f)); // 只是提示区，不加入平台碰撞
     DrawRectangle(static_cast<int>(exit.x),450,4,100,{70,57,49,255});
     DrawRectangle(static_cast<int>(exit.x+exit.width-4),450,4,100,{70,57,49,255});
     DrawRectangle(static_cast<int>(exit.x),450,static_cast<int>(exit.width),8,{132,184,186,255});
     DrawRectangleLinesEx(exit,2,{233,240,199,255});
-    DrawTextEx(font,"E",{exit.x+exit.width/2-16,408},48,0,{39,43,70,255});
+    const char* label = IsTutorial() ? "E" : GameText::BossArenaEntrance;
+    float size = IsTutorial() ? 48.0f : 24.0f;
+    float textWidth = MeasureTextEx(font,label,size,0).x;
+    float x = std::clamp(exit.x+exit.width/2-textWidth/2,20.0f,GetWidth()-textWidth-20.0f);
+    const Vector2 offsets[] = {{-2,0},{2,0},{0,-2},{0,2}};
+    for (Vector2 offset : offsets)
+        DrawTextEx(font,label,{x+offset.x,408+offset.y},size,0,{35,31,28,255});
+    DrawTextEx(font,label,{x,408},size,0,{255,230,157,255}); // 浅金加暗描边，树叶背景上仍能看清
 }
 
 
 bool World::HasEnemies() const { return GetEnemyCount() > 0; }
-int World::GetEnemyCount() const { return IsTutorial() ? 2 : 1; }
+int World::GetEnemyCount() const
+{
+    if (IsBossArena()) return 0; // 第三图只更新BOSS，不让隐藏的哥布林继续AI/攻击
+    return IsTutorial() ? 2 : 1;
+}
 
 void World::UpdateTutorialCheckpoint(const Rectangle& player, bool grounded)
 {
