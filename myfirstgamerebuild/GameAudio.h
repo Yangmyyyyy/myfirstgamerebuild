@@ -14,6 +14,7 @@ public:
     void Update(AudioScene scene, float deltaTime); // 每帧补流，并用真实秒数计循环前的间隔
     void PlaySlide(); // 只在滑铲成功发动的当帧调用一次
     void PlaySwing(); // 每段挥剑进入生效阶段时调用一次
+    void PlayBossHit(); // BOSS先只用已有武器命中声，不播放哥布林痛叫
     void PlayEnemyHit(); // 一次真实伤害同时播放命中声和怪物痛叫
     void PlayPlayerHurt(); // 玩家确实扣血才调用，无敌/弹反/红块不调用
     void PlayParrySuccess(); // 成功接触事件被取走时，和盾沿火花一起触发

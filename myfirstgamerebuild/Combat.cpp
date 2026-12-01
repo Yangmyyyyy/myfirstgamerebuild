@@ -1,6 +1,7 @@
-﻿#include "Combat.h"
+#include "Combat.h"
 #include "Player.h"
 #include "Enemy.h"
+#include "Boss.h"
 #include "GameConfig.h"
 #include <algorithm> // std::clamp限制踏步进度
 
@@ -18,6 +19,7 @@ void Combat::UpdateTimers(float deltaTime)
                 attackTimeLeft = GameConfig::AttackDuration; // 为新的一段重新设置攻击时间
                 attackQueued = false; // 这次预约已经用掉，下一次接招需要再次按J
                 hitEnemies.clear(); // 新的一段可以重新对敌人造成一次伤害
+                hasHitBoss = false; // 新段也重新允许命中BOSS
                 swingSoundPlayed = false; // 新的一刀也有一次自己的挥剑声
             }
             else
@@ -35,6 +37,7 @@ void Combat::TryStart(bool pressed, bool playerAlive, float dashTimeLeft, float 
         attackTimeLeft = GameConfig::AttackDuration;
         attackDirection = facingDirection; // 发动瞬间锁方向
         hitEnemies.clear(); // 新的一剑开始，重新允许命中一次
+        hasHitBoss = false;
         swingSoundPlayed = false;
         comboStep = 1;        // 发动第一段；只有Cancel才把段数清成0
         attackQueued = false; // 清除下一段攻击的预约
@@ -50,6 +53,7 @@ void Combat::Cancel()
 {
     parryImpacts.clear(); // 取消/重开/切图不保留上一帧尚未取走的表现通知
     hitEnemies.clear(); // 取消、死亡、重开或切图后不残留本段命中名单
+    hasHitBoss = false;
     attackTimeLeft = 0.0f; // 清除攻击剩余时间
     comboStep = 0;         // 清除当前攻击段数
     attackQueued = false; // 清除下一段攻击的预约
@@ -162,6 +166,24 @@ bool Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
         return enemy.GetHealth() < beforeHealth; // 真的减少血量，才报告受击
     }
     return false;
+}
+bool Combat::ResolvePlayerAttack(const Player& player,Boss& boss)
+{
+    if(!IsAttackActive()||hasHitBoss||player.IsDead()||player.GetDashTimeLeft()>0||
+        !boss.IsReady()||boss.IsDead())return false;
+    if(!CheckCollisionRecs(GetAttackBox(player.GetBounds()),boss.GetBounds()))return false;
+    int before=boss.GetHealth();
+    boss.TakeDamage(GameConfig::PlayerAttackDamage);
+    hasHitBoss=true; // 实际碰到才记住，没打中时后续生效帧仍可继续检查
+    return boss.GetHealth()<before; // 只在真实扣血时通知播放武器命中声
+}
+bool Combat::ResolvePlayerKick(Player& player, Boss& boss)
+{
+    if (player.IsDead() || !player.IsKickActive() || player.HasKickConnected() ||
+        !boss.IsReady() || boss.IsDead()) return false;
+    if (!CheckCollisionRecs(player.GetKickBox(), boss.GetBounds())) return false;
+    player.MarkKickConnected(); // 踢到身体才消耗本次接触机会，空踢不能远程打断
+    return boss.TryInterruptCast(); // BOSS自己检查是否仍在第1～4帧前摇
 }
 bool Combat::ResolveEnemyAttack(Player& player, Enemy& enemy)
 {

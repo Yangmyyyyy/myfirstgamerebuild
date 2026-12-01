@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "raylib.h"
 // 移动/攻击/受击沿用FreeKnight原图；Parry现直接使用用户于2026-11-30指定的透明八帧图。
 namespace HeroAnimationData
@@ -122,6 +122,14 @@ namespace HeroAnimationData
     };
     static_assert(sizeof(ParryShieldEdges) / sizeof(ParryShieldEdges[0]) == Parry.count);
 
+    // 用户指定的4列2行踢击图，仅去白底；统一0.2倍，使约360像素高的人物显示约72像素。
+    // source是图内截取范围，anchor是同一图内的脚底参考；不按伸出的脚改变身体大小。
+    inline constexpr Clip Kick = { "free_knight/_Kick_user_20261201.png", 8, 0.08f, 0.2f, {
+        {{0,0,444,444},{215,405}}, {{444,0,443,444},{659,405}},
+        {{887,0,444,444},{1102,405}}, {{1331,0,443,444},{1546,405}},
+        {{0,444,444,443},{215,850}}, {{444,444,443,443},{659,850}},
+        {{887,444,444,443},{1102,850}}, {{1331,444,443,443},{1546,850}}
+    }};
     // 第三段暂用蹲姿横扫占位：素材包没有突刺动画，不改变三连击功能。
     inline const Clip& GetClip(int animation)
     {
@@ -132,6 +140,7 @@ namespace HeroAnimationData
         if (animation == 9) return Death;
         if (animation == 10) return Hurt;
         if (animation == 11) return Parry; // 查询编号11时，返回盾牌弹反动画数据
+        if (animation == 12) return Kick;
         if (animation >= 0 && animation < 5) return Clips[animation];
         return Clips[0];
     }

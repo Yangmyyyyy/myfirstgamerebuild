@@ -70,6 +70,10 @@ void GameAudio::PlaySwing()
 {
     if (IsSoundValid(swing)) PlaySound(swing);
 }
+void GameAudio::PlayBossHit()
+{
+    if(IsSoundValid(hit))PlaySound(hit);
+}
 void GameAudio::PlayEnemyHit()
 {
     if (IsSoundValid(hit)) PlaySound(hit);

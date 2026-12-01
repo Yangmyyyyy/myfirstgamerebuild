@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 // 一帧的按键快照，不是玩家状态。放开按键后下一帧会重新读取。
 struct PlayerInput
 {
@@ -8,6 +8,7 @@ struct PlayerInput
     bool jumpPressed = false;
     bool jumpReleased = false;
     bool attackPressed = false;
+    bool kickPressed = false; // L：发动踢击；快照只保存这一帧的按下
     bool parryPressed = false; // 保存本帧是否刚按下弹反键，初始为没有按下
     bool dashPressed = false;
     bool restartPressed = false;

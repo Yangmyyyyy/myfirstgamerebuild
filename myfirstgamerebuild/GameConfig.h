@@ -1,7 +1,24 @@
-﻿#pragma once
+#pragma once
 // 会经常调手感的数值集中在这里。constexpr表示编译期常量，不是每帧变化的状态。
 namespace GameConfig
 {
+    // Day14：踢击与施法都按秒计时，换帧率不改变招式总时长。
+    constexpr float KickDuration = 0.64f; // 八帧各0.08秒；只有伸腿阶段有打断判定
+    constexpr float KickActiveStart = 0.32f;
+    constexpr float KickActiveEnd = 0.40f;
+    constexpr float KickReach = 44.0f; // 身体前方的踢击范围，单位为世界像素
+    constexpr float BossCastWindup = 1.0f; // 第1帧加第2～4帧循环，总共1秒可踢断
+    constexpr float BossCastFirstFrame = 0.12f;
+    constexpr float BossCastLoopFrame = 0.10f;
+    constexpr float BossCastReleaseFrame = 0.10f; // 第5～8帧顺序播放，各0.1秒
+    constexpr float PlayerVisualHeight = 72.0f; // FreeKnight原人物约36原像素，2倍显示
+    constexpr float BossSpellHeadGap = 8.0f; // 法术底部距离角色可见头顶的间隙
+    constexpr float BossSpellFrame = 0.08f; // Spell16帧播一次，不在一帧内全部播放
+    constexpr float BossCastCooldown = 2.5f; // 本次法术结束/被打断后，等待再施法
+    constexpr float BossCastRange = 520.0f; // 本阶段只在玩家接近时原地施法
+    constexpr int BossMaxHealth = 300; // Day14测试血量，现有每刀20点，后续按战斗难度再调
+    constexpr float BossBodyWidth = 60.0f; // 躯干受击宽度，不含武器/刀光
+    constexpr float BossBodyHeight = 150.0f; // 脚底到身体上部的受击高度
     constexpr float BossVisualScale = 3.0f; // 原54像素高的身体显示约162世界像素，和玩家对比后可调
     constexpr float CameraZoom = 1.2f; // 镜头放大1.2倍，方便观察角色动作
     // Day13新增音频音量：0静音，1为素材原音量；只调混音，不改变原文件音高。

@@ -1,6 +1,10 @@
-﻿Bringer of Death / Clembod
-用户提供的本地素材：C:\Users\yang9\Desktop\游戏学习知识点\素材列表和一部分素材\BOSS模型
+Bringer of Death / Clembod
+用户提供的本地素材：桌面/游戏学习知识点/素材列表和一部分素材/BOSS模型
 包内License允许个人/商业游戏使用及修改，但禁止单独再分发/转售素材。PNG仅本机保留，不提交公开GitHub。
-从原始素材包恢复时，把Individual Sprite的Idle/Walk/Attack/Death四目录，以及No Effect Sprites里的Hurt目录放在这里；不需要Cast/Spell。
-当前仅接动作预览，尚未实现BOSS战斗AI/伤害/血量或正式地图入口。游戏中F2打开，1～5切动作，A/D改朝向，Space重播，F2/Esc返回。
-尺寸140x93，固定身体中心x105/脚底y92，等比3倍，人物/原刀光未重绘。
+恢复原包素材：Individual Sprite的Idle/Walk/Attack/Death、Cast的第1～8帧、Spell的第1～16帧，以及No Effect Sprites的Hurt三帧，分别放入同名目录。
+Cast原包有9帧，本版本按用户要求只使用1～8帧。红色十字星由代码叠加，原Cast PNG不改。
+F2仍是五动作预览；F3进入原地图末段测试。L踢击，J普攻，K弹反，C滑铲。
+BOSS有测试HP300，原地近距离施法：第1帧→第2～4帧循环（前摇共1秒）→第5～8帧（0.4秒）→头顶Spell16帧（1.28秒）。完成或被打断后冷却2.5秒。
+只有踢击实际命中可以打断前摇；普攻可扣血但不打断，K不取消红光法术。第5帧起不可踢断。致命伤优先结束全部动作。
+Spell当前仅播放并持续跟随可见头顶，尚无伤害。完整BOSS AI/攻击组合/胜利流程尚未完成，不把F3测试当作正式Boss关卡。
+尺寸140x93，固定身体中心x105/脚底y92，等比3倍，BOSS原人物/刀光未重绘。

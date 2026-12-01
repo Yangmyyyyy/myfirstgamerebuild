@@ -1,4 +1,4 @@
-﻿#include "raylib.h"
+#include "raylib.h"
 #include "GameConfig.h"
 #include "World.h"
 #include "Player.h"
@@ -13,6 +13,7 @@
 #include "GameAudio.h"
 #include "ParryEffects.h"
 #include "BossPreview.h"
+#include "Boss.h"
 #include <filesystem>
 #include <array> // 固定两只敌人，避免复制持有纹理的Enemy对象
 
@@ -37,10 +38,12 @@ int main()
     CameraController camera;
     GameAudio gameAudio;
     BossPreview bossPreview;
+    Boss boss; // 真实场景对象，和F2动作预览各自保存状态
     gameAudio.Load(resourceDir.string().c_str()); // 新BGM和战斗音效只加载一次
     for (Enemy& current : enemies) current.Load(resourceDir.string().c_str()); // 两个对象各加载一次，切图不重载
     world.Load(resourceDir.string().c_str()); // 窗口创建后才加载纹理
     world.SetLevel(LevelId::Main); // 准备预览的原场景数据；开始游戏仍会切到教学图
+    boss.Load(resourceDir.string().c_str()); // 原素材只加载一次，重开不重复读图
     bossPreview.Load(resourceDir.string().c_str()); // 只加载五组非魔法动作，F2预览使用
     playerVisual.Load(resourceDir.string().c_str());
     Sound uiFeedback = {};
@@ -69,6 +72,7 @@ int main()
     auto resetEnemies = [&]()
     {
         parryEffects.Clear(); // 开始、重试或切图时，旧火花不能留在新位置
+        boss.Reset(world.GetBossSpawn()); // 先切关卡，再取得该地图出生点，清BOSS血量/动作
         for (int i=0; i<static_cast<int>(enemies.size()); ++i)
             enemies[i].Reset(world.GetEnemySpawn(i), world.IsTutorial()); // 重试/开始/切图同时清两只的状态
     };
@@ -86,6 +90,17 @@ int main()
         {
             screen = screenBeforePreview;
             previewTransition = true;
+        }
+        if (screen != Screen::BossPreview && IsKeyPressed(KEY_F3))
+        {
+            world.SetLevel(LevelId::Main);
+            resetEnemies();
+            Vector2 spawn=world.GetBossSpawn();
+            player.Reset({spawn.x-100.0f,510.0f}); // 一开始面向右，走近即可测试踢断
+            combat.Cancel();
+            camera.Update(player.GetBounds(),world.GetWidth());
+            screen=Screen::Playing;
+            previewTransition=true; // 当帧完成绘制/输入刷新，不把F3混入战斗
         }
         if (previewTransition) { } // 仍会执行下方EndDrawing，正常刷新输入
         else if (screen == Screen::BossPreview)
@@ -183,6 +198,7 @@ int main()
                         if (enemyFootstep && IsSoundValid(enemyFootstepSound))
                             PlaySound(enemyFootstepSound); // 教学怪不移动，所以不产生脚步
                     }
+                    if(world.HasBoss())boss.Update(deltaTime,world,player.GetBounds()); // 与敌人同样受失败/F2暂停控制
                     player.Update(deltaTime, input, world, combat, enemy); // 更新玩家输入和运动
                     if (player.ConsumeDashStarted()) gameAudio.PlaySlide(); // 先处理发动条件，再播放；冷却/死亡时不误响
                     if (world.IsTutorial())
@@ -207,6 +223,8 @@ int main()
                     // 先结算玩家对所有敌人的攻击，再结算敌人出刀；死亡目标不再反击。
                     for (int i=0; i<world.GetEnemyCount(); ++i)
                         if (combat.ResolvePlayerAttack(player, enemies[i])) gameAudio.PlayEnemyHit();
+                    if(world.HasBoss()) combat.ResolvePlayerKick(player,boss); // 先查真实踢中，再决定能否打断
+                    if(world.HasBoss()&&combat.ResolvePlayerAttack(player,boss))gameAudio.PlayBossHit();
                     for (int i=0; i<world.GetEnemyCount(); ++i)
                         if (combat.ResolveEnemyAttack(player, enemies[i])) gameAudio.PlayPlayerHurt();
 
@@ -266,10 +284,23 @@ int main()
             world.DrawTutorialGuides(title.GetFont()); // 与平台同一世界坐标，镜头移动时自然移出画面
             world.DrawExit(title.GetFont()); // 世界坐标下画教学出口；正式图自动不画
             for (int i=0; i<world.GetEnemyCount(); ++i) enemies[i].Draw();
+            if(world.HasBoss())boss.Draw(); // BOSS画在玩家之前，命中反馈仍由真实状态决定
             combat.DrawAttackBox(player);
             playerVisual.Draw(player.GetBounds());
+            if(world.HasBoss())boss.DrawSpell(player.GetBounds()); // 使用本帧移动后的头顶位置，持续跟随
             parryEffects.Draw(); // 和角色同一世界相机，画在角色前方以看清接触瞬间
-            if (showCollision) DrawRectangleLinesEx(player.GetBounds(), 1.0f, LIME);
+            if (showCollision)
+            {
+                DrawRectangleLinesEx(player.GetBounds(),1.0f,LIME);
+                if(player.IsKickActive()) DrawRectangleLinesEx(player.GetKickBox(),1.0f,RED); // F1看踢击真实生效框
+                if(world.HasBoss()&&boss.IsReady()&&!boss.IsDead())
+                {
+                    const Rectangle& bounds=boss.GetBounds();
+                    DrawRectangleLinesEx(bounds,1.0f,LIME);
+                    DrawTextEx(title.GetFont(),TextFormat(GameText::BossHealthDebug,boss.GetHealth(),GameConfig::BossMaxHealth),
+                        {bounds.x-30,bounds.y-32},24,0,YELLOW); // F1时才显示，不提前加正式血条UI
+                }
+            }
             EndMode2D();
             DrawHud(player, enemy, combat, playerVisual, world, showCollision, title.GetFont()); // 界面固定在窗口上
             if (player.IsDead()) // 玩家死亡后，才显示失败菜单
@@ -280,6 +311,7 @@ int main()
         EndDrawing();
     }
 
+    boss.Unload(); // 真实场景BOSS与预览各释放自己的纹理
     bossPreview.Unload(); // 先释放预览模型，再关闭窗口
     title.Unload(); // 字体与菜单纹理在关闭窗口前释放
     for (Enemy& current : enemies) current.Unload(); // 每份纹理各释放一次，再关闭窗口

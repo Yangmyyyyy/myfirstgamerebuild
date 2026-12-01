@@ -166,6 +166,7 @@
     <ClCompile Include="Combat.cpp" />
     <ClCompile Include="ParryEffects.cpp" />
     <ClCompile Include="BossVisual.cpp" />
+    <ClCompile Include="Boss.cpp" /><ClInclude Include="Boss.h" />
     <ClInclude Include="BossVisual.h" />
     <ClCompile Include="BossPreview.cpp" />
     <ClInclude Include="BossPreview.h" />

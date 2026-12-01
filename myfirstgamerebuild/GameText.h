@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 // 标题与界面文字集中在这里；用UTF-8编译，并由日文字体绘制。
 namespace GameText
@@ -36,8 +36,9 @@ namespace GameText
         "J：攻撃",
         "K：パリィ", "（敵の武器が光り始めたら押す）"
     };
+    inline constexpr const char* BossHealthDebug = "ボスHP：%d / %d"; // 仅F1调试时显示
     inline constexpr const char* BossPreviewTitle = "ボス動作プレビュー（戦闘停止中）";
-    inline constexpr const char* BossPreviewHint = "F2：ボス動作プレビュー";
+    inline constexpr const char* BossPreviewHint = "F2：動作プレビュー　F3：ボス戦テスト（L：キック）";
     inline constexpr const char* BossPreviewStatus = "動作：%s　コマ：%d / %d";
     inline constexpr const char* BossPreviewHelp[] = {
         "1：待機　2：歩行　3：攻撃　4：被弾　5：死亡",
@@ -52,10 +53,10 @@ namespace GameText
     inline constexpr const char* Health = "体力：%d";
     inline constexpr const char* EnemyHealth = "敵の体力：%d";
     inline constexpr const char* Attacking = "攻撃中";
-    inline constexpr const char* Controls = "A/D：移動  Shift：走る  Space：ジャンプ  C：回避  J：攻撃  K：パリィ";
+    inline constexpr const char* Controls = "A/D：移動  Shift：走る  Space：ジャンプ  C：回避  J：攻撃  K：パリィ  L：キック";
     inline constexpr const char* Debug = "状態：%s  コマ：%d / %d  接地：%d  FPS：%d";
     inline constexpr const char* MotionNames[] = {
         "待機", "歩く", "走る", "回避", "上昇", "落下", "着地", "死亡",
-        "縦斬り", "横斬り", "下段斬り", "被弾", "パリィ"
+        "縦斬り", "横斬り", "下段斬り", "被弾", "パリィ", "キック"
     };
 }

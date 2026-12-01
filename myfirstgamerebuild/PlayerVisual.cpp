@@ -1,4 +1,4 @@
-﻿#include "PlayerVisual.h"
+#include "PlayerVisual.h"
 #include "HeroAnimationData.h"
 #include "HeroStyle.h"
 #include "GameConfig.h"
@@ -9,7 +9,7 @@ void PlayerVisual::Load(const char* resourceDirectory)
 {
     Unload(); // 重新加载前先释放旧纹理；窗口必须已创建
     const std::filesystem::path folder = std::filesystem::path(resourceDirectory) / "hero";
-    for (int i = 0; i < 12; ++i) // 依次加载编号0～11的动作图集
+    for (int i = 0; i < 13; ++i) // 依次加载编号0～12的动作图集
     {
         const auto& clip = HeroAnimationData::GetClip(i);
         heroTextures[i] = LoadTexture((folder / clip.file).string().c_str());
@@ -39,6 +39,7 @@ bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
     else if (state.hurtTimeLeft > 0.0f) motion = Motion::Hurt; // 死亡优先，其次显示本次受击
     else if (state.dashTimeLeft > 0) motion = Motion::Dash;
     else if (state.parryTimeLeft > 0.0f) motion = Motion::Parry; // 弹反时间没结束，显示挥盾
+    else if (state.kickTimeLeft > 0.0f) motion = Motion::Kick; // 高于普通攻击
     else if (state.attacking)
     {
         if (state.comboStep == 2)
@@ -85,6 +86,7 @@ bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
     else if (motion == Motion::Fall) animation = 8;
     else if (motion == Motion::Hurt) animation = 10; // 原作者自带的受击图
     else if (motion == Motion::Parry) animation = 11; // 弹反动作使用第11号盾牌图集
+    else if (motion == Motion::Kick) animation = 12; // 第13张图集为用户选定的踢击
     else if (motion == Motion::Dead) animation = 9; // 独立死亡动画，播放结束后保持倒地。
     else if (motion == Motion::Land) animation = 0; // 包内没有落地动画，回到待机。
     else if (motion == Motion::Dash) animation = 4;
@@ -105,6 +107,11 @@ bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
         {
             frame = clip.count - 1; // 超出帧数时保持最后一帧，不重新举盾
         }
+    }
+    else if (motion == Motion::Kick)
+    {
+        float elapsed = GameConfig::KickDuration - state.kickTimeLeft;
+        frame = std::clamp(static_cast<int>(elapsed / clip.seconds), 0, clip.count - 1);
     }
     else if (motion == Motion::Rise) frame = std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds));
     else if (motion == Motion::Fall) frame = std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds));
@@ -220,7 +227,7 @@ const char* PlayerVisual::GetMotionName() const
 {
     const char* names[] = {
      "Idle", "Walk", "Run", "Dash", "Rise", "Fall", "Land", "Dead",
-     "AttackChop", "AttackSlash", "AttackThrust", "Hurt", "Parry" // 调试名称与枚举顺序一致
+     "AttackChop", "AttackSlash", "AttackThrust", "Hurt", "Parry", "Kick" // 调试名称与枚举顺序一致
     }; // 名称顺序必须与Motion中的顺序一致
     return names[static_cast<int>(motion)];
 }

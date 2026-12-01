@@ -20,6 +20,8 @@ public:
     void SetLevel(LevelId level); // 只切换地图数据，不重复加载素材
     bool IsTutorial() const;
     bool HasEnemies() const;
+    bool HasBoss() const; // 当前只在原长地图末段放一个BOSS
+    Vector2 GetBossSpawn() const; // 返回身体矩形左上角，不是贴图画布左上角
     int GetEnemyCount() const; // 教学图两只、原地图一只；主循环按数量处理
     void UpdateTutorialCheckpoint(const Rectangle& player, bool grounded);
     Vector2 GetFallRespawnPoint() const; // 掉坑后回到最后安全点，不重开整局

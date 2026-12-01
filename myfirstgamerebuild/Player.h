@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "raylib.h"
 #include "GameConfig.h"
 #include "PlayerInput.h"
@@ -19,6 +19,11 @@ public:
     const Rectangle& GetBounds() const;
     int GetHealth() const;
     bool IsDead() const;
+    bool IsKicking() const; // 查询踢击是否还在进行
+    bool IsKickActive() const; // 只有腿伸出的短窗口允许打断施法
+    Rectangle GetKickBox() const; // 按发动时锁定的方向，取得当前踢击矩形
+    bool HasKickConnected() const { return kickConnected; }
+    void MarkKickConnected() { kickConnected = true; } // 同一次踢击只结算一次接触
     bool IsParrying() const; // 查询玩家当前是否处于弹反有效时间内，不修改玩家数据
     bool IsGrounded() const;
     float GetDashTimeLeft() const;
@@ -31,6 +36,9 @@ private:
         (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2,
         GameConfig::PlayerWidth, GameConfig::PlayerHeight };
     int playerHealth = GameConfig::PlayerMaxHealth;
+    float kickTimeLeft = 0.0f; // 成员变量跨帧保存，Reset/死亡/取消时清零
+    float kickDirection = 1.0f; // 踢击开始时锁定方向，过程中不转身
+    bool kickConnected = false;
     float parryTimeLeft = 0.0f; // 弹反有效时间还剩多少秒，0表示当前没有弹反
     float facingDirection = 1.0f;
     float velocityY = 0.0f;

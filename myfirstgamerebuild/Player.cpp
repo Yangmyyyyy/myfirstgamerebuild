@@ -1,4 +1,4 @@
-﻿#include "Player.h"
+#include "Player.h"
 #include "World.h"
 #include "Collision.h"
 #include "Combat.h"
@@ -57,23 +57,38 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         }
     }
 
+    if (kickTimeLeft > 0.0f)
+    {
+        kickTimeLeft -= deltaTime; // 先减少旧动作时间，再处理本帧的新输入
+        if (kickTimeLeft < 0.0f) kickTimeLeft = 0.0f;
+    }
     if (playerHealth <= 0)
     {
+        kickTimeLeft = 0.0f;
         parryTimeLeft = 0.0f; // 死亡后清除弹反
     }
-    else if (input.parryPressed && parryTimeLeft <= 0.0f)
+    else if (input.parryPressed && parryTimeLeft <= 0.0f && dashTimeLeft <= 0.0f)
     {
+        kickTimeLeft = 0.0f; // 弹反成功发动时，先关掉踢击判定，动作不叠加
         parryTimeLeft = GameConfig::ParryDuration; // 按K开启一次弹反，不要求敌人亮蓝光
         combat.Cancel(); // 弹反发动时，取消普通攻击和连击预约
     }
 
-    if (parryTimeLeft <= 0.0f)
+    if (playerHealth > 0 && input.kickPressed && kickTimeLeft <= 0.0f &&
+        parryTimeLeft <= 0.0f && dashTimeLeft <= 0.0f)
+    {
+        kickTimeLeft = GameConfig::KickDuration;
+        kickDirection = facingDirection;
+        kickConnected = false;
+        combat.Cancel(); // 踢击与冲刺/弹反一样，可以取消普通攻击和连击预约
+    }
+    if (parryTimeLeft <= 0.0f && kickTimeLeft <= 0.0f)
     {
         combat.TryStart(input.attackPressed, playerHealth > 0, dashTimeLeft, facingDirection);
         // 没在弹反时，才允许处理普通攻击输入
     }
-    if (playerHealth > 0 && !combat.IsAttacking() && parryTimeLeft <= 0.0f)
-        // 活着且没有攻击/弹反时，才接受移动、转向和跳跃输入
+    if (playerHealth > 0 && !combat.IsAttacking() && parryTimeLeft <= 0.0f && kickTimeLeft <= 0.0f)
+        // 活着且没有攻击/弹反/踢击时，才接受移动、转向和跳跃输入
     {
         if (input.jumpPressed &&
             (isGrounded || coyoteTimeLeft > 0 || airJumpsLeft > 0))
@@ -98,6 +113,9 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     }
     if (input.dashPressed && dashCooldown <= 0 && playerHealth > 0)
     {
+        kickTimeLeft = 0.0f; // 冲刺取消踢击，清掉它的生效窗口
+        parryTimeLeft = 0.0f; // 同一帧只保留一个高优先级动作；同时按C/K/L时C优先
+        directionX = 0.0f;
         dashStarted = true; // 冷却结束且活着，确实发动这次滑铲，才通知播放声音
         dashTimeLeft = GameConfig::DashDuration; // 设置冲刺持续时间
         dashCooldown = GameConfig::DashCooldown; // 设置冲刺冷却时间
@@ -155,6 +173,9 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
 void Player::Reset(Vector2 spawn)
 {
     playerHealth = GameConfig::PlayerMaxHealth; // 恢复已有复位规则，不重新加载图片
+    kickTimeLeft = 0.0f;
+    kickDirection = 1.0f;
+    kickConnected = false; // 重开/切图不沿用上一脚的命中记录
     parryTimeLeft = 0.0f; // 重开后清除上一局的弹反剩余时间
     player.x = spawn.x; // 从当前关卡取得出生坐标，教学图与正式图互不混用
     player.y = spawn.y;
@@ -180,6 +201,11 @@ void Player::TakeDamage(int amount)
     {
         playerHealth -= amount;
         if (playerHealth < 0) playerHealth = 0;
+        if (playerHealth == 0)
+        {
+            kickTimeLeft = 0.0f;
+            parryTimeLeft = 0.0f; // 致命伤当帧就清除，不能靠死亡后的Update才清理
+        }
         damageCooldown = GameConfig::DamageCooldown;
         hurtTimeLeft = playerHealth > 0 && amount > 0 ? GameConfig::PlayerHurtDuration : 0.0f;
         // 只有这次伤害通过无敌/冷却检查且未死亡，才触发原版受击姿势。
@@ -189,6 +215,21 @@ void Player::TakeDamage(int amount)
 const Rectangle& Player::GetBounds() const { return player; }
 int Player::GetHealth() const { return playerHealth; }
 bool Player::IsDead() const { return playerHealth <= 0; }
+bool Player::IsKicking() const { return kickTimeLeft > 0.0f; }
+bool Player::IsKickActive() const
+{
+    float elapsed = GameConfig::KickDuration - kickTimeLeft; // 已经过多久=总时长减剩余时间
+    bool reachedStart = elapsed >= GameConfig::KickActiveStart; // 比较当场产生true或false
+    bool beforeEnd = elapsed < GameConfig::KickActiveEnd;
+    return IsKicking() && reachedStart && beforeEnd; // 三个条件全成立才有踢击判定
+}
+Rectangle Player::GetKickBox() const
+{
+    Rectangle box = {player.x + player.width, player.y + player.height * 0.15f,
+        GameConfig::KickReach, player.height * 0.75f};
+    if (kickDirection < 0.0f) box.x = player.x - box.width;
+    return box; // 判定框跟随身体位置，但方向始终用发动时的方向
+}
 bool Player::IsParrying() const
 {
     return parryTimeLeft > 0.0f; // 剩余时间大于0返回true，否则返回false
@@ -218,6 +259,7 @@ PlayerVisualState Player::GetVisualState(bool running) const
     state.dashInvincibleTime = dashInvincibleTime;
     state.damageCooldown = damageCooldown;
     state.hurtTimeLeft = hurtTimeLeft; // 将真实受伤产生的外观计时交给PlayerVisual
+    state.kickTimeLeft = kickTimeLeft;
     state.parryTimeLeft = parryTimeLeft; // 把玩家的弹反剩余时间复制到外观信息中
     return state; // 只给外观一份快照，它不能通过这份数据改玩家
 }

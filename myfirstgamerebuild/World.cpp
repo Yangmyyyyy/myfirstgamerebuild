@@ -272,6 +272,13 @@ Vector2 World::GetPlayerSpawn() const
         (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2.0f}; // 原关卡出生点保持不变
 }
 
+bool World::HasBoss() const { return !IsTutorial(); }
+Vector2 World::GetBossSpawn() const
+{
+    return {GetWidth()-400.0f-GameConfig::BossBodyWidth/2.0f,
+        550.0f-GameConfig::BossBodyHeight}; // 原图脚底中心x2600、地面y550
+}
+
 Vector2 World::GetEnemySpawn(int index) const
 {
     if (IsTutorial())

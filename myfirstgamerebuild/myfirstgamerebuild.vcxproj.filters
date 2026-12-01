@@ -142,4 +142,5 @@
     <ClCompile Include="BossVisual.cpp" /><ClInclude Include="BossVisual.h" />
     <ClCompile Include="BossPreview.cpp" /><ClInclude Include="BossPreview.h" />
   </ItemGroup>
+  <ItemGroup><ClCompile Include="Boss.cpp" /><ClInclude Include="Boss.h" /></ItemGroup>
 </Project>

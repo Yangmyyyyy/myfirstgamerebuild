@@ -1,4 +1,4 @@
-﻿#pragma once // 防止头文件在一个编译单元内重复定义
+#pragma once // 防止头文件在一个编译单元内重复定义
 #include "raylib.h"
 
 // 主循环提供的“外观快照”：只告诉动画现在发生了什么，不负责修改玩法。
@@ -14,6 +14,7 @@ struct PlayerVisualState
     float dashTimeLeft = 0.0f;
     float dashInvincibleTime = 0.0f;
     float hurtTimeLeft = 0.0f; // 受击姿势剩余显示时间
+    float kickTimeLeft = 0.0f; // 真实玩法计时的副本，外观不自己发动踢击
     float parryTimeLeft = 0.0f; // 供动画模块读取的弹反剩余时间，0表示没有弹反
     float damageCooldown = 0.0f;
     bool attacking = false;     // 是否正在攻击，供动画模块选择攻击动作
@@ -41,9 +42,9 @@ public: // 外部使用这些函数；main不需要知道内部怎样截帧和�
 private: // 数据归对象自己管理，类外通过函数使用它们
     enum class Motion {
         Idle, Walk, Run, Dash, Rise, Fall, Land, Dead,
-        AttackChop, AttackSlash, AttackThrust, Hurt, Parry // 新增弹反动作值
+        AttackChop, AttackSlash, AttackThrust, Hurt, Parry, Kick // 新增踢击动作值，不改变旧动作编号
     };
-    Texture2D heroTextures[12] = {}; // 保存12张动作图集，下标0～11；第11号是盾牌弹反
+    Texture2D heroTextures[13] = {}; // 保存13张动作图集，下标0～12；11为弹反，12为踢击
     Shader paletteShader = {}; // 只负责外观颜色统一，不改原始图集
     bool paletteReady = false;
     int clothGainLocation = -1;

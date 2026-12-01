@@ -1,8 +1,9 @@
-﻿#pragma once
+#pragma once
 #include "raylib.h"
 #include <vector> // 保存本段已经命中过的敌人，支持多只同时在场
 class Player; // 前置声明：这里只需要知道有这个类型，避免头文件互相包含
 class Enemy;
+class Boss; // 这里只声明类型，实际受伤功能在Boss.cpp实现
 
 // 成功弹反当刻的表现通知：位置属于世界坐标，不保存玩家或敌人的引用。
 struct ParryImpact
@@ -28,6 +29,8 @@ public:
     Rectangle GetAttackBox(const Rectangle& player) const;
     void DrawAttackBox(const Player& player) const;
     bool ResolvePlayerAttack(const Player& player, Enemy& enemy);
+    bool ResolvePlayerAttack(const Player& player, Boss& boss); // 同名重载：Boss参数走BOSS的扣血规则
+    bool ResolvePlayerKick(Player& player, Boss& boss); // 只踢断施法前摇，不扣血、不弹反蓝光
     bool ResolveEnemyAttack(Player& player, Enemy& enemy); // 检查敌人挥刀，修改玩家血量和敌人命中记录
     // 两个Resolve都仅在实际扣血时返回true，主循环据此播放受击音效
 private:
@@ -35,6 +38,7 @@ private:
     float attackTimeLeft = 0.0f;
     float attackDirection = 1.0f;
     std::vector<const Enemy*> hitEnemies; // 只记对象地址，不复制敌人或纹理；新段/取消时清空
+    bool hasHitBoss = false; // 当前只有一个BOSS，每段攻击只允许伤它一次
     bool swingSoundPlayed = false; // 每一段只报告一次空挥音效，和是否命中分开记录
     int comboStep = 0;        // 当前攻击段数：0表示没有连击，1第一刀、2横劈、3下蹲横扫
     bool attackQueued = false; // 是否已经预约下一段攻击：初始没有预约
