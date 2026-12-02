@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "raylib.h"
+#include "KeyPrompts.h"
 
 // 单独保存标题界面输入，方便检查菜单，不混入玩家的战斗按键。
 struct TitleInput
@@ -28,6 +29,7 @@ public:
     void DrawDefeatMenu(int selectedOption) const; // 绘制失败菜单，参数表示当前选中哪一项
     Rectangle GetDefeatButtonBounds(int index) const; // 根据选项编号，返回对应按钮的矩形范围
     const Font& GetFont() const { return font; } // 游戏HUD复用同一份日文字体
+    const KeyPrompts& GetKeyPrompts() const { return keyPrompts; } // 与地图/开场共享同一份按键图集
     int GetSelectedButton() const { return selected; }
     bool IsShowingCredits() const { return showingCredits; }
     int GetRunnerFrame() const; // 只查询原地跑步的当前帧，不移动游戏玩家
@@ -37,6 +39,7 @@ private:
     void DrawPanel(Rectangle bounds) const;
     void DrawButton(Rectangle bounds, const char* label, bool selected) const;
     void DrawCentered(const char* text, Rectangle bounds, float size, Color color) const;
+    KeyPrompts keyPrompts;
     Texture2D background = {};
     Texture2D panel = {};
     Texture2D button = {};

@@ -1,4 +1,5 @@
 ﻿#pragma once
+class KeyPrompts; // 只声明类型，实际图标绘制在.cpp中调用
 #include "raylib.h"
 #include "GameConfig.h"
 #include <vector> // 各关卡可以拥有不同数量的平台
@@ -33,8 +34,8 @@ public:
     Vector2 GetEnemySpawn(int index = 0) const; // 当前关卡的敌人出生点
     Rectangle GetExitBounds() const; // 第一/二图右端出口；BOSS房返回空矩形
     const char* GetTutorialHint(float playerX) const; // 根据练习区域返回日文提示
-    void DrawTutorialGuides(const Font& font) const; // 固定世界坐标；在BeginMode2D内部绘制，不作为HUD
-    void DrawExit(const Font& font) const; // 在世界坐标中绘制第一/二图出口
+    void DrawTutorialGuides(const Font& font, const KeyPrompts& prompts) const; // 固定世界坐标；在BeginMode2D内部绘制，不作为HUD
+    void DrawExit(const Font& font, const KeyPrompts& prompts) const; // 在世界坐标中绘制第一/二图出口
     const std::vector<Rectangle>& GetPlatforms() const; // 只读地图，碰撞不能改平台
     float GetWidth() const;
     float GetHeight() const;

@@ -1,4 +1,4 @@
-# Visual Studio 本地缓存和个人设置
+﻿# Visual Studio 本地缓存和个人设置
 .vs/
 *.vcxproj.user
 
@@ -11,3 +11,6 @@ Release/
 packages/
 # Bringer of Death：许可禁止单独再分发原图，仅本机使用，公开代码仓库不收录PNG。
 myfirstgamerebuild/resources/boss/bringer_of_death/**/*.png
+
+# Vryell按键图集：原页禁止单独再分发，游戏本地使用，公开源码不收录原图。
+myfirstgamerebuild/resources/ui/keyboard/*.png

@@ -42,6 +42,7 @@ void TitleScreen::Load(const char* resourceDirectory)
 {
     Unload();
     const auto folder = std::filesystem::path(resourceDirectory);
+    keyPrompts.Load(resourceDirectory); // 先载入，所有界面只读取，不每帧重载
     background = LoadPixelTexture(folder / "title" / "meadow_reference.png");
     panel = LoadPixelTexture(folder / "title" / "20240707dragon9SlicesC.png", 2);
     button = LoadPixelTexture(folder / "title" / "20240707dragonHeaderB.png", 2);
@@ -189,13 +190,13 @@ void TitleScreen::Draw() const
     DrawButton(ButtonBounds(0),GameText::Start,selected==0);
     DrawButton(ButtonBounds(1),GameText::Credits,selected==1);
     DrawButton(ButtonBounds(2),GameText::Quit,selected==2);
-    DrawCentered(GameText::MenuHelp,{210,548,740,32},24,Ink);
+    keyPrompts.DrawCentered(font,GameText::MenuHelp,{580,520},24,Ink); // 图标与文字一起居中，和底部预览提示错开
     if (showingCredits)
     {
         DrawRectangleRec(screen,Fade(Ink,0.28f));
-        DrawPanel({176,180,648,368});
-        DrawCentered(GameText::CreditsTitle,{196,196,608,48},48,Ink);
-        int y=256;
+        DrawPanel({176,144,648,404});
+        DrawCentered(GameText::CreditsTitle,{196,158,608,48},48,Ink);
+        int y=218;
         for (const char* line : GameText::CreditsLines)
         {
             DrawTextEx(font,line,{218,static_cast<float>(y)},24,0,Ink);
@@ -232,6 +233,7 @@ void TitleScreen::DrawDefeatMenu(int selectedOption) const
 }
 void TitleScreen::Unload()
 {
+    keyPrompts.Unload();
     for (Texture2D* texture : { &background, &panel, &button, &runner })
     {
         if (texture->id != 0) UnloadTexture(*texture);

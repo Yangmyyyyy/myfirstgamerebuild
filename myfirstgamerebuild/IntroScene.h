@@ -1,4 +1,5 @@
-#pragma once
+﻿#pragma once
+class KeyPrompts; // 只声明类型，实际图标绘制在.cpp中调用
 #include "PlayerVisual.h"
 #include "BossVisual.h"
 class World;
@@ -21,7 +22,7 @@ public:
     void Unload();
     void Reset();
     void Update(float deltaTime, bool kickPressed);
-    void Draw(const World& world, const Font& font) const;
+    void Draw(const World& world, const Font& font, const KeyPrompts& prompts) const;
     IntroEvents ConsumeEvents();
     bool IsWaiting() const { return stage==IntroStage::WaitForKick; }
     bool IsFinished() const { return stage==IntroStage::Finished; }

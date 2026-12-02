@@ -334,12 +334,12 @@ int main()
         gameAudio.Update(audioScene,deltaTime); // 状态/伤害更新之后决定音乐；标题和死亡菜单也必须每帧补缓冲
 
         BeginDrawing();
-        if(screen==Screen::Intro)intro.Draw(world,title.GetFont());
-        else if (screen == Screen::BossPreview) bossPreview.Draw(world,title.GetFont());
+        if(screen==Screen::Intro)intro.Draw(world,title.GetFont(),title.GetKeyPrompts());
+        else if (screen == Screen::BossPreview) bossPreview.Draw(world,title.GetFont(),title.GetKeyPrompts());
         else if (screen == Screen::Title)
         {
             title.Draw();
-            DrawTextEx(title.GetFont(),GameText::BossPreviewHint,{20,566},24,0,{35,45,47,255});
+            title.GetKeyPrompts().Draw(title.GetFont(),GameText::BossPreviewHint,{20,564},24,{35,45,47,255});
         }
         else
         {
@@ -348,8 +348,8 @@ int main()
             BeginMode2D(camera.GetCamera());
             world.DrawDecorations(); // 在平台和角色后方，树根贴草地，人物始终清楚
             world.DrawPlatforms();
-            world.DrawTutorialGuides(title.GetFont()); // 与平台同一世界坐标，镜头移动时自然移出画面
-            world.DrawExit(title.GetFont()); // 第一/二图的世界坐标出口，第三BOSS房不画
+            world.DrawTutorialGuides(title.GetFont(),title.GetKeyPrompts()); // 与平台同一世界坐标，镜头移动时自然移出画面
+            world.DrawExit(title.GetFont(),title.GetKeyPrompts()); // 第一/二图的世界坐标出口，第三BOSS房不画
             if(world.HasBoss())boss.DrawSpell(player.GetBounds()); // 法术放在人物后方，底部贴脚底但不遮住角色
             for (int i=0; i<world.GetEnemyCount(); ++i) enemies[i].Draw();
             if(world.HasBoss())boss.Draw(); // BOSS画在玩家之前，命中反馈仍由真实状态决定

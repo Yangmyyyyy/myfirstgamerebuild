@@ -1,4 +1,5 @@
 ﻿#include "World.h"
+#include "KeyPrompts.h"
 #include "GameText.h" // 教学提示使用统一的日文文本
 #include <filesystem>
 #include <algorithm>
@@ -351,7 +352,7 @@ const char* World::GetTutorialHint(float playerX) const
     return GameText::TutorialExit;
 }
 
-void World::DrawExit(const Font& font) const
+void World::DrawExit(const Font& font, const KeyPrompts& prompts) const
 {
     if (!HasExit()) return;
     Rectangle exit = GetExitBounds();
@@ -360,14 +361,11 @@ void World::DrawExit(const Font& font) const
     DrawRectangle(static_cast<int>(exit.x+exit.width-4),450,4,100,{70,57,49,255});
     DrawRectangle(static_cast<int>(exit.x),450,static_cast<int>(exit.width),8,{132,184,186,255});
     DrawRectangleLinesEx(exit,2,{233,240,199,255});
-    const char* label = IsTutorial() ? "E" : GameText::BossArenaEntrance;
+    const char* label = IsTutorial() ? "{E}" : GameText::BossArenaEntrance;
     float size = IsTutorial() ? 48.0f : 24.0f;
-    float textWidth = MeasureTextEx(font,label,size,0).x;
+    float textWidth = prompts.Measure(font,label,size).x;
     float x = std::clamp(exit.x+exit.width/2-textWidth/2,20.0f,GetWidth()-textWidth-20.0f);
-    const Vector2 offsets[] = {{-2,0},{2,0},{0,-2},{0,2}};
-    for (Vector2 offset : offsets)
-        DrawTextEx(font,label,{x+offset.x,408+offset.y},size,0,{35,31,28,255});
-    DrawTextEx(font,label,{x,408},size,0,{255,230,157,255}); // 浅金加暗描边，树叶背景上仍能看清
+    prompts.Draw(font,label,{x,396},size,{255,230,157,255},true); // E也使用同一套按键图标
 }
 
 
@@ -388,7 +386,7 @@ void World::UpdateTutorialCheckpoint(const Rectangle& player, bool grounded)
 
 Vector2 World::GetFallRespawnPoint() const { return fallRespawnPoint; }
 
-void World::DrawTutorialGuides(const Font& font) const
+void World::DrawTutorialGuides(const Font& font, const KeyPrompts& prompts) const
 {
     if (!IsTutorial()) return; // 第二张地图不重复显示操作教学
     struct Guide
@@ -407,21 +405,16 @@ void World::DrawTutorialGuides(const Font& font) const
         {{3500,340},8,2}   // パリィ操作与蓝光时机，分两行更清楚
     };
     constexpr float size = 24.0f; // 和已打包的24点位图字体一致，不另用小号缩糊的文字
-    constexpr float lineSpacing = 34.0f;
-    constexpr Color outline = {35,31,28,255};
-    const Vector2 offsets[] = {{-2,0},{2,0},{0,-2},{0,2}};
+    constexpr float lineSpacing = 42.0f; // 图标画布高32，行间留10像素
     for (const Guide& guide : guides)
     {
         for (int row=0; row<guide.lineCount; ++row)
         {
             const char* text = GameText::WorldGuideLines[guide.firstLine+row];
-            float width = MeasureTextEx(font,text,size,0).x;
-            Vector2 position = {std::round(guide.position.x-width/2),guide.position.y+row*lineSpacing};
-            for (Vector2 offset : offsets)
-                DrawTextEx(font,text,{position.x+offset.x,position.y+offset.y},size,0,outline);
+            Vector2 center = {guide.position.x,guide.position.y+row*lineSpacing};
             bool keyInstruction = row == 0 || guide.firstLine+row == 1; // Shift是第1号文案，和A/D用同一淡金样式
             Color color = keyInstruction ? Color{255,230,157,255} : Color{248,246,226,255};
-            DrawTextEx(font,text,position,size,0,color); // 没有随时间或玩家坐标变化，文字固定悬在地图上
+            prompts.DrawCentered(font,text,center,size,color,true); // 图标和文字固定在世界坐标，不跟玩家移动
         }
     }
 }

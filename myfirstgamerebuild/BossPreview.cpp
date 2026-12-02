@@ -1,4 +1,5 @@
-#include "BossPreview.h"
+﻿#include "BossPreview.h"
+#include "KeyPrompts.h"
 #include "World.h"
 #include "CameraController.h"
 #include "GameText.h"
@@ -33,7 +34,7 @@ void BossPreview::Update(float deltaTime,const BossPreviewInput& input)
     visual.Update(deltaTime);
     PlayerVisualState state;state.grounded=true;referencePlayer.Update(deltaTime,state);
 }
-void BossPreview::Draw(const World& world,const Font& font) const
+void BossPreview::Draw(const World& world,const Font& font,const KeyPrompts& prompts) const
 {
     Rectangle reference={world.GetWidth()-990.0f,510,40,40};
     Vector2 feet={world.GetWidth()-650.0f,550.0f};
@@ -47,8 +48,8 @@ void BossPreview::Draw(const World& world,const Font& font) const
     DrawTextEx(font,GameText::BossPreviewTitle,{20,14},24,0,{255,230,157,255});
     const char* action=GameText::BossActionNames[static_cast<int>(visual.GetMotion())];
     DrawTextEx(font,TextFormat(GameText::BossPreviewStatus,action,visual.GetFrame()+1,visual.GetFrameCount()),{20,48},24,0,RAYWHITE);
-    DrawTextEx(font,GameText::BossPreviewHelp[0],{20,82},24,0,RAYWHITE);
-    DrawTextEx(font,GameText::BossPreviewHelp[1],{20,116},24,0,RAYWHITE);
+    prompts.Draw(font,GameText::BossPreviewHelp[0],{20,82},24,RAYWHITE);
+    prompts.Draw(font,GameText::BossPreviewHelp[1],{20,116},24,RAYWHITE);
     if(!visual.IsReady())
     {
         DrawRectangle(20,175,960,72,Fade(BLACK,0.8f));

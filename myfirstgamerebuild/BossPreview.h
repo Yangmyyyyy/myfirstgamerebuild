@@ -1,4 +1,5 @@
-#pragma once
+﻿#pragma once
+class KeyPrompts; // 只声明类型，实际图标绘制在.cpp中调用
 #include "BossVisual.h"
 #include "PlayerVisual.h"
 class World;
@@ -18,7 +19,7 @@ public:
     void Unload();
     void Reset();
     void Update(float deltaTime,const BossPreviewInput& input);
-    void Draw(const World& world,const Font& font) const;
+    void Draw(const World& world,const Font& font,const KeyPrompts& prompts) const;
 private:
     BossVisual visual;
     PlayerVisual referencePlayer; // 独立待机参照，不能改掉游戏中玩家正在播放的动作

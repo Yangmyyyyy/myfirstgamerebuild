@@ -1,4 +1,5 @@
 ﻿#include "IntroScene.h"
+#include "KeyPrompts.h"
 #include "World.h"
 #include "GameConfig.h"
 #include "GameText.h"
@@ -198,7 +199,7 @@ void IntroScene::UpdateVisuals(float seconds)
     heroVisual.Update(seconds,state);
     bossVisual.Update(seconds*(stage==IntroStage::BossEnter || stage==IntroStage::BossEscape?1.5f:1.0f));
 }
-void IntroScene::Draw(const World& world,const Font& font) const
+void IntroScene::Draw(const World& world,const Font& font,const KeyPrompts& prompts) const
 {
     ClearBackground(SKYBLUE);world.DrawBackground();
     Camera2D camera={{GameConfig::ScreenWidth/2.0f,GameConfig::ScreenHeight/2.0f},{500,300},0,GameConfig::CameraZoom};
@@ -216,9 +217,9 @@ void IntroScene::Draw(const World& world,const Font& font) const
     if(IsWaiting())
     {
         DrawRectangle(0,0,GameConfig::ScreenWidth,GameConfig::ScreenHeight,Fade(BLACK,PauseShade));
-        CenterText(font,GameText::IntroKickTitle,180,48,{255,230,157,255});
+        prompts.DrawCentered(font,GameText::IntroKickTitle,{500,180},48,{255,230,157,255});
         CenterText(font,GameText::IntroKickHint,248,24,RAYWHITE);
-        CenterText(font,GameText::IntroReturnTitle,560,24,{210,215,221,255});
+        prompts.DrawCentered(font,GameText::IntroReturnTitle,{500,554},24,{210,215,221,255});
     }
     if(stage==IntroStage::FadeOut || IsFinished())
         DrawRectangle(0,0,GameConfig::ScreenWidth,GameConfig::ScreenHeight,Fade(BLACK,IsFinished()?1.0f:std::min(1.0f,stageTime/FadeSeconds)));
