@@ -53,3 +53,7 @@ void EndingScene::Draw(const Font& font) const
         y += GameConfig::EndingCreditsLineHeight;
     }
 }
+
+// Day15复习：Phase是当前阶段，elapsed是这个阶段已经过去的秒数。
+// 淡黑结束时减去已用的淡黑时长，剩余小数时间继续用于字幕，避免帧率改变总时长。
+// 主循环暂停时不调用本Update，所以字幕位置和淡黑进度一起停止。

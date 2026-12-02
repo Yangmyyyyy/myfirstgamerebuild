@@ -96,3 +96,7 @@ void Hud::Draw(const Player& player, const Boss& boss, const PlayerVisual& visua
             visual.GetFrameCount(),player.IsGrounded(),GetFPS()),{20,110},24,0,BLACK);
     }
 }
+
+// Day15复习：health/maximum先转换成小数比值，再乘内部宽124像素。
+// 例如75/100得到0.75，红条宽93；std::clamp把异常比值限制在0到1。
+// Load在循环前读取资源，Draw逐帧读真实HP，Unload在CloseWindow之前释放资源。
