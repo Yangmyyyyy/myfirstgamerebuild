@@ -12,6 +12,7 @@ public:
     GameAudio& operator=(const GameAudio&) = delete; // 音频句柄不能复制后重复释放
     void Load(const char* resourceDirectory); // 先由main创建声音设备，再加载一次
     void Update(AudioScene scene, float deltaTime); // 每帧补流，并用真实秒数计循环前的间隔
+    void StopSlide(); // 开场时间停止时，擦土声也及时停止
     void PlaySlide(); // 只在滑铲成功发动的当帧调用一次
     void PlaySwing(); // 每段挥剑进入生效阶段时调用一次
     void PlayBossHit(); // 玩家武器接触声；BOSS自己的受击/死亡声由事件另播

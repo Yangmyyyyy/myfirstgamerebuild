@@ -60,6 +60,18 @@ namespace
     }
 }
 
+void World::DrawIntroPlatform(Rectangle platform) const
+{
+    if(terrainTexture.id==0){DrawRectangleRec(platform,BROWN);return;}
+    const Rectangle grass={0,0,240,24},soil={0,24,240,300};
+    for(float x=platform.x;x<platform.x+platform.width;x+=grass.width)
+        DrawTerrainPiece(terrainTexture,grass,{x,platform.y,grass.width,grass.height},platform);
+    for(float y=platform.y+grass.height;y<platform.y+platform.height;y+=soil.height)
+        for(float x=platform.x;x<platform.x+platform.width;x+=soil.width)
+            DrawTerrainPiece(terrainTexture,soil,{x,y,soil.width,soil.height},platform);
+    // 开场演员由脚本控制，不改正式地图的平台容器或碰撞数据。
+}
+
 void World::DrawPlatforms() const
 {
     for (const Rectangle& platform : platforms)

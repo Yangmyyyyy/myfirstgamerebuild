@@ -1,4 +1,4 @@
-#include "TitleScreen.h"
+﻿#include "TitleScreen.h"
 #include "GameConfig.h"
 #include "GameText.h"
 #include "HeroAnimationData.h"
@@ -63,6 +63,7 @@ void TitleScreen::Load(const char* resourceDirectory)
     for (const char* text : { GameText::Retry, GameText::ReturnTitle, GameText::TutorialName,
         GameText::TutorialMove, GameText::TutorialJump, GameText::TutorialDash,
         GameText::TutorialCombat, GameText::TutorialExit }) addText(text); // 新提示的日文字形也需要预先载入
+    for(const char* text:{GameText::IntroKickTitle,GameText::IntroKickHint,GameText::IntroReturnTitle})addText(text); // 开场新日文字形也要载入
     for (const char* text : GameText::WorldGuideLines) addText(text); // 地图提示的新日文字形也一并打进字体
     for (const char* text : GameText::CreditsLines) addText(text);
     for (const char* text : {GameText::BossPreviewTitle,GameText::BossPreviewHint,GameText::BossPreviewStatus,GameText::BossMissingAssets,GameText::BossHealthDebug,GameText::BossArenaEntrance}) addText(text);

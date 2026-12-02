@@ -143,4 +143,5 @@
     <ClCompile Include="BossPreview.cpp" /><ClInclude Include="BossPreview.h" />
   </ItemGroup>
   <ItemGroup><ClCompile Include="Boss.cpp" /><ClInclude Include="Boss.h" /></ItemGroup>
+  <ItemGroup><ClCompile Include="IntroScene.cpp"><Filter>源文件</Filter></ClCompile><ClInclude Include="IntroScene.h"><Filter>头文件</Filter></ClInclude></ItemGroup>
 </Project>

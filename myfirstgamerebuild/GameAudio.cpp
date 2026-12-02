@@ -96,6 +96,7 @@ void GameAudio::Update(AudioScene scene, float deltaTime)
     }
 }
 
+void GameAudio::StopSlide(){if(IsSoundValid(slide))StopSound(slide);}
 void GameAudio::PlaySlide()
 {
     if (IsSoundValid(slide)) PlaySound(slide); // 播放一次完整短音效，不在滑铲每帧重播

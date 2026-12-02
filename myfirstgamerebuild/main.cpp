@@ -14,6 +14,7 @@
 #include "ParryEffects.h"
 #include "BossPreview.h"
 #include "Boss.h"
+#include "IntroScene.h"
 #include <filesystem>
 #include <array> // 固定两只敌人，避免复制持有纹理的Enemy对象
 
@@ -39,6 +40,7 @@ int main()
     GameAudio gameAudio;
     BossPreview bossPreview;
     Boss boss; // 真实场景对象，和F2动作预览各自保存状态
+    IntroScene intro; // 开场独立演员，只负责演出，不结算正式战斗
     gameAudio.Load(resourceDir.string().c_str()); // 新BGM和战斗音效只加载一次
     for (Enemy& current : enemies) current.Load(resourceDir.string().c_str()); // 两个对象各加载一次，切图不重载
     world.Load(resourceDir.string().c_str()); // 窗口创建后才加载纹理
@@ -46,6 +48,7 @@ int main()
     boss.Load(resourceDir.string().c_str()); // 原素材只加载一次，重开不重复读图
     bossPreview.Load(resourceDir.string().c_str()); // 只加载五组非魔法动作，F2预览使用
     playerVisual.Load(resourceDir.string().c_str());
+    intro.Load(resourceDir.string().c_str());
     Sound uiFeedback = {};
     Sound footstepSound = {};
     Sound enemyFootstepSound = {};
@@ -63,7 +66,7 @@ int main()
     }
     TitleScreen title;
     title.Load(resourceDir.string().c_str());
-    enum class Screen { Title, Playing, BossPreview }; // 标题界面不推进战斗，不改变原来的战斗模块
+    enum class Screen { Title, Playing, BossPreview, Intro }; // 标题界面不推进战斗，不改变原来的战斗模块
     Screen screen = Screen::Title;
     Screen screenBeforePreview = Screen::Title; // 退出预览回到进入前的画面，不重开原战斗
     bool exitRequested = false;
@@ -81,7 +84,7 @@ int main()
     {
         float deltaTime = GetFrameTime(); // 本帧真实经过的秒数；已移除慢动作，不再乘时间倍率
         bool previewTransition = false;
-        if (IsKeyPressed(KEY_F2))
+        if (screen != Screen::Intro && IsKeyPressed(KEY_F2))
         {
             if (screen == Screen::BossPreview) screen = screenBeforePreview;
             else { screenBeforePreview = screen; screen = Screen::BossPreview; bossPreview.Reset(); }
@@ -92,7 +95,7 @@ int main()
             screen = screenBeforePreview;
             previewTransition = true;
         }
-        if (screen != Screen::BossPreview && IsKeyPressed(KEY_F3))
+        if (screen != Screen::BossPreview && screen != Screen::Intro && IsKeyPressed(KEY_F3))
         {
             world.SetLevel(LevelId::BossArena);
             resetEnemies();
@@ -123,9 +126,43 @@ int main()
                 resetEnemies();
                 camera.Update(player.GetBounds(), world.GetWidth(),world.IsBossArena()); // 首个游戏画面也使用正确镜头边界
                 combat.Cancel(); // 清除上一局的攻击和连击预约
-                screen = Screen::Playing; // 完成重置后，进入游戏
+                intro.Reset();
+                screen = Screen::Intro; // 标题开始先播开场，演出结束才进入第一张教学图
             }
             else if (action == TitleAction::Quit) exitRequested = true;
+        }
+        else if(screen==Screen::Intro)
+        {
+            if(IsKeyPressed(KEY_ESCAPE))
+            {
+                gameAudio.StopBossSounds();gameAudio.StopSlide();
+                screen=Screen::Title; // 可取消演出回标题，不能用其他按键跳过L教学
+            }
+            else
+            {
+                intro.Update(deltaTime,IsKeyPressed(KEY_L)); // 暂停期间仍每帧读取新的L
+                IntroEvents events=intro.ConsumeEvents();
+                if(events.heroStep && IsSoundValid(footstepSound))
+                {
+                    SetSoundVolume(footstepSound,runVolume);PlaySound(footstepSound);
+                }
+                if(events.bossStep)gameAudio.PlayBossStep();
+                if(events.slide)gameAudio.PlaySlide();
+                if(events.swing)gameAudio.PlaySwing();
+                if(events.hit){gameAudio.PlayBossHit();gameAudio.PlayBossHurt();}
+                if(intro.IsWaiting())
+                {
+                    gameAudio.StopBossSounds();gameAudio.StopSlide();
+                    if(IsSoundValid(footstepSound))StopSound(footstepSound);
+                }
+                if(intro.IsFinished())
+                {
+                    world.SetLevel(LevelId::Tutorial);
+                    player.Reset(world.GetPlayerSpawn());resetEnemies();combat.Cancel();
+                    camera.Update(player.GetBounds(),world.GetWidth(),world.IsBossArena());
+                    screen=Screen::Playing; // 主角完全跑出右侧并淡出后，才初始化第一图
+                }
+            }
         }
         else
         {
@@ -284,18 +321,21 @@ int main()
 
         AudioScene audioScene = AudioScene::Title;
         Screen musicScreen = screen == Screen::BossPreview ? screenBeforePreview : screen;
+        if(musicScreen==Screen::Intro)audioScene=AudioScene::Level; // 开场沿用第一图音乐，接图不断曲
         if (musicScreen == Screen::Playing)
         {
             if(world.IsBossArena())audioScene=player.IsDead()?AudioScene::BossDefeat:AudioScene::Boss;
             else audioScene=player.IsDead()?AudioScene::Defeat:AudioScene::Level;
         }
         bool bossBattleRunning=screen==Screen::Playing && world.HasBoss() && !player.IsDead();
-        if(!bossBattleRunning)gameAudio.StopBossSounds(); // 标题、动作预览和失败面板不残留动作声
-        gameAudio.SetBossCharging(bossBattleRunning && boss.GetState()==BossState::CastWindup);
+        if(!bossBattleRunning && screen!=Screen::Intro)gameAudio.StopBossSounds();
+        bool charging=screen==Screen::Intro?intro.IsCharging():bossBattleRunning && boss.GetState()==BossState::CastWindup;
+        gameAudio.SetBossCharging(charging); // 开场暂停时IsCharging为false，结束蓄力声
         gameAudio.Update(audioScene,deltaTime); // 状态/伤害更新之后决定音乐；标题和死亡菜单也必须每帧补缓冲
 
         BeginDrawing();
-        if (screen == Screen::BossPreview) bossPreview.Draw(world,title.GetFont());
+        if(screen==Screen::Intro)intro.Draw(world,title.GetFont());
+        else if (screen == Screen::BossPreview) bossPreview.Draw(world,title.GetFont());
         else if (screen == Screen::Title)
         {
             title.Draw();
@@ -342,6 +382,7 @@ int main()
         EndDrawing();
     }
 
+    intro.Unload(); // 演出演员先释放，窗口/声音设备此时还在
     boss.Unload(); // 真实场景BOSS与预览各释放自己的纹理
     bossPreview.Unload(); // 先释放预览模型，再关闭窗口
     title.Unload(); // 字体与菜单纹理在关闭窗口前释放

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "raylib.h"
 #include "GameConfig.h"
 #include <vector> // 各关卡可以拥有不同数量的平台
@@ -15,6 +15,7 @@ public:
     void DrawBackground() const; // 窗口坐标下先画远景
     void UpdateDecorations(float deltaTime); // 按实际经过秒数推进树的摇曳动画
     void DrawDecorations() const; // 在世界相机内、平台和人物之前画沿途装饰
+    void DrawIntroPlatform(Rectangle platform) const; // 开场平坦舞台，复用现有草土地块，仅绘制
     void DrawPlatforms() const;  // 镜头模式内画平台
     void Unload();
     void SetLevel(LevelId level); // 只切换地图数据，不重复加载素材

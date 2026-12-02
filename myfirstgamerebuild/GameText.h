@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 // 标题与界面文字集中在这里；用UTF-8编译，并由日文字体绘制。
 namespace GameText
@@ -36,6 +36,9 @@ namespace GameText
         "J：攻撃",
         "K：パリィ", "（敵の武器が光り始めたら押す）"
     };
+    inline constexpr const char* IntroKickTitle = "L：キック";
+    inline constexpr const char* IntroKickHint = "敵の詠唱を中断しよう！";
+    inline constexpr const char* IntroReturnTitle = "Esc：タイトルへ";
     inline constexpr const char* BossArenaEntrance = "E：ボスエリアへ";
     inline constexpr const char* BossHealthDebug = "ボスHP：%d / %d"; // 仅F1调试时显示
     inline constexpr const char* BossPreviewTitle = "ボス動作プレビュー（戦闘停止中）";
