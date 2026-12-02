@@ -61,6 +61,7 @@ Music& GameAudio::GetMusic(Track track)
 
 void GameAudio::Update(AudioScene scene, float deltaTime)
 {
+    if (paused) return; // 不推进淡出/循环间隔，也不重启被暂停的声音
     bool leavingVictory = bossVictory && scene != AudioScene::BossVictory;
     if (leavingVictory) ResetBossVictory();
     Track wanted=Track::Level;
@@ -146,6 +147,48 @@ void GameAudio::UpdateBossVictory(float deltaTime, bool changedTrack)
     }
 }
 
+std::array<Sound,17> GameAudio::GetEffects() const
+{
+    return {bossCharge,bossSpell,bossSwing,bossHurt,bossDeath,bossStep,victory,
+        slide,swing,hit,enemyHurt,playerHurt,parrySuccess,enemySwing,enemyAttackHit,playerJump,playerLand};
+}
+void GameAudio::SetPaused(bool value)
+{
+    if (paused == value) return;
+    paused = value;
+    Music& active = GetMusic(currentTrack);
+    auto effects = GetEffects();
+    if (paused)
+    {
+        resumeMusic = currentTrack != Track::None && IsMusicValid(active) && IsMusicStreamPlaying(active);
+        if (resumeMusic) PauseMusicStream(active);
+        for (size_t i=0;i<effects.size();++i)
+        {
+            resumeEffects[i] = IsSoundValid(effects[i]) && IsSoundPlaying(effects[i]);
+            if (resumeEffects[i]) PauseSound(effects[i]);
+        }
+    }
+    else
+    {
+        if (resumeMusic && IsMusicValid(active)) ResumeMusicStream(active);
+        for (size_t i=0;i<effects.size();++i)
+            if (resumeEffects[i] && IsSoundValid(effects[i])) ResumeSound(effects[i]);
+        resumeMusic = false;
+        resumeEffects = {};
+    }
+}
+void GameAudio::StopAllEffects()
+{
+    for (Sound effect : GetEffects()) if (IsSoundValid(effect)) StopSound(effect);
+    resumeEffects = {}; // 已清理的声音不能在解除暂停时又被恢复
+    bossCharging = false;
+}
+bool GameAudio::IsBossVictoryFinished() const
+{
+    return !paused && bossVictory && victoryPlayed &&
+        (!IsSoundValid(victory) || !IsSoundPlaying(victory));
+}
+
 void GameAudio::StopSlide(){if(IsSoundValid(slide))StopSound(slide);}
 void GameAudio::PlaySlide()
 {
@@ -215,6 +258,9 @@ void GameAudio::PlayParrySuccess()
 
 void GameAudio::Unload()
 {
+    paused = false;
+    resumeMusic = false;
+    resumeEffects = {};
     ResetBossVictory();
     if (IsSoundValid(victory)) UnloadSound(victory);
     victory = {};

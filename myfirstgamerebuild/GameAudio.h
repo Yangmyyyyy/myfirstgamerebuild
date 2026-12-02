@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "raylib.h"
+#include <array>
 
 enum class AudioScene { Title, Level, Defeat, Boss, BossDefeat, BossVictory }; // 前两图共用关卡曲；第三图使用独立BOSS曲
 
@@ -12,6 +13,9 @@ public:
     GameAudio& operator=(const GameAudio&) = delete; // 音频句柄不能复制后重复释放
     void Load(const char* resourceDirectory); // 先由main创建声音设备，再加载一次
     void Update(AudioScene scene, float deltaTime); // 每帧补流，并用真实秒数计循环前的间隔
+    void SetPaused(bool value); // 暂停/恢复音乐和当时正在播放的音效，计时也停止
+    void StopAllEffects(); // 返回标题/开始结尾前清理旧战斗声音
+    bool IsBossVictoryFinished() const; // 必须等实际音效结束，不用猜它有多少秒
     void StopSlide(); // 开场时间停止时，擦土声也及时停止
     void PlaySlide(); // 只在滑铲成功发动的当帧调用一次
     void PlaySwing(); // 每段挥剑进入生效阶段时调用一次
@@ -33,6 +37,10 @@ public:
     void Unload(); // 必须先释放，再由main关闭声音设备
 private:
     enum class Track { None, Title, Level, Boss };
+    std::array<Sound,17> GetEffects() const; // 只复制句柄用于遍历，所有权仍在GameAudio
+    bool paused = false;
+    bool resumeMusic = false;
+    std::array<bool,17> resumeEffects = {};
     Music& GetMusic(Track track); // 返回当前曲目的句柄，不复制音乐资源
     void UpdateBossVictory(float deltaTime, bool changedTrack); // 先淡出，再播放一次胜利声
     void ResetBossVictory(); // 离开胜利场景或重试时清理旧音效和计时

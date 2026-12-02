@@ -168,8 +168,8 @@
     <ClCompile Include="BossVisual.cpp" />
     <ClCompile Include="Boss.cpp" /><ClInclude Include="Boss.h" />
     <ClInclude Include="BossVisual.h" />
-    <ClCompile Include="BossPreview.cpp" />
-    <ClInclude Include="BossPreview.h" />
+
+
     <ClInclude Include="ParryEffects.h" />
     <ClInclude Include="Player.h" />
     <ClCompile Include="Player.cpp" />
@@ -210,4 +210,5 @@
   <ItemGroup><ClCompile Include="IntroScene.cpp" /><ClInclude Include="IntroScene.h" /></ItemGroup>
   <ItemGroup><ClInclude Include="KickMotion.h" /></ItemGroup>
   <ItemGroup><ClCompile Include="KeyPrompts.cpp" /><ClInclude Include="KeyPrompts.h" /></ItemGroup>
+  <ItemGroup><ClCompile Include="PauseMenu.cpp" /><ClInclude Include="PauseMenu.h" /><ClCompile Include="EndingScene.cpp" /><ClInclude Include="EndingScene.h" /></ItemGroup>
 </Project>

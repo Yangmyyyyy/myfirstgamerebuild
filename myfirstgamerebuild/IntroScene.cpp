@@ -219,7 +219,7 @@ void IntroScene::Draw(const World& world,const Font& font,const KeyPrompts& prom
         DrawRectangle(0,0,GameConfig::ScreenWidth,GameConfig::ScreenHeight,Fade(BLACK,PauseShade));
         prompts.DrawCentered(font,GameText::IntroKickTitle,{500,180},48,{255,230,157,255});
         CenterText(font,GameText::IntroKickHint,248,24,RAYWHITE);
-        prompts.DrawCentered(font,GameText::IntroReturnTitle,{500,554},24,{210,215,221,255});
+        prompts.DrawCentered(font,GameText::IntroMenuHint,{500,554},24,{210,215,221,255});
     }
     if(stage==IntroStage::FadeOut || IsFinished())
         DrawRectangle(0,0,GameConfig::ScreenWidth,GameConfig::ScreenHeight,Fade(BLACK,IsFinished()?1.0f:std::min(1.0f,stageTime/FadeSeconds)));

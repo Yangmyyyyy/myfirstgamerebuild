@@ -68,17 +68,15 @@ void TitleScreen::Load(const char* resourceDirectory)
         UnloadCodepoints(codes);
     };
     for (const char* text : { GameText::Title, GameText::Start, GameText::Credits, GameText::Quit,
-        GameText::Back, GameText::MenuHelp, GameText::CreditsTitle, GameText::CreditsHelp, GameText::Defeat, GameText::Restart,
+        GameText::Back, GameText::PauseQuestion, GameText::Yes, GameText::No, GameText::MenuHelp, GameText::CreditsTitle, GameText::CreditsHelp, GameText::Defeat, GameText::Restart,
         GameText::Health, GameText::EnemyHealth, GameText::Attacking, GameText::Controls, GameText::Debug }) addText(text);
     for (const char* text : { GameText::Retry, GameText::ReturnTitle, GameText::TutorialName,
         GameText::TutorialMove, GameText::TutorialJump, GameText::TutorialDash,
         GameText::TutorialCombat, GameText::TutorialExit }) addText(text); // 新提示的日文字形也需要预先载入
-    for(const char* text:{GameText::IntroKickTitle,GameText::IntroKickHint,GameText::IntroReturnTitle})addText(text); // 开场新日文字形也要载入
+    for(const char* text:{GameText::IntroKickTitle,GameText::IntroKickHint,GameText::IntroMenuHint})addText(text); // 开场新日文字形也要载入
     for (const char* text : GameText::WorldGuideLines) addText(text); // 地图提示的新日文字形也一并打进字体
     for (const char* text : GameText::CreditsLines) addText(text);
-    for (const char* text : {GameText::BossPreviewTitle,GameText::BossPreviewHint,GameText::BossPreviewStatus,GameText::BossMissingAssets,GameText::BossHealthDebug,GameText::BossArenaEntrance}) addText(text);
-    for (const char* text : GameText::BossPreviewHelp) addText(text);
-    for (const char* text : GameText::BossActionNames) addText(text);
+    for (const char* text : {GameText::BossMissingAssets,GameText::BossHealthDebug,GameText::BossArenaEntrance}) addText(text);
     for (const char* text : GameText::MotionNames) addText(text);
     // FONT_BITMAP直接生成不带灰色抗锯齿边缘的字形，放大后笔画清楚，不把小号灰边一起放大。
     int dataSize = 0;
@@ -239,6 +237,25 @@ Rectangle TitleScreen::GetDefeatButtonBounds(int index) const
     bounds.height = 64.0f; // 按钮高度
 
     return bounds; // 把算好的矩形交给调用处
+}
+void TitleScreen::ResetMenu()
+{
+    selected = 0;
+    showingCredits = false;
+    creditsScroll = 0.0f;
+    runTime = 0.0f;
+}
+Rectangle TitleScreen::GetPauseButtonBounds(int index) const
+{
+    return GetDefeatButtonBounds(index); // 复用两行按钮的现有布局，点击与绘制读同一矩形
+}
+void TitleScreen::DrawPauseMenu(int selectedOption) const
+{
+    DrawRectangle(0,0,GameConfig::ScreenWidth,GameConfig::ScreenHeight,Fade(BLACK,0.50f));
+    DrawPanel({240,172,520,310});
+    DrawCentered(GameText::PauseQuestion,{260,190,480,72},48,Ink);
+    DrawButton(GetPauseButtonBounds(0),GameText::Yes,selectedOption==0);
+    DrawButton(GetPauseButtonBounds(1),GameText::No,selectedOption==1);
 }
 void TitleScreen::DrawDefeatMenu(int selectedOption) const
 {

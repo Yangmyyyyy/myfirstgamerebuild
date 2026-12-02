@@ -27,6 +27,9 @@ public:
     void Unload(); // 关闭窗口前释放，避免纹理和字体泄漏
     TitleAction Update(float deltaTime, const TitleInput& input);
     void Draw() const;
+    void ResetMenu(); // 返回标题时复位选项，不重新加载字体/图片
+    void DrawPauseMenu(int selectedOption) const;
+    Rectangle GetPauseButtonBounds(int index) const;
     void DrawDefeatMenu(int selectedOption) const; // 绘制失败菜单，参数表示当前选中哪一项
     Rectangle GetDefeatButtonBounds(int index) const; // 根据选项编号，返回对应按钮的矩形范围
     const Font& GetFont() const { return font; } // 游戏HUD复用同一份日文字体

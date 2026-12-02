@@ -54,6 +54,9 @@ namespace GameConfig
     constexpr float StageBgmVolume = 0.22f;
     constexpr float BossBgmVolume = 0.20f;
     constexpr float BossVictoryFadeDuration = 2.0f; // 击败BOSS后，用2秒把房间BGM降到0
+    constexpr float EndingFadeDuration = 1.2f; // 胜利音效完整结束后，再用1.2秒把画面变黑
+    constexpr float EndingCreditsSpeed = 45.0f; // 制作名单每秒向上移动45屏幕像素
+    constexpr float EndingCreditsLineHeight = 32.0f;
     constexpr float BossVictoryVolume = 0.80f; // BGM完全淡出后，胜利音效只播放一次
     constexpr float BossChargeVolume = 0.90f;
     constexpr float BossSpellVolume = 1.00f;

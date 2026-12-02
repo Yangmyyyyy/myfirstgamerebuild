@@ -69,18 +69,13 @@ namespace GameText
     };
     inline constexpr const char* IntroKickTitle = "{L}：キック";
     inline constexpr const char* IntroKickHint = "敵の詠唱を中断しよう！";
-    inline constexpr const char* IntroReturnTitle = "{Esc}：タイトルへ";
+    inline constexpr const char* IntroMenuHint = "{Esc}：メニュー";
     inline constexpr const char* BossArenaEntrance = "{E}：ボスエリアへ";
     inline constexpr const char* BossHealthDebug = "ボスHP：%d / %d"; // 仅F1调试时显示
-    inline constexpr const char* BossPreviewTitle = "ボス動作プレビュー（戦闘停止中）";
-    inline constexpr const char* BossPreviewHint = "{F2}：動作プレビュー　{F3}：ボスエリア（{L}：キック）";
-    inline constexpr const char* BossPreviewStatus = "動作：%s　コマ：%d / %d";
-    inline constexpr const char* BossPreviewHelp[] = {
-        "{1}：待機　{2}：歩行　{3}：攻撃　{4}：被弾　{5}：死亡",
-        "{A} / {D}：向き　{Space}：再生し直す　{F2} / {Esc}：もどる"
-    };
-    inline constexpr const char* BossActionNames[] = {"待機","歩行","攻撃","被弾","死亡"};
     inline constexpr const char* BossMissingAssets = "ボス素材がありません。resources/boss の説明を確認してください。";
+    inline constexpr const char* PauseQuestion = "タイトルに戻りますか？";
+    inline constexpr const char* Yes = "はい";
+    inline constexpr const char* No = "いいえ";
     inline constexpr const char* Defeat = "倒れました";
     inline constexpr const char* Restart = "{R}キーで再挑戦 / {Enter}でタイトルへ"; // 日语：R重新挑战，Enter返回标题
     inline constexpr const char* Retry = "再挑戦"; // 重新挑战按钮
