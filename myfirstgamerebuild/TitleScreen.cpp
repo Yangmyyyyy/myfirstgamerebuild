@@ -10,6 +10,14 @@
 namespace
 {
     constexpr Color Ink = { 39, 43, 70, 255 };
+    constexpr Rectangle CreditsView = {192,178,608,250}; // 正文裁切区，滚动文字不能盖住标题/按钮
+    constexpr Rectangle CreditsBack = {372,486,256,56}; // 绘制和鼠标点击共用同一矩形
+    constexpr float CreditsLineHeight = 28.0f;
+    float MaxCreditsScroll()
+    {
+        constexpr int count = sizeof(GameText::CreditsLines) / sizeof(GameText::CreditsLines[0]);
+        return std::max(0.0f,count * CreditsLineHeight - CreditsView.height);
+    }
     // 用户提供的背景是带外框的截图；绘制时只取内部草原，原PNG原样保留。
     constexpr Rectangle MeadowSource = { 55, 180, 2701, 1518 };
     Texture2D LoadPixelTexture(const std::filesystem::path& path, int scale = 1)
@@ -31,6 +39,7 @@ TitleInput ReadTitleInput()
     input.down = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S);
     input.confirm = IsKeyPressed(KEY_ENTER);
     input.back = IsKeyPressed(KEY_ESCAPE);
+    input.scroll = GetMouseWheelMove();
     Vector2 movement = GetMouseDelta();
     input.pointerMoved = movement.x != 0 || movement.y != 0;
     input.pointerPressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
@@ -59,7 +68,7 @@ void TitleScreen::Load(const char* resourceDirectory)
         UnloadCodepoints(codes);
     };
     for (const char* text : { GameText::Title, GameText::Start, GameText::Credits, GameText::Quit,
-        GameText::Back, GameText::MenuHelp, GameText::CreditsTitle, GameText::Defeat, GameText::Restart,
+        GameText::Back, GameText::MenuHelp, GameText::CreditsTitle, GameText::CreditsHelp, GameText::Defeat, GameText::Restart,
         GameText::Health, GameText::EnemyHealth, GameText::Attacking, GameText::Controls, GameText::Debug }) addText(text);
     for (const char* text : { GameText::Retry, GameText::ReturnTitle, GameText::TutorialName,
         GameText::TutorialMove, GameText::TutorialJump, GameText::TutorialDash,
@@ -107,8 +116,11 @@ TitleAction TitleScreen::Update(float deltaTime, const TitleInput& input)
     runTime = std::fmod(runTime + deltaTime, GameConfig::RunAnimationCycle); // 只换跑步帧，位置固定
     if (showingCredits)
     {
-        Rectangle back = { 372, 462, 256, 64 };
-        if (input.back || input.confirm || (input.pointerPressed && CheckCollisionPointRec(input.pointer, back)))
+        float movement = -input.scroll * 56.0f; // 滚轮向下时，正文向上移动
+        if (input.down) movement += CreditsLineHeight;
+        if (input.up) movement -= CreditsLineHeight;
+        creditsScroll = std::clamp(creditsScroll + movement,0.0f,MaxCreditsScroll());
+        if (input.back || input.confirm || (input.pointerPressed && CheckCollisionPointRec(input.pointer, CreditsBack)))
             showingCredits = false;
         return TitleAction::None; // 返回说明页不同时发动开始/退出
     }
@@ -126,7 +138,7 @@ TitleAction TitleScreen::Update(float deltaTime, const TitleInput& input)
     }
     if (!input.confirm && !clicked) return TitleAction::None;
     if (selected == 0) return TitleAction::Start;
-    if (selected == 1) { showingCredits = true; return TitleAction::None; }
+    if (selected == 1) { showingCredits = true; creditsScroll = 0.0f; return TitleAction::None; }
     return TitleAction::Quit;
 }
 
@@ -194,15 +206,28 @@ void TitleScreen::Draw() const
     if (showingCredits)
     {
         DrawRectangleRec(screen,Fade(Ink,0.28f));
-        DrawPanel({176,144,648,404});
-        DrawCentered(GameText::CreditsTitle,{196,158,608,48},48,Ink);
-        int y=218;
+        DrawPanel({160,96,680,464});
+        DrawCentered(GameText::CreditsTitle,{180,110,640,48},48,Ink);
+        BeginScissorMode(static_cast<int>(CreditsView.x),static_cast<int>(CreditsView.y),
+            static_cast<int>(CreditsView.width),static_cast<int>(CreditsView.height));
+        float y = CreditsView.y - creditsScroll;
         for (const char* line : GameText::CreditsLines)
         {
-            DrawTextEx(font,line,{218,static_cast<float>(y)},24,0,Ink);
-            y+=25;
+            DrawTextEx(font,line,{CreditsView.x,std::round(y)},24,0,Ink);
+            y += CreditsLineHeight;
         }
-        DrawButton({372,462,256,64},GameText::Back,true);
+        EndScissorMode();
+        float maximum = MaxCreditsScroll();
+        if (maximum > 0.0f)
+        {
+            float thumbHeight = std::max(24.0f,CreditsView.height * CreditsView.height /
+                (maximum + CreditsView.height));
+            float thumbY = CreditsView.y + creditsScroll / maximum * (CreditsView.height-thumbHeight);
+            DrawRectangleRec({812,CreditsView.y,4,CreditsView.height},Fade(Ink,0.15f));
+            DrawRectangleRec({812,thumbY,4,thumbHeight},Fade(Ink,0.65f));
+        }
+        keyPrompts.DrawCentered(font,GameText::CreditsHelp,{500,440},24,Ink);
+        DrawButton(CreditsBack,GameText::Back,true);
     }
 }
 Rectangle TitleScreen::GetDefeatButtonBounds(int index) const
@@ -234,6 +259,7 @@ void TitleScreen::DrawDefeatMenu(int selectedOption) const
 void TitleScreen::Unload()
 {
     keyPrompts.Unload();
+    creditsScroll = 0.0f;
     for (Texture2D* texture : { &background, &panel, &button, &runner })
     {
         if (texture->id != 0) UnloadTexture(*texture);

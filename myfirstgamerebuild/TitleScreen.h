@@ -9,6 +9,7 @@ struct TitleInput
     bool down = false;
     bool confirm = false;
     bool back = false;
+    float scroll = 0.0f; // 鼠标滚轮只供制作信息页滚动，不改菜单选中项
     bool pointerMoved = false;
     bool pointerPressed = false;
     Vector2 pointer = { -1, -1 };
@@ -32,6 +33,7 @@ public:
     const KeyPrompts& GetKeyPrompts() const { return keyPrompts; } // 与地图/开场共享同一份按键图集
     int GetSelectedButton() const { return selected; }
     bool IsShowingCredits() const { return showingCredits; }
+    float GetCreditsScroll() const { return creditsScroll; } // 读取滚动位置，供布局检查
     int GetRunnerFrame() const; // 只查询原地跑步的当前帧，不移动游戏玩家
 
 private:
@@ -48,4 +50,5 @@ private:
     int selected = 0;
     float runTime = 0.0f;
     bool showingCredits = false;
+    float creditsScroll = 0.0f; // 跨帧保存说明页已向下滚动多少像素
 };

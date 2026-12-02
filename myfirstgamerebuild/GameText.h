@@ -10,17 +10,47 @@ namespace GameText
     inline constexpr const char* Back = "もどる";
     inline constexpr const char* MenuHelp = "{Up} / {Down}・ {W}・{S}：選択    {Enter}：決定";
     inline constexpr const char* CreditsTitle = "制作・素材";
+    // 按用户素材清单署名；未明确的作者保留“用户提供”，不猜测补全。
     inline constexpr const char* CreditsLines[] = {
         "企画・プログラム：Yangmyyyyy",
         "実装・調整の補助：OpenAI Codex",
-        "画面素材：Tiny RPG - Dragon Regalia GUI",
-        "素材作者：Gabriel 'tiopalada' Lima / CC0",
-        "効果音：Kenney / CC0",
+        "",
+        "ビジュアル",
+        "主役：FreeKnight（ユーザー提供）",
+        "ゴブリン・背景・地形：ユーザー提供素材",
+        "ボス：Bringer Of Death (Free) / Clembod",
+        "木・装飾：Tree Animated / ToffeeCraft",
+        "",
+        "UI・書体",
+        "タイトルUI：Tiny RPG - Dragon Regalia GUI",
+        "作者：Gabriel 'tiopalada' Lima",
+        "UI素材：Dark Ages UI / Hypnobius",
+        "キー：Controller & Keyboard Icons / Vryell",
         "書体：DotGothic16 / SIL OFL 1.1",
-        "騎士・背景：ユーザー提供素材",
-        "ボス：Bringer of Death / Clembod",
-        "キーアイコン：Vryell"
+        "",
+        "音楽",
+        "タイトル：Sketchbook 2024-11-20",
+        "Abstraction / Music Loop Bundle",
+        "第1・第2ステージ：魔王魂「ファンタジー02」",
+        "ボス：魔王魂「ファンタジー11」",
+        "作曲：森田交一",
+        "",
+        "効果音",
+        "足音・UI：Kenney",
+        "Impact Sounds / Interface Sounds（CC0）",
+        "武器命中：Karim Nessim / Pixabay",
+        "剣の空振り：Dravsass dot com / Pixabay",
+        "ゴブリンの短剣：i dont know / Pixabay",
+        "ボスの詠唱・魔法：Yodguard / Pixabay",
+        "ボス被弾：Driken Stan / Pixabay",
+        "被弾・パリィ・ジャンプ・着地：",
+        "freesound_community / Pixabay",
+        "ボス死亡・勝利：freesound_community / Pixabay",
+        "その他の音素材：ユーザー提供",
+        "",
+        "素材の一部は本作用に加工しています。"
     };
+    inline constexpr const char* CreditsHelp = "ホイール / {Up} {Down}：スクロール";
     inline constexpr const char* TutorialName = "操作練習";
     inline constexpr const char* TutorialMove = "{A} / {D} で移動。{Shift} を押しながら走る";
     inline constexpr const char* TutorialJump = "{Space} でジャンプ。空中でもう一度押すと二段ジャンプ";
