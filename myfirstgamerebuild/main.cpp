@@ -65,6 +65,8 @@ int main()
         enemyFootstepSound = LoadSound((resourceDir / "audio" / "enemy_footstep.ogg").string().c_str());
         if (IsSoundValid(enemyFootstepSound)) SetSoundVolume(enemyFootstepSound, enemyFootstepVolume);
     }
+    Hud hud;
+    hud.Load(resourceDir.string().c_str()); // HUD纹理只加载一次，和角色资源一样在窗口创建后准备
     TitleScreen title;
     title.Load(resourceDir.string().c_str());
     enum class Screen { Title, Playing, Intro, Ending }; // 标题界面不推进战斗，不改变原来的战斗模块
@@ -395,7 +397,7 @@ int main()
                 }
             }
             EndMode2D();
-            DrawHud(player, enemy, combat, playerVisual, world, showCollision, title.GetFont()); // 界面固定在窗口上
+            hud.Draw(player, boss, playerVisual, world, showCollision, title.GetFont()); // 界面固定在窗口上
             if (player.IsDead()) // 玩家死亡后，才显示失败菜单
             {
                 title.DrawDefeatMenu(defeatSelectedOption); // 把当前选中项传给绘制函数
@@ -408,6 +410,7 @@ int main()
 
     intro.Unload(); // 演出演员先释放，窗口/声音设备此时还在
     boss.Unload(); // 释放正式BOSS纹理
+    hud.Unload(); // 头像、边框与空框Shader在窗口关闭前释放
     title.Unload(); // 字体与菜单纹理在关闭窗口前释放
     for (Enemy& current : enemies) current.Unload(); // 每份纹理各释放一次，再关闭窗口
     playerVisual.Unload(); // 在CloseWindow之前释放GPU资源

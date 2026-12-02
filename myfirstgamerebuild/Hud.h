@@ -1,10 +1,27 @@
 ﻿#pragma once
-#include "raylib.h" // Font由主循环传入，HUD不重复加载字体
+#include "raylib.h"
 class Player;
-class Enemy;
-class Combat;
+class Boss;
 class PlayerVisual;
 class World;
-// HUD没有需要长期保存的数据，用普通函数即可，不必每个文件都造一个class。
-void DrawHud(const Player& player, const Enemy& enemy, const Combat& combat,
-    const PlayerVisual& visual, const World& world, bool showCollision, const Font& font);
+
+// HUD现在持有头像/边框纹理，因此在原Hud模块内统一加载、绘制和释放。
+class Hud
+{
+public:
+    Hud() = default;
+    Hud(const Hud&) = delete;
+    Hud& operator=(const Hud&) = delete;
+    void Load(const char* resourceDirectory);
+    void Unload();
+    void Draw(const Player& player, const Boss& boss, const PlayerVisual& visual,
+        const World& world, bool showCollision, const Font& font) const;
+private:
+    void DrawHealthBar(Vector2 position, int health, int maximum) const;
+    void DrawBossFrame(Rectangle destination) const;
+    Texture2D portraitFrame = {};
+    Texture2D healthFrame = {};
+    Texture2D bossFrame = {};
+    Texture2D hero = {};
+    Shader emptyFrameShader = {}; // 绘制时去掉方框蓝底，原PNG不改。
+};
