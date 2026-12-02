@@ -8,7 +8,7 @@ namespace GameConfig
     // 前三帧占一半时间蓄力，第4/5帧快速伸腿，第6～8帧保持踢出姿势。
     constexpr float KickActiveStart = KickDuration * 0.63f; // 第6帧腿完全伸出时生效
     constexpr float KickActiveEnd = KickDuration; // 保持到踢出动作结束，同一脚仍只结算一次
-    constexpr float KickReach = 44.0f; // 身体前方的踢击范围，单位为世界像素
+    constexpr float KickReach = 44.0f; // 身体之外向前延伸44像素，踢击框还包含完整身体
     constexpr float KickStepDistance = 48.0f; // 踢击向前踏出48像素，判定框随身体一起移动
     constexpr float KickStepStart = KickDuration * 0.18f; // 先抬腿，再开始向前发力
     constexpr float KickStepEnd = KickDuration * 0.70f; // 接近完全踢出时完成前踏

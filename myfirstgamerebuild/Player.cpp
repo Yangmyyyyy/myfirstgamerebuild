@@ -249,10 +249,13 @@ bool Player::IsKickActive() const
 }
 Rectangle Player::GetKickBox() const
 {
-    Rectangle box = {player.x + player.width, player.y + player.height * 0.15f,
-        GameConfig::KickReach, player.height * 0.75f};
-    if (kickDirection < 0.0f) box.x = player.x - box.width;
-    return box; // 判定框跟随身体位置，但方向始终用发动时的方向
+    // 包含完整身体，再向踢出的方向延伸44像素，避免贴身重叠时漏判。
+    Rectangle box = {player.x, player.y, player.width + GameConfig::KickReach, player.height};
+    if (kickDirection < 0.0f)
+    {
+        box.x = player.x - GameConfig::KickReach; // 左踢时向左扩展，右边仍覆盖身体右沿
+    }
+    return box; // 跟随身体位置；方向仍使用发动瞬间锁定的kickDirection
 }
 bool Player::IsParrying() const
 {
