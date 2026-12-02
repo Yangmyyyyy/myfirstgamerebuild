@@ -1,0 +1,10 @@
+﻿{
+  "source": "胜利音效.mp3",
+  "file": "boss_victory.mp3",
+  "copied_unchanged": true,
+  "sha256": "02ba23f3c3b9f6c3c5b1935d8115b418d9d82ec87a914b27ac03d47b3043203f",
+  "decoded_duration_seconds": 3.504,
+  "fade_seconds": 2.0,
+  "repeat": false,
+  "volume": 0.8
+}

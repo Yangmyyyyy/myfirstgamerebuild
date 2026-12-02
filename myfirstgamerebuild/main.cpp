@@ -324,7 +324,12 @@ int main()
         if(musicScreen==Screen::Intro)audioScene=AudioScene::Level; // 开场沿用第一图音乐，接图不断曲
         if (musicScreen == Screen::Playing)
         {
-            if(world.IsBossArena())audioScene=player.IsDead()?AudioScene::BossDefeat:AudioScene::Boss;
+            if (world.IsBossArena())
+            {
+                if (player.IsDead()) audioScene = AudioScene::BossDefeat;
+                else if (boss.IsDead()) audioScene = AudioScene::BossVictory; // 伤害结算之后读取，击败当帧开始淡出
+                else audioScene = AudioScene::Boss;
+            }
             else audioScene=player.IsDead()?AudioScene::Defeat:AudioScene::Level;
         }
         bool bossBattleRunning=screen==Screen::Playing && world.HasBoss() && !player.IsDead();

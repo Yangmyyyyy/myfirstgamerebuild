@@ -53,6 +53,8 @@ namespace GameConfig
     constexpr float TitleBgmVolume = 0.28f;
     constexpr float StageBgmVolume = 0.22f;
     constexpr float BossBgmVolume = 0.20f;
+    constexpr float BossVictoryFadeDuration = 2.0f; // 击败BOSS后，用2秒把房间BGM降到0
+    constexpr float BossVictoryVolume = 0.80f; // BGM完全淡出后，胜利音效只播放一次
     constexpr float BossChargeVolume = 0.90f;
     constexpr float BossSpellVolume = 1.00f;
     constexpr float BossSwingVolume = 1.00f;

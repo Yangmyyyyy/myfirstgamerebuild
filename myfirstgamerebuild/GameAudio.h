@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "raylib.h"
 
-enum class AudioScene { Title, Level, Defeat, Boss, BossDefeat }; // 前两图共用关卡曲；第三图使用独立BOSS曲
+enum class AudioScene { Title, Level, Defeat, Boss, BossDefeat, BossVictory }; // 前两图共用关卡曲；第三图使用独立BOSS曲
 
 // 负责标题/关卡/BOSS三首BGM及战斗音效；UI和脚步仍由main播放。
 class GameAudio
@@ -34,6 +34,14 @@ public:
 private:
     enum class Track { None, Title, Level, Boss };
     Music& GetMusic(Track track); // 返回当前曲目的句柄，不复制音乐资源
+    void UpdateBossVictory(float deltaTime, bool changedTrack); // 先淡出，再播放一次胜利声
+    void ResetBossVictory(); // 离开胜利场景或重试时清理旧音效和计时
+    bool bossVictory = false;
+    bool victoryPlayed = false;
+    float victoryFadeTimeLeft = 0.0f;
+    float victoryFadeStartVolume = 0.0f;
+    float currentMusicVolume = 0.0f; // 记住当前BGM响度，淡出从这里开始
+    Sound victory = {};
     Track currentTrack = Track::None;
     bool waitingForLoop = false; // 音乐播完后，先等待而不是立即循环
     float loopWaitLeft = 0.0f; // 循环前还要等待多少现实秒

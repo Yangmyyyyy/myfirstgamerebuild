@@ -1,6 +1,7 @@
 ﻿#include "GameAudio.h"
 #include "GameConfig.h"
 #include <filesystem>
+#include <algorithm> // 计时最低归零，避免音量变为负数
 #include <initializer_list> // 遍历几项音效句柄，不转移它们的所有权
 
 void GameAudio::Load(const char* resourceDirectory)
@@ -13,6 +14,8 @@ void GameAudio::Load(const char* resourceDirectory)
     levelMusic = LoadMusicStream((audio/"bgm_stages.mp3").string().c_str());
     bossMusic=LoadMusicStream((audio/"bgm_boss.mp3").string().c_str());
     bossMusic.looping=false;
+    victory = LoadSound((audio/"boss_victory.mp3").string().c_str());
+    if (IsSoundValid(victory)) SetSoundVolume(victory,GameConfig::BossVictoryVolume);
     bossCharge=LoadSound((audio/"boss_charge.wav").string().c_str());
     bossSpell=LoadSound((audio/"boss_spell.wav").string().c_str());
     bossSwing=LoadSound((audio/"boss_swing.wav").string().c_str());
@@ -58,10 +61,13 @@ Music& GameAudio::GetMusic(Track track)
 
 void GameAudio::Update(AudioScene scene, float deltaTime)
 {
+    bool leavingVictory = bossVictory && scene != AudioScene::BossVictory;
+    if (leavingVictory) ResetBossVictory();
     Track wanted=Track::Level;
     if(scene==AudioScene::Title)wanted=Track::Title;
-    else if(scene==AudioScene::Boss || scene==AudioScene::BossDefeat)wanted=Track::Boss;
-    if (wanted != currentTrack)
+    else if(scene==AudioScene::Boss || scene==AudioScene::BossDefeat || scene==AudioScene::BossVictory)wanted=Track::Boss;
+    bool changedTrack = wanted != currentTrack;
+    if (changedTrack || leavingVictory) // 胜利后原曲已停止，同图重试也必须重新启动
     {
         if (IsMusicValid(titleMusic)) StopMusicStream(titleMusic);
         if (IsMusicValid(levelMusic)) StopMusicStream(levelMusic);
@@ -72,12 +78,18 @@ void GameAudio::Update(AudioScene scene, float deltaTime)
         waitingForLoop = false; // 切到另一首曲目时立即播，不继承旧曲的等待
         loopWaitLeft = 0.0f;
     }
+    if (scene == AudioScene::BossVictory)
+    {
+        UpdateBossVictory(deltaTime,changedTrack);
+        return; // 胜利期间不进入普通循环逻辑，淡出后也不能重播BOSS曲
+    }
     Music& active=GetMusic(currentTrack);
     if (!IsMusicValid(active)) return;
     float volume = GameConfig::StageBgmVolume;
     if (scene == AudioScene::Title) volume = GameConfig::TitleBgmVolume;
     else if(scene==AudioScene::Boss)volume=GameConfig::BossBgmVolume;
     else if (scene == AudioScene::Defeat || scene==AudioScene::BossDefeat) volume = GameConfig::DefeatBgmVolume;
+    currentMusicVolume = volume;
     SetMusicVolume(active,volume); // 失败面板沿用关卡曲，轻一些；重试不重头播放
     if (waitingForLoop)
     {
@@ -93,6 +105,44 @@ void GameAudio::Update(AudioScene scene, float deltaTime)
     {
         waitingForLoop = true;
         loopWaitLeft = GameConfig::BgmLoopGap; // 这一轮自然结束，开始计下一次播放前的间隔
+    }
+}
+
+void GameAudio::ResetBossVictory()
+{
+    if (IsSoundValid(victory)) StopSound(victory);
+    bossVictory = false;
+    victoryPlayed = false;
+    victoryFadeTimeLeft = 0.0f;
+    victoryFadeStartVolume = 0.0f;
+}
+void GameAudio::UpdateBossVictory(float deltaTime, bool changedTrack)
+{
+    bool justStarted = !bossVictory;
+    if (justStarted)
+    {
+        bossVictory = true;
+        victoryPlayed = false;
+        victoryFadeTimeLeft = GameConfig::BossVictoryFadeDuration;
+        victoryFadeStartVolume = changedTrack ? GameConfig::BossBgmVolume : currentMusicVolume;
+        waitingForLoop = false; // 若刚好处于2.5秒曲间等待，也取消下一次循环
+        loopWaitLeft = 0.0f;
+    }
+    if (victoryPlayed) return; // 连续停留在胜利场景，不会每帧重播音效
+    if (!justStarted)
+        victoryFadeTimeLeft = std::max(0.0f,victoryFadeTimeLeft-std::max(0.0f,deltaTime));
+    float volumeRatio = victoryFadeTimeLeft / GameConfig::BossVictoryFadeDuration;
+    currentMusicVolume = victoryFadeStartVolume * volumeRatio;
+    if (IsMusicValid(bossMusic))
+    {
+        SetMusicVolume(bossMusic,currentMusicVolume);
+        UpdateMusicStream(bossMusic); // 淡出时仍补流，不能只改数字却停止声音更新
+    }
+    if (victoryFadeTimeLeft <= 0.0f)
+    {
+        if (IsMusicValid(bossMusic)) StopMusicStream(bossMusic);
+        if (IsSoundValid(victory)) PlaySound(victory);
+        victoryPlayed = true; // 先记本轮已播，后面不因IsDead持续为true而再播
     }
 }
 
@@ -165,6 +215,10 @@ void GameAudio::PlayParrySuccess()
 
 void GameAudio::Unload()
 {
+    ResetBossVictory();
+    if (IsSoundValid(victory)) UnloadSound(victory);
+    victory = {};
+    currentMusicVolume = 0.0f;
     StopBossSounds();
     for(Sound sound:{bossCharge,bossSpell,bossSwing,bossHurt,bossDeath,bossStep})
         if(IsSoundValid(sound))UnloadSound(sound);

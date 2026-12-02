@@ -1,0 +1,15 @@
+﻿## 重做 Day15：击败BOSS后BGM淡出与胜利音效（2026-12-02）
+- 用户提供「胜利音效.mp3」，要求击败BOSS后房间BGM渐渐淡去，再播放这段音效。助手原样复制为resources/audio/boss_victory.mp3，完整解码3.504秒，未裁剪、改音高或覆盖桌面源；运行音量先设0.80。新增boss_victory_import.json记录来源、哈希与参数。
+- GameConfig.h第56～57行集中配置：BossVictoryFadeDuration=2.0秒，BossVictoryVolume=0.80。GameAudio.h新增AudioScene::BossVictory，不把玩家死亡BossDefeat混成胜利，也没有新增胜利菜单或通关画面。
+- main.cpp第330行在本帧伤害/死亡状态更新之后、GameAudio.Update之前读取boss.IsDead。仅正式BOSS地图且玩家仍活着时选BossVictory；玩家死亡仍走BossDefeat，开场脚本继续Level音乐，不因演出假眩晕/两刀误播胜利声。
+- GameAudio.cpp第17行启动时加载一次新Sound；第119行UpdateBossVictory首次进入保存当前BGM音量、准备2秒剩余时间，取消原循环前2.5秒等待。首次进入不扣已经过去的deltaTime；后续每帧只减正的deltaTime，最低归0；淡出期间仍UpdateMusicStream补流，不阻塞窗口/画面。
+- 音量计算：剩余时间÷总淡出时长得到volumeRatio，再乘淡出开始的BGM音量。例如原音量0.20，剩2秒时0.20、剩1秒时0.10、剩0秒时0。volumeRatio是float数值，不是true/false；SetMusicVolume才真正把数值用于声音。
+- 剩余时间归0时，先StopMusicStream，再PlaySound(victory)，victoryPlayed设true。以后即使BOSS持续死亡，仍不会再次播放，也不会回到普通BGM循环逻辑。bossVictory/victoryPlayed是跨帧保存的成员，不在每帧重置。现有BOSS死亡音效保留，未擅自剪断它的尾音。
+- GameAudio.cpp第111行ResetBossVictory在离开胜利音频场景或Unload时清理旧音效和倒计时；同房F3重置后即使曲目仍是Boss，也重新启动已停止的BOSS音乐。返回标题/其他地图会停止尚未播完的胜利声；淡出中退出也不会迟到播放。正常玩家失败/重试仍按原规则降低音量且不重头播放原曲。
+- 本轮均为助手代做/待学习。新增枚举/只播一次的成员标记/音量比例与计时控制需要后续解释，不能记为用户独立掌握。游戏仍没有完整通关结果界面，本轮仅加声音流程，Day15未结束，不生成Excel。
+- 静音的真实音频设备专项验证通过：17个Sound/3个Music有效加载与释放；30/60/120Hz约2秒音量单调降到0后播放一次胜利声；再留10秒不重播、不恢复BOSS曲；同房重试恢复0.20音量、新一轮胜利可再次触发；淡出中返回标题清理、旧2.5秒循环等待被胜利取消、0/负deltaTime不加速计时；旧三首曲/失败降音量/正常2.5秒循环仍正常，素材警告0。测试静音不代表用户已试听认可混音。
+- 实际main+PlayAutomationEvent/EndDrawing专项脚本运行380轮绘制：F3进入房间，真实Boss.TakeDamage(500)触发死亡，音频状态选择胜利；F3同房重开再击败，两次死亡对应两次胜利场景，累计370胜利帧，无警告。伤害由测试脚本注入，不声称用户人工完成两场战斗。
+- 验证工程首次沿用旧全模块工程但未加KeyPrompts.cpp造成链接错误，精简音频专项到真实GameAudio.cpp后通过；不是正式游戏链接失败。正式解决方案和项目Debug/x64均更新；用户源、项目和两处运行目录胜利MP3应一致，SHA256=02ba23f3c3b9f6c3c5b1935d8115b418d9d82ec87a914b27ac03d47b3043203f。
+
+试玩：关闭旧窗口，Visual Studio按F5；可按F3进入BOSS房，跳下入场高台开始战斗，击败后听2秒BGM淡出与一次胜利音效。继续等待不应重播；再F3重置，BGM应恢复并允许下一次胜利。返回标题时旧胜利音效应停止。
+声音参数：GameConfig.h:56/57。接入点：main.cpp:330。播放顺序：GameAudio.cpp:119。清理：GameAudio.cpp:111。
