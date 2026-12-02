@@ -2,6 +2,7 @@
 #include "World.h"
 #include "GameConfig.h"
 #include "GameText.h"
+#include "KickMotion.h"
 #include <algorithm>
 #include <cmath>
 
@@ -10,14 +11,14 @@ namespace
     constexpr float FloorY=500.0f;
     constexpr float BossStopX=610.0f;
     constexpr float HeroStopX=300.0f;
-    constexpr float DashStopX=520.0f; // 主角右边560，距离BOSS身体左边580约20，踢击能碰到
+    constexpr float DashStopX=520.0f-GameConfig::KickStepDistance; // 给新前踏留出空间，踢完仍停在原来的交战位置
     constexpr float ExitX=1250.0f; // 连透明画布和武器都离开镜头后，再结束跑位
     constexpr float BossRunSpeed=240.0f;
     constexpr float EscapeSpeed=360.0f;
     constexpr float HesitateSeconds=1.5f;
     constexpr float LookBackSeconds=0.35f; // BOSS停在中间，向左看一小会
     constexpr float FaceoffSeconds=0.30f; // 主角跑到后，先让双方对峙一下
-    constexpr float WindupBeforeDashSeconds=0.28f; // 先看见红光，再自动冲到跟前
+    constexpr float WindupBeforeDashSeconds=GameConfig::BossCastWindup*0.28f; // 先看见红光，再自动冲到跟前
     constexpr float HeroStepInterval=0.25f;
     constexpr float BossStepInterval=0.28f;
     constexpr float PauseShade=0.62f;
@@ -42,7 +43,7 @@ void IntroScene::Reset()
     hero={-100,FloorY-GameConfig::PlayerHeight,GameConfig::PlayerWidth,GameConfig::PlayerHeight};
     bossFeet={-180,FloorY};bossFacing=1.0f;
     castTime=0;staggerElapsed=0;bossHurtLeft=0;heroStepTime=0;bossStepTime=0;
-    staggering=false;strikeConnected=false;events={};
+    staggering=false;strikeConnected=false;kickStartX=0;events={};
     Enter(IntroStage::BossEnter);
     UpdateVisuals(0);
 }
@@ -59,6 +60,7 @@ void IntroScene::Enter(IntroStage next)
     }
     if(next==IntroStage::Windup)castTime=0;
     if(next==IntroStage::Dash)events.slide=true;
+    if(next==IntroStage::Kick)kickStartX=hero.x;
     if(next==IntroStage::AttackOne || next==IntroStage::AttackTwo)attackStartX=hero.x;
     if(next==IntroStage::BossEscape){staggering=false;bossHurtLeft=0;}
 }
@@ -125,6 +127,7 @@ void IntroScene::Step(float seconds)
         if(stageTime>=GameConfig::DashDuration){hero.x=DashStopX;Enter(IntroStage::WaitForKick);}
         break;
     case IntroStage::Kick:
+        hero.x=kickStartX+KickMotion::GetDistance(stageTime); // 与正式操作共用48像素前踏
         if(!strikeConnected && stageTime>=GameConfig::KickActiveStart)
         {
             strikeConnected=true;staggering=true;staggerElapsed=0;

@@ -3,6 +3,7 @@
 #include "Collision.h"
 #include "Combat.h"
 #include "Enemy.h"
+#include "KickMotion.h"
 
 void Player::Update(float deltaTime, const PlayerInput& input, const World& world, Combat& combat, const Enemy& enemy)
 {
@@ -12,6 +13,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     dashStarted = false; // 每帧清除旧通知，只有下面成功发动时才设为true
     const auto& platforms = world.GetPlatforms(); // 引用地图，不复制所有平台
     float playercurSpeed = GameConfig::WalkSpeed;
+    float previousKickTimeLeft = kickTimeLeft; // 先保存本帧计时减少前的值，稍后算这一帧应走的距离
     frameStartX = player.x; // 用实际位移区分行走和推墙，不只看有没有按键
     // 方向每帧从零开始。左右两个独立 if 可以同时成立，屏幕 x 向右增大，y 向下增大。
     if (isGrounded)
@@ -68,11 +70,13 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     if (playerHealth <= 0)
     {
         kickTimeLeft = 0.0f;
+        previousKickTimeLeft = 0.0f; // 死亡后不再应用本帧踢击位移
         parryTimeLeft = 0.0f; // 死亡后清除弹反
     }
     else if (input.parryPressed && parryTimeLeft <= 0.0f && dashTimeLeft <= 0.0f)
     {
         kickTimeLeft = 0.0f; // 弹反成功发动时，先关掉踢击判定，动作不叠加
+        previousKickTimeLeft = 0.0f; // 同时取消踢击前踏，不留下待补位移
         parryTimeLeft = GameConfig::ParryDuration; // 按K开启一次弹反，不要求敌人亮蓝光
         combat.Cancel(); // 弹反发动时，取消普通攻击和连击预约
     }
@@ -81,6 +85,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         parryTimeLeft <= 0.0f && dashTimeLeft <= 0.0f)
     {
         kickTimeLeft = GameConfig::KickDuration;
+        previousKickTimeLeft = kickTimeLeft; // 新踢击从进度0开始，不拿上一脚的时间相减
         kickDirection = facingDirection;
         kickConnected = false;
         combat.Cancel(); // 踢击与冲刺/弹反一样，可以取消普通攻击和连击预约
@@ -118,6 +123,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     if (input.dashPressed && dashCooldown <= 0 && playerHealth > 0)
     {
         kickTimeLeft = 0.0f; // 冲刺取消踢击，清掉它的生效窗口
+        previousKickTimeLeft = 0.0f; // 冲刺独占横移，不能再叠加踢击前踏
         parryTimeLeft = 0.0f; // 同一帧只保留一个高优先级动作；同时按C/K/L时C优先
         directionX = 0.0f;
         dashStarted = true; // 冷却结束且活着，确实发动这次滑铲，才通知播放声音
@@ -132,6 +138,15 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
 
     if (dashTimeLeft > 0 && playerHealth > 0)
         moveX = dashDirection * GameConfig::DashSpeed * deltaTime; // 冲刺时改用锁定方向的位移
+    else if (previousKickTimeLeft > 0.0f && playerHealth > 0)
+    {
+        float previousKickElapsed = GameConfig::KickDuration - previousKickTimeLeft;
+        float currentKickElapsed = GameConfig::KickDuration - kickTimeLeft;
+        float previousDistance = KickMotion::GetDistance(previousKickElapsed);
+        float currentDistance = KickMotion::GetDistance(currentKickElapsed);
+        moveX = kickDirection * (currentDistance - previousDistance);
+        // 只移动本帧新增距离，不每帧再加48；被墙挡住的部分直接消耗，不积攒后补。
+    }
     else if (combat.IsAttacking() && playerHealth > 0 && isGrounded)
     {
         moveX = combat.GetAttackMoveX(deltaTime); // 地面攻击时自动前踏；普通方向输入仍锁定

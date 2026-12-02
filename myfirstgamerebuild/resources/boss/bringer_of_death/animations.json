@@ -73,7 +73,7 @@
       3,
       4
     ],
-    "windup_seconds": 1.0,
+    "windup_seconds": 2.0,
     "release_frames": [
       5,
       6,

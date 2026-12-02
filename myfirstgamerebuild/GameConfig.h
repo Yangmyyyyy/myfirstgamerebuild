@@ -9,7 +9,10 @@ namespace GameConfig
     constexpr float KickActiveStart = KickDuration * 0.63f; // 第6帧腿完全伸出时生效
     constexpr float KickActiveEnd = KickDuration; // 保持到踢出动作结束，同一脚仍只结算一次
     constexpr float KickReach = 44.0f; // 身体前方的踢击范围，单位为世界像素
-    constexpr float BossCastWindup = 1.0f; // 第1帧加第2～4帧循环，总共1秒可踢断
+    constexpr float KickStepDistance = 48.0f; // 踢击向前踏出48像素，判定框随身体一起移动
+    constexpr float KickStepStart = KickDuration * 0.18f; // 先抬腿，再开始向前发力
+    constexpr float KickStepEnd = KickDuration * 0.70f; // 接近完全踢出时完成前踏
+    constexpr float BossCastWindup = 2.0f; // 第1帧加第2～4帧循环，总共2秒可踢断
     constexpr float BossCastFirstFrame = 0.12f;
     constexpr float BossCastLoopFrame = 0.10f;
     constexpr float BossCastReleaseFrame = 0.10f; // 第5～8帧顺序播放，各0.1秒
@@ -121,7 +124,7 @@ namespace GameConfig
     constexpr float AttackThrustStepDistance = 28.0f; // 第三段突刺前踏稍远
     constexpr float AttackStepStart = AttackDuration * 0.18f; // 准备动作后开始踏步
     constexpr float AttackStepEnd = AttackDuration * 0.66f; // 挥动结束附近停止，不在收招时持续滑行
-    constexpr float AttackReach = 60.0f;
+    constexpr float AttackReach = 60.0f; // 身体以外向前延伸60像素，攻击框还包含完整身体宽度
     constexpr int PlayerAttackDamage = 20; // 玩家每次普通攻击造成20点伤害
     constexpr float DamageCooldown = 1.0f;
 }

@@ -208,4 +208,5 @@
   </ItemGroup>
   <ItemGroup><ClCompile Include="GameAudio.cpp" /><ClInclude Include="GameAudio.h" /></ItemGroup>
   <ItemGroup><ClCompile Include="IntroScene.cpp" /><ClInclude Include="IntroScene.h" /></ItemGroup>
+  <ItemGroup><ClInclude Include="KickMotion.h" /></ItemGroup>
 </Project>

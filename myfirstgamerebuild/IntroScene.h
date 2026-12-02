@@ -46,6 +46,7 @@ private:
     float staggerElapsed=0.0f, bossHurtLeft=0.0f;
     float heroStepTime=0.0f, bossStepTime=0.0f;
     float attackStartX=0.0f;
+    float kickStartX=0.0f; // 演出也使用同一份踢击前踏曲线
     bool staggering=false, strikeConnected=false;
     IntroEvents events;
 };

@@ -127,9 +127,13 @@ bool Combat::IsAttackActive() const
 
 Rectangle Combat::GetAttackBox(const Rectangle& player) const
 {
-    Rectangle box = { player.x + player.width, player.y, GameConfig::AttackReach, player.height };
-    if (attackDirection < 0) box.x = player.x - box.width;
-    return box; // 根据最新玩家坐标计算，不在这里修改玩家位置
+    // 向右时从身体左边开始：覆盖身体本身，再向面前延伸AttackReach。
+    Rectangle box = { player.x, player.y, player.width + GameConfig::AttackReach, player.height };
+    if (attackDirection < 0)
+    {
+        box.x = player.x - GameConfig::AttackReach; // 向左延伸，右边仍保留到身体右边
+    }
+    return box; // 绘制调试框和实际扣血共用；贴身敌人不再落进身体内部的空档
 }
 
 void Combat::DrawAttackBox(const Player& player) const

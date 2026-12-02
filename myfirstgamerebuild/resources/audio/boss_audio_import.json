@@ -3,12 +3,15 @@
     "source": "BOSS法术蓄力音效.mp3",
     "file": "boss_charge.wav",
     "start": 0,
-    "duration": 1.0,
+    "duration": 2.0,
     "gain": 1.0,
     "source_sha256": "2a005112e88d3221e38a981de50fd5b33d606910c62ae275c826e1aa4f3030f4",
     "copied_unchanged": false,
     "runtime_peak_normalization_gain": 1.14313,
-    "target_peak_dbfs": -1.01
+    "target_peak_dbfs": -1.01,
+    "source_trim_duration": 1.0,
+    "tempo_without_pitch_change": 0.5,
+    "stretch_peak_gain": 1.000086
   },
   {
     "source": "BOSS法术触发音效.mp3",
