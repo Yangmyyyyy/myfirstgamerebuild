@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "raylib.h"
 #include "GameConfig.h"
 #include "EnemyVisual.h" // 独立的哥布林动画模块
@@ -15,7 +15,6 @@ public:
     int GetHealth() const;
     Rectangle GetAttackBox() const; // 返回攻击矩形，查询时不修改敌人状态
     bool IsAttackActive() const; // 返回当前是否处于伤害生效阶段
-    bool IsParryWindow() const; // 旧蓝光限定方案的查询；当前随时K方案未调用它
     bool HasHitPlayer() const; // 查询：这一刀是否已经命中过玩家
     void MarkPlayerHit(); // 修改：把这一刀记为已经命中过
     void TakeDamage(int damage); // 接收本次伤害数值，修改敌人的当前血量
@@ -24,16 +23,16 @@ public:
     bool ConsumeStaggerStarted(); // 取出一次破防开始事件，并立即清除，避免每帧重播音效
     void Draw() const;
     bool Update(float deltaTime, const World& world,
-        const Rectangle& playerBounds); // 更新敌人；地面步态跨过落脚帧时返回true
+                const Rectangle& playerBounds); // 更新敌人；地面步态跨过落脚帧时返回true
 private:
     bool stationaryTraining = false; // 教学怪不巡逻、不追击，仅在近距离反复出刀
     EnemyVisual visual; // 助手代做：外观不混进用户写的巡逻/追击判断
-    Rectangle body = { 250, 350, 40, 40 };
+    Rectangle body = {250, 350, 40, 40};
     int health = GameConfig::EnemyMaxHealth;
     int poise = GameConfig::EnemyMaxPoise; // 当前韧性：创建敌人时，从最大韧性开始
     float staggerTimeLeft = 0.0f; // 剩余眩晕现实秒数，初始0表示没有眩晕
     bool staggerStarted = false; // 只在进入破防时置true，交给主循环播放一次声音
-    float facingDirection = 1.0f;  // 敌人面向：1向右，-1向左
+    float facingDirection = 1.0f; // 敌人面向：1向右，-1向左
     float patrolTimeLeft = GameConfig::EnemyPatrolDuration; // 出生后先行走2秒
     bool isPatrolWaiting = false; // false表示正在走，true表示原地等待
     float velocityY = 0.0f; // 敌人的纵向速度，单位像素/秒；初始没有向上或向下的速度

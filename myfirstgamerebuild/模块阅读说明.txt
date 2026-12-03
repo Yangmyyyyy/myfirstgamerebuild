@@ -1,58 +1,94 @@
-﻿模块阅读说明（Day08，2026-11-23）
+﻿项目模块阅读说明（Day16，2026-12-03）
 
-这次是助手按你的授权代做的整理，未表示你已经掌握全部class语法。
-main.cpp从436行缩到61行；代码没有凭空减少，只是放到了对应职责的文件。
+本次为助手按授权完成的第一轮整理。新增Game负责总流程，已有玩法继续留在原模块。
+目前46个C++头/源文件，下方同名.h/.cpp合为一个模块说明。文件数量不代表系统数量。
+历史Day08说明和Day08至Day15源码复习注释完整保存在学习笔记/Day16_代码整理，历史“尚未实现”不能当作当前状态。
 
 一、每个模块管什么
-main.cpp：初始化、安排一帧的顺序、关闭资源。
-GameConfig.h：窗口/世界宽度、速度、重力、跳跃、冲刺、攻击时长和接触伤害参数。
-PlayerInput.h/.cpp：每帧读键盘，生成一份输入快照。
-World.h/.cpp：地图平台数据、森林背景与草地纹理加载/绘制/释放。
-Collision.h/.cpp：X/Y分开移动和碰撞修正，不读键盘、不绘制、不处理血量。
-Player.h/.cpp：玩家身体、血量、移动、跳跃、落地、冲刺、受伤与重开。
-Combat.h/.cpp：攻击剩余时间、锁定方向、攻击范围预览；暂时保留旧接触扣血入口。
-Enemy.h/.cpp：目前的静态敌人矩形、生命值和绘制，尚未加入AI。
-PlayerVisual.h/.cpp：独立待机、走路、跑步、冲刺图集和帧播放。
-CameraController.h/.cpp：横向跟随与地图两端的镜头限制。
-Hud.h/.cpp：固定在窗口上的生命文字、按键说明与F1调试信息。
-历史学习注释.txt：原main顶部的历史课堂注释，完整保留；其中待办描述可能已经过时。
+main.cpp：程序入口：创建Game并返回Run的退出码。
+Game.h/.cpp：整局资源和场景调度：开始、切图、当前图重试、暂停、失败、战斗调用、音频调用与绘制顺序。
+World.h/.cpp：三张地图的平台、敌人出生点、出口、安全复位点、背景/地形/树木绘制。
+PlayerInput.h/.cpp：PlayerInput结构体保存本帧键盘快照，ReadPlayerInput读取按键。
+Player.h/.cpp：玩家HP、位置、重力、二段跳、冲刺、踢击、弹反与重置。
+Enemy.h/.cpp：哥布林巡逻/等待/索敌/追击/攻击、韧性与眩晕、防跌落。
+Boss.h/.cpp：BOSS持续追击、砍击/施法交替、踢断红光前摇、HP/韧性/眩晕/死亡。
+Combat.h/.cpp：玩家三连击、生效窗口、每段每目标一次、普攻/踢击/敌人/BOSS/法术的真实接触结算。
+Collision.h/.cpp：命名空间中的分轴移动函数，修正矩形碰撞并返回hit/landed；不是实体类。
+KickMotion.h：命名空间函数GetDistance计算踢击累计前踏距离，Player逐帧求差，不在此直接移动角色。
+PlayerVisual.h/.cpp：读取PlayerVisualState与Combat快照，选择骑士动作、帧、翻转与盾沿火花位置。
+EnemyVisual.h/.cpp：哥布林动作、原色受击、破防过渡与星星循环，纹理由每只Enemy持有。
+BossVisual.h/.cpp：BOSS动作帧、施法/Spell与用户眩晕图，服务正式BOSS及开场独立演员。
+CameraController.h/.cpp：跟随角色、世界边界限制与BOSS房纵向锁定。
+Hud.h/.cpp：相机外绘制骑士头像、玩家血条、BOSS房血条和空框，以及主动调试文字。
+ParryEffects.h/.cpp：消费实际成功接触事件后绘制短促像素火花，不负责伤害或弹反资格。
+GameAudio.h/.cpp：BGM流、循环间隔、战斗音效、暂停/恢复、BOSS音乐淡出与胜利声结束查询。UI/脚步目前仍由Game调用和管理。
+TitleScreen.h/.cpp：全日文标题、制作情報、原地奔跑、失败及暂停面板的字体/按钮绘制。
+PauseMenu.h/.cpp：暂停确认框选中项与选择结果，Draw复用TitleScreen，Game决定何时暂停更新。
+IntroScene.h/.cpp：16阶段开场，持有独立PlayerVisual/BossVisual演员，等待新的L输入后继续。
+EndingScene.h/.cpp：1.2秒淡黑、制作名单滚动与完成标记，名单读取GameText，与标题制作情報共用。
+KeyPrompts.h/.cpp：解析{Space}/{L}等自定义文本标记，测量并绘制按键图标。由TitleScreen持有并只读共享。
+GameConfig.h：命名空间中的集中参数：速度、伤害、时长、地图宽度、敌人数量和音量等，不是class。
+GameText.h：命名空间中的日文界面文本、操作提示和制作名单，不是class。
+HeroAnimationData.h：命名空间中的骑士图集路径、帧矩形、锚点、动作帧数和盾沿位置。
+HeroStyle.h：旧角色色板配置仍在PlayerVisual旧绘制分支中引用；当前paletteReady=false，调色未启用，本轮不改模型。
 
-二、明天先只读main.cpp的一帧
-ReadPlayerInput：本帧按了什么。
-combat.UpdateTimers：旧的攻击时间先减少。
-player.Update：按原顺序处理输入、移动、平台碰撞、接触伤害。
-camera.Update：根据处理完的身体位置决定镜头。
-playerVisual.Update：读取玩家状态快照，选图和帧。
-BeginDrawing：先远景，再镜头中的平台、敌人、攻击框和骑士。
-EndMode2D后画HUD，最后EndDrawing。
-类Load必须在InitWindow后，Unload必须在CloseWindow前。
+二、先读这条主线
+main.cpp → Game::Run → Initialize → 每帧UpdatePauseMenu/当前场景/UpdateAudio/Draw → Shutdown。
+Run里while一直运行；每轮Draw都走到EndDrawing，暂停/返回标题也不跳过输入刷新。
+Game持有世界、玩家、固定六个敌人、BOSS、战斗、场景、外观、声音等对象。
+Game安排谁先更新，并不实现具体重力、挥刀伤害或AI。
 
-三、最常修改的功能去哪里找
-想改变移动速度或Dash时长：GameConfig.h。
-想改按键：PlayerInput.cpp。
-想加/移动平台：World.h的platforms数组；数组数量也要相应更新。
-想研究碰墙、落地：Collision.cpp负责位置修正，Player.cpp负责速度清零和恢复空跳。
-想改变攻击范围：Combat.cpp的GetAttackBox；范围宽度在GameConfig.h。
-想修改攻击扣血：看Combat.cpp中的ResolvePlayerAttack，不要在Draw函数里扣血。
-想改跑步播放速度：PlayerVisual.cpp的Update。
-想改镜头：CameraController.cpp。
-想改血量文字显示位置：Hud.cpp。
+三、一帧Playing仍按这个顺序
+1. 读取一份PlayerInput，死亡时先处理失败菜单。
+2. 继续Playing时推进已有火花。玩家活着才进入UpdateBattle。
+3. 旧攻击计时 → 本关敌人/BOSS → 玩家输入和物理 → 成功跳跃/落地/冲刺声音。
+4. 安全点与跌落 → 出口切图（先读取旧目标，再换地图并保留HP清动作）。
+5. 玩家攻击所有怪 → 踢BOSS/普攻BOSS → 怪物与BOSS攻击/法术 → 取走声音事件。
+6. 玩家刚死亡就Cancel。更新装饰、镜头、玩家外观，再消费弹反火花/音效和脚步。
+7. 更新音乐与胜利结束条件。世界在相机内画，HUD和菜单在相机外画，EndDrawing结束本轮。
+这次没有改变上述顺序，也没有改移动、伤害、动画帧、弹反、敌人数量和地图数据。
 
-四、这次没有顺带添加的玩法
-J已有0.2秒攻击框与每剑20点伤害，同一剑只伤一次；尚无前摇/后摇和挥剑素材。
-攻击锁移动/转向/起跳、Dash取消普攻以及死亡/R清理已由用户亲自完成，检查通过。
-敌人仍有旧身体接触伤害，等敌人攻击规则完成后再移除。
-敌人AI、蓝光弹反、破防处决和慢动作尚未实现。
-不预先添加继承树、ECS、寻路或其他未需要的架构。
+四、开始、切图、重生分别在哪里
+StartNewGame：标题开始新局，教学图满血初始化，播放开场。
+EnterLevel：正常出口换关卡，保留当前HP，清动作/连击，按新关出生点重置敌人。
+RetryCurrentLevel：死亡后重试，保留关卡，在该关入口满血重生，怪/BOSS恢复初始状态。
+ReturnToTitle：清暂停、旧声音、攻击和火花，再显示标题。
+UpdateLevelTravel：物理更新后检查安全点/掉坑与出口；掉坑只RespawnAt，不复活怪。
+ResetActors：只重置本关启用的怪（2/6/0）与BOSS，不负责玩家是否回满血。
 
-五、验证与运行
-Debug x64编译通过；仍有原LNK4098运行库警告。
-拆分前后用同一套输入固定步长运行600帧，逐帧对比位置、纵向速度、血量、面向、落地、冲刺计时、攻击计时/框位置、动画状态/帧号，600帧完全一致。
-第30/120/180帧的画面在HUD顶端以下区域逐像素一致；按键说明补上了J Attack。
-这是固定场景回归，不表示已经测试所有边界和组合。
-在Visual Studio选择Debug/x64后F5；如果VS提示项目已被外部修改，重新加载项目即可。
-每一组新.cpp已加入vcxproj与解决方案资源管理器，不是只有磁盘文件。
+五、总体关系（箭头表示主要调用、持有或数据传递，不是继承）
+main → Game
+Game → 标题TitleScreen / 暂停PauseMenu / 开场IntroScene / 结尾EndingScene
+Game → 输入PlayerInput / 世界World / 玩家Player / 六怪Enemy / BOSS / 战斗Combat
+Game → 镜头CameraController / 玩家外观PlayerVisual / HUD / 火花ParryEffects / 音频GameAudio
+Enemy → EnemyVisual，Boss → BossVisual，IntroScene → 独立的PlayerVisual/BossVisual演员
+Player、Enemy、Boss → Collision读取World平台
+Player → Combat启动/取消攻击，KickMotion提供踢击前踏累计距离
+Combat → Player/Enemy/Boss结算，ParryImpact事件由Game传给ParryEffects
+Player/Combat状态 → Game → PlayerVisual（外观不负责扣血）
+TitleScreen → KeyPrompts；World/IntroScene从Game取得只读图标与字体
+PlayerVisual、TitleScreen → HeroAnimationData；旧HeroStyle分支当前未启用
+GameConfig供各模块读取参数；GameText供菜单、教学、HUD与结尾读取日文文本
+raylib供窗口/输入/绘制/声音等底层接口；resources保存PNG、字体、着色器和声音
 
-Day08收尾：敌人零血不绘制，也停止身体接触伤害；代码已编译通过，死亡专项试玩下次补确认。前摇/生效/后摇只讲解，当前仍0.2秒全程可命中。详细每日Excel在桌面游戏学习知识点文件夹。
+六、C++语法从这里逐项复习（代做，不视为已掌握）
+Game game;：Game是类名，game是创建出来的一个对象。
+game.Run()：通过对象调用public函数Run，返回int退出码；return把该值交回操作系统。
+void Game::EnterLevel(...)：void表示不返回值；Game::表示该函数属于Game类。
+private中的函数仅供Game内部调用，把完整流程分成有明确名字的小步骤。
+switch(screen)按枚举当前值选择一个case；break结束这次switch分支，不结束while主循环。
+bool UpdatePauseMenu()返回本帧是否暂停，Run根据结果决定是否推进当前场景。
+const PlayerInput& input只读取本帧输入快照，不复制，也不通过这个参数改输入。
+Player::Update移除了未使用的Enemy参数；玩家移动不需要依赖“第一只怪”，伤害仍在Combat结算。
 
-Day09更新：用户布衣大剑全动作包已保存到resources/hero。PlayerVisual已改用8帧待机/跳跃/冲刺、12帧行走/跑步；HeroAnimationData.h是原frames.json转换出的坐标表，Hud调试帧数改为读取实际数量。World改读terrain_pixel_v1.png；原平台碰撞不变。三个攻击图和刀光预览只存档，游戏普攻仍使用原规则。敌人由用户完成2秒巡逻/1.5秒等待，重力/平台碰撞和索敌追击仍未完成。外观接入为助手代做，待学习。
+七、常改内容的位置
+角色/BOSS数值：GameConfig.h；日文文案与制作名单：GameText.h；按键：PlayerInput.cpp。
+第二图地形/六怪位置/树木：World.cpp的SetLevel与GetEnemySpawn；安全点：UpdateFallCheckpoint。
+切图/重试规则：Game.cpp的EnterLevel与RetryCurrentLevel。
+玩家动作：Player.cpp；普通攻击与弹反结算：Combat.cpp；敌人巡逻/索敌：Enemy.cpp。
+骑士动作数据：HeroAnimationData.h；动画选择/播放：PlayerVisual.cpp。
+血条：Hud.cpp；标题：TitleScreen.cpp；开场：IntroScene.cpp；结尾：EndingScene.cpp。
+
+本轮仍未拆Player::Update和Enemy::Update的内部步骤，未把地图数据抽成新架构，UI/脚步仍由Game管理。
+下一轮按实际阅读困难逐项推进，不添加继承树、ECS或新的玩法系统。
+验证结果见学习笔记/Day16_代码整理/整理与验证.txt。游戏仍使用Debug/x64并按F5运行。

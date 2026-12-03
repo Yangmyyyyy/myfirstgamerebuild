@@ -2,10 +2,9 @@
 #include "World.h"
 #include "Collision.h"
 #include "Combat.h"
-#include "Enemy.h"
 #include "KickMotion.h"
 
-void Player::Update(float deltaTime, const PlayerInput& input, const World& world, Combat& combat, const Enemy& enemy)
+void Player::Update(float deltaTime, const PlayerInput& input, const World& world, Combat& combat)
 {
     jumpStarted = false;
     landed = false; // 每帧先清旧事件，只有实际动作发生才重新置true
@@ -31,7 +30,8 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     if (hurtTimeLeft > 0.0f)
     {
         hurtTimeLeft -= deltaTime; // 此计时只控制受伤外观。
-        if (hurtTimeLeft < 0.0f) hurtTimeLeft = 0.0f;
+        if (hurtTimeLeft < 0.0f)
+            hurtTimeLeft = 0.0f;
     }
     directionX = 0.0f;
     if (input.running)
@@ -65,7 +65,8 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     if (kickTimeLeft > 0.0f)
     {
         kickTimeLeft -= deltaTime; // 先减少旧动作时间，再处理本帧的新输入
-        if (kickTimeLeft < 0.0f) kickTimeLeft = 0.0f;
+        if (kickTimeLeft < 0.0f)
+            kickTimeLeft = 0.0f;
     }
     if (playerHealth <= 0)
     {
@@ -81,8 +82,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         combat.Cancel(); // 弹反发动时，取消普通攻击和连击预约
     }
 
-    if (playerHealth > 0 && input.kickPressed && kickTimeLeft <= 0.0f &&
-        parryTimeLeft <= 0.0f && dashTimeLeft <= 0.0f)
+    if (playerHealth > 0 && input.kickPressed && kickTimeLeft <= 0.0f && parryTimeLeft <= 0.0f && dashTimeLeft <= 0.0f)
     {
         kickTimeLeft = GameConfig::KickDuration;
         previousKickTimeLeft = kickTimeLeft; // 新踢击从进度0开始，不拿上一脚的时间相减
@@ -96,10 +96,9 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         // 没在弹反时，才允许处理普通攻击输入
     }
     if (playerHealth > 0 && !combat.IsAttacking() && parryTimeLeft <= 0.0f && kickTimeLeft <= 0.0f)
-        // 活着且没有攻击/弹反/踢击时，才接受移动、转向和跳跃输入
+    // 活着且没有攻击/弹反/踢击时，才接受移动、转向和跳跃输入
     {
-        if (input.jumpPressed &&
-            (isGrounded || coyoteTimeLeft > 0 || airJumpsLeft > 0))
+        if (input.jumpPressed && (isGrounded || coyoteTimeLeft > 0 || airJumpsLeft > 0))
         {
             if (!isGrounded && coyoteTimeLeft <= 0)
             {
@@ -107,8 +106,8 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
             }
 
             jumpStarted = true; // 已通过存活/状态/跳跃次数检查，这次起跳确实成功
-            velocityY = -GameConfig::JumpSpeed;  // 设置起跳速度
-            isGrounded = false;   // 起跳后进入空中状态
+            velocityY = -GameConfig::JumpSpeed; // 设置起跳速度
+            isGrounded = false; // 起跳后进入空中状态
             coyoteTimeLeft = 0.0f; // 本次起跳用完地面机会，避免再次免费跳
         }
         if (input.jumpReleased && velocityY < 0)
@@ -153,16 +152,19 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     }
 
     bool hitWallOnX = Collision::MoveX(player, moveX, platforms.data(), static_cast<int>(platforms.size()));
-    if (hitWallOnX && moveX != 0) dashTimeLeft = 0.0f; // 碰撞工具报告结果，玩法决定停止冲刺
+    if (hitWallOnX && moveX != 0)
+        dashTimeLeft = 0.0f; // 碰撞工具报告结果，玩法决定停止冲刺
     velocityY += GameConfig::Gravity * deltaTime; // 重力先改变纵向速度
     float impactSpeed = velocityY; // 碰撞会把速度清零，所以先保存接触前的下落速度
-    Collision::VerticalResult vertical = Collision::MoveY(player, velocityY * deltaTime,
-        platforms.data(), static_cast<int>(platforms.size()));
+    Collision::VerticalResult vertical =
+        Collision::MoveY(player, velocityY * deltaTime, platforms.data(), static_cast<int>(platforms.size()));
     isGrounded = vertical.landed;
     landed = playerHealth > 0 && !wasGrounded && vertical.landed &&
-        impactSpeed >= GameConfig::LandSoundMinSpeed; // 下落后首次踩地才响；顶头不算落地
-    if (vertical.hit) velocityY = 0.0f;
-    if (isGrounded) airJumpsLeft = GameConfig::AirJumps;
+             impactSpeed >= GameConfig::LandSoundMinSpeed; // 下落后首次踩地才响；顶头不算落地
+    if (vertical.hit)
+        velocityY = 0.0f;
+    if (isGrounded)
+        airJumpsLeft = GameConfig::AirJumps;
     // 矩形用左上角定位：右边是 x+width，脚底是 y+height。
     if (player.x < 0)
         player.x = 0;
@@ -181,7 +183,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         isGrounded = true;
         airJumpsLeft = GameConfig::AirJumps; // 剩余空中跳跃次数，落地后恢复为 1
     }
-    if (playerHealth <= 0 )
+    if (playerHealth <= 0)
         playerHealth = 0;
     bool isDead = (playerHealth <= 0);
     if (isDead)
@@ -224,7 +226,8 @@ void Player::TakeDamage(int amount)
     if (damageCooldown <= 0 && dashInvincibleTime == 0)
     {
         playerHealth -= amount;
-        if (playerHealth < 0) playerHealth = 0;
+        if (playerHealth < 0)
+            playerHealth = 0;
         if (playerHealth == 0)
         {
             kickTimeLeft = 0.0f;
@@ -236,10 +239,22 @@ void Player::TakeDamage(int amount)
     }
 }
 
-const Rectangle& Player::GetBounds() const { return player; }
-int Player::GetHealth() const { return playerHealth; }
-bool Player::IsDead() const { return playerHealth <= 0; }
-bool Player::IsKicking() const { return kickTimeLeft > 0.0f; }
+const Rectangle& Player::GetBounds() const
+{
+    return player;
+}
+int Player::GetHealth() const
+{
+    return playerHealth;
+}
+bool Player::IsDead() const
+{
+    return playerHealth <= 0;
+}
+bool Player::IsKicking() const
+{
+    return kickTimeLeft > 0.0f;
+}
 bool Player::IsKickActive() const
 {
     float elapsed = GameConfig::KickDuration - kickTimeLeft; // 已经过多久=总时长减剩余时间
@@ -261,8 +276,14 @@ bool Player::IsParrying() const
 {
     return parryTimeLeft > 0.0f; // 剩余时间大于0返回true，否则返回false
 }
-bool Player::IsGrounded() const { return isGrounded; }
-float Player::GetDashTimeLeft() const { return dashTimeLeft; }
+bool Player::IsGrounded() const
+{
+    return isGrounded;
+}
+float Player::GetDashTimeLeft() const
+{
+    return dashTimeLeft;
+}
 bool Player::ConsumeJumpStarted()
 {
     bool started = jumpStarted;
@@ -281,8 +302,14 @@ bool Player::ConsumeDashStarted()
     dashStarted = false; // 通知取走后清除，后面再次查询不会重复播放
     return started;
 }
-float Player::GetVelocityY() const { return velocityY; }
-float Player::GetFacingDirection() const { return facingDirection; }
+float Player::GetVelocityY() const
+{
+    return velocityY;
+}
+float Player::GetFacingDirection() const
+{
+    return facingDirection;
+}
 
 PlayerVisualState Player::GetVisualState(bool running) const
 {
@@ -303,32 +330,9 @@ PlayerVisualState Player::GetVisualState(bool running) const
     return state; // 只给外观一份快照，它不能通过这份数据改玩家
 }
 
-// Day11 助手代做：攻击前踏是实际碰撞矩形位移，复用MoveX挡墙；冲刺取消后不会叠加前踏。
-// 空中不额外推动，重力/跳跃继续按原规则；每段结束/取消后不保留待补偿的前踏距离。
-
-// Day12：已移除身体接触敌人时的扣血调用；平台碰撞仍正常，TakeDamage留给真正攻击命中。
-
-// 重做Day12复盘（2026-11-29至30）：用户按提示编写弹反计时与查询，原受击图由助手接入。
-// hurtTimeLeft只控制0.18秒受击姿势；damageCooldown控制1秒受伤保护，没有新增受击禁止位移。
-// parryTimeLeft是成员，保存跨帧的剩余秒数；先减旧时间，再接受K的新发动，进行中不刷新。
-// K不要求敌人亮蓝光；存活时启动0.5秒窗口并Cancel普通攻击，窗口内不接J。
-// IsParrying只返回“剩余时间>0”的比较结果，不启动动作、不自动检测武器。
-// GetVisualState把真实计时复制给外观快照；Reset和死亡更新清除计时。
-// 历史Day12此处尚未锁移动；当前K锁普通移动/转向/新起跳，C成功发动会取消K。
-
-
 void Player::RespawnAt(Vector2 position)
 {
     int savedHealth = playerHealth; // 切图/跌落先记住真实HP，再用Reset统一清动作，最后还原HP
     Reset(position);
     playerHealth = savedHealth;
 }
-
-// 重做Day14日末复习（2026-12-01），本日新增主要为助手代做，语法仍待学习。
-// L踢击0.48秒，锁方向/普通移动/新起跳；第6～8姿势有效，同一脚只报告一次接触。
-// K可以取消L和J；C成功发动可以取消K/L/J。同帧C/K/L优先级为C、K、L。
-// 成功起跳/实际落地用一次性事件播声音；站稳、顶头、无效按键不产生落地/起跳声。
-// 用户问弹反持续多久：状态和有效期均0.5秒，8帧动画0.32秒，随后保持末帧约0.18秒。
-// 用户问举盾却失败：目前按身体矩形而非盾牌判定，0.5秒内重复K不刷新，不锁定某一刀。
-// 当前没有检查玩家是否面向来刀；敌人仍只向锁住的方向出刀。侧后方/空中手感待Day15排查。
-// 今晚按用户要求只记录，不改弹反规则。成功后也不提前清掉剩余弹反时间。

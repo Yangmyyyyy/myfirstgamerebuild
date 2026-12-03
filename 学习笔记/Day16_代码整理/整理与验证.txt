@@ -1,0 +1,51 @@
+﻿Day16 第一轮代码整理与验证（2026-12-03）
+
+范围：用户先要整理思路，确认“第一轮先清理过时注释/无用代码、提取Game总流程”后要求实施并画整体项目关系。
+主要实现为助手代做，新增class、成员函数、switch语法尚待逐项学习，不记为用户独立掌握。
+
+整理结果：
+main.cpp从479行变为7行，只创建Game并return game.Run()。
+新增Game.h/.cpp持有现有模块，Run安排初始化、每帧更新、绘制和释放。游戏逻辑没有搬进新的玩家/敌人架构。
+Game中按名字区分StartNewGame、EnterLevel、RetryCurrentLevel、ReturnToTitle；开始新局/正常切图/死亡重试仍是不同规则。
+UpdatePlaying、UpdateBattle、UpdateLevelTravel、UpdatePresentation、UpdateAudio、Draw、DrawWorld分开，保持既有一帧顺序和所有场景EndDrawing。
+历史课堂注释逐字保存为旧源码复习注释.txt，原模块阅读说明保存为原模块阅读说明_Day08.txt；源码旁保留当前规则与中文原因说明。
+更新模块阅读说明.txt，覆盖26个模块/数据头对应的全部46个C++文件，并给出总流程、每帧顺序、常改位置与主要关系。
+Enemy旧IsParryWindow和World旧GetTutorialHint无任何调用，已移除声明/定义。Enemy未读取的高度差变量、Combat重复swingSoundPlayed赋值已清理。
+Player::Update移除未使用的Enemy参数与头文件依赖，Game直接调用四参数版本，不再传“第一只怪”。伤害仍由Combat结算。
+通过项目.clang-format统一本轮触及文件的缩进/括号/空格，不改表达式、参数数值或模型。
+Game.h/.cpp同时登记vcxproj和filters，Visual Studio中可见并参与编译。
+
+保留：三关布局与六怪、速度/伤害/时长、C/K/L优先级、动画/火花、切图HP保留、当前地图满血重试、掉坑不复活怪、暂停/输入推进、真实胜利音效结束后才进字幕。
+本轮未拆Player/Enemy内部Update步骤、未抽关卡数据新类、未移交UI/脚步到GameAudio；HeroStyle历史调色分支依旧未启用。下一轮按实际需要再做。
+
+验证：
+正式整理前main保存为本地对照，测试副本仅适配移除的无用Enemy参数，使用相同真实模块、输入、固定1/60秒步长和随机种子。
+4118帧，每帧93项状态逐项完全一致；22个采样帧实际渲染逐像素采样哈希一致。
+覆盖开场等新L、5次暂停/恢复与回标题、跳跃/冲刺/连击/弹反/踢击输入、教学75HP进入第二图、跌落50HP保留死怪、第二图死亡重试六怪、70HP进入BOSS房、BOSS房重试入口满血与BOSS500HP、胜利/字幕/回标题及按住Enter不穿透。
+测试中通过派生测试对象摆放角色和注入伤害，不给产品加后门。为了避免声卡真实时间让两轮产生帧差，胜利完成查询仅在测试替身中使用固定210个有效帧；实际GameAudio源码及真实IsSoundPlaying查询未修改。此对照不代替人工完整通关或其他电脑验收。
+测试窗口与音频真实加载，音量静音，资源警告0。正式解决方案和项目Debug/x64两处构建通过；原LNK4098仍存在。
+新Release使用原/MD匹配raylib，桌面包需要保留CRT DLL；不改正式开发工程的运行库设置。
+
+Game函数阅读索引：
+Game.cpp:5 Run，31行（含函数头和注释/空白）。
+Game.cpp:38 Initialize，31行（含函数头和注释/空白）。
+Game.cpp:71 Shutdown，21行（含函数头和注释/空白）。
+Game.cpp:94 ResetActors，9行（含函数头和注释/空白）。
+Game.cpp:105 StartNewGame，11行（含函数头和注释/空白）。
+Game.cpp:118 EnterLevel，8行（含函数头和注释/空白）。
+Game.cpp:128 RetryCurrentLevel，7行（含函数头和注释/空白）。
+Game.cpp:137 ReturnToTitle，15行（含函数头和注释/空白）。
+Game.cpp:154 UpdatePauseMenu，32行（含函数头和注释/空白）。
+Game.cpp:188 UpdateTitle，13行（含函数头和注释/空白）。
+Game.cpp:203 UpdateIntro，37行（含函数头和注释/空白）。
+Game.cpp:242 UpdateEnding，6行（含函数头和注释/空白）。
+Game.cpp:250 UpdateDefeatMenu，46行（含函数头和注释/空白）。
+Game.cpp:298 UpdatePlaying，14行（含函数头和注释/空白）。
+Game.cpp:314 UpdateBattle，61行（含函数头和注释/空白）。
+Game.cpp:377 UpdateLevelTravel，16行（含函数头和注释/空白）。
+Game.cpp:395 UpdatePresentation，25行（含函数头和注释/空白）。
+Game.cpp:422 UpdateAudio，41行（含函数头和注释/空白）。
+Game.cpp:465 Draw，18行（含函数头和注释/空白）。
+Game.cpp:485 DrawWorld，44行（含函数头和注释/空白）。
+
+发布包：整理后Release构建与桌面exe/ZIP同步完成，独立目录启动无资源警告。最终22个抽查帧比较全部RGBA字节。

@@ -5,15 +5,15 @@
 #include "PlayerVisual.h"
 class World;
 class Combat;
-class Enemy;
 
 // 保存玩法状态：输入响应、重力、跳跃、冲刺、受伤和复位。动画交给PlayerVisual。
 class Player
 {
 public:
-    void Update(float deltaTime, const PlayerInput& input, const World& world, Combat& combat, const Enemy& enemy);
+    void Update(float deltaTime, const PlayerInput& input, const World& world, Combat& combat);
     void Reset(Vector2 spawn = {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2.0f,
-        (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2.0f}); // 按当前关卡出生点重开；省略参数仍用原出生点
+                                (GameConfig::ScreenHeight - GameConfig::PlayerHeight) /
+                                    2.0f}); // 按当前关卡出生点重开；省略参数仍用原出生点
     void TakeDamage(int amount);
     void RespawnAt(Vector2 position); // 切图或跌落复位：清动作、换位置，保留当前血量
     const Rectangle& GetBounds() const;
@@ -33,10 +33,11 @@ public:
     float GetVelocityY() const;
     float GetFacingDirection() const;
     PlayerVisualState GetVisualState(bool running) const;
+
 private:
-    Rectangle player = { (GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2,
-        (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2,
-        GameConfig::PlayerWidth, GameConfig::PlayerHeight };
+    Rectangle player = {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2,
+                        (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2, GameConfig::PlayerWidth,
+                        GameConfig::PlayerHeight};
     int playerHealth = GameConfig::PlayerMaxHealth;
     float kickTimeLeft = 0.0f; // 成员变量跨帧保存，Reset/死亡/取消时清零
     float kickDirection = 1.0f; // 踢击开始时锁定方向，过程中不转身

@@ -1,0 +1,12 @@
+BasedOnStyle: Microsoft
+ColumnLimit: 120
+IndentWidth: 4
+SortIncludes: Never
+ReflowComments: false
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Inline
+AlignTrailingComments: false
+PointerAlignment: Left
+ReferenceAlignment: Left
+AccessModifierOffset: -4
