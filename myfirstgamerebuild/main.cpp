@@ -219,7 +219,7 @@ int main()
 
                 if (input.restartPressed || choseRetry) // R快捷重开，或者确认了重新挑战
                 {
-                    player.Reset(world.GetPlayerSpawn()); // 重新挑战保留当前关卡
+                    player.Reset(world.GetPlayerSpawn()); // 死亡重试：当前关卡入口满血重生，BOSS房也不回第一图
                     resetEnemies();
                     combat.Cancel(); // 清除攻击记录
                     defeatSelectedOption = 0; // 下次失败时，默认选中重新挑战
@@ -262,7 +262,7 @@ int main()
                     {
                         LevelId nextLevel = world.GetNextLevel(); // 先读取旧关卡的出口目标
                         world.SetLevel(nextLevel); // 再替换地图，避免读到新关卡的下一个出口
-                        player.Reset(world.GetPlayerSpawn()); // 清除旧跳跃、冲刺与弹反，使用新关卡出生点
+                        player.RespawnAt(world.GetPlayerSpawn()); // 切图保留当前血量，清旧动作并移动到新关卡出生点
                         resetEnemies();
                         combat.Cancel(); // 攻击与连击不跨地图保留
                         defeatSelectedOption = 0;

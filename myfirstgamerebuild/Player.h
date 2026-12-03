@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "raylib.h"
 #include "GameConfig.h"
 #include "PlayerInput.h"
@@ -15,7 +15,7 @@ public:
     void Reset(Vector2 spawn = {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2.0f,
         (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2.0f}); // 按当前关卡出生点重开；省略参数仍用原出生点
     void TakeDamage(int amount);
-    void RespawnAt(Vector2 position); // 跌落复位保留当前血量
+    void RespawnAt(Vector2 position); // 切图或跌落复位：清动作、换位置，保留当前血量
     const Rectangle& GetBounds() const;
     int GetHealth() const;
     bool IsDead() const;

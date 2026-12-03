@@ -319,7 +319,7 @@ PlayerVisualState Player::GetVisualState(bool running) const
 
 void Player::RespawnAt(Vector2 position)
 {
-    int savedHealth = playerHealth; // 跌落只重置运动，不恢复满血，也不扣血
+    int savedHealth = playerHealth; // 切图/跌落先记住真实HP，再用Reset统一清动作，最后还原HP
     Reset(position);
     playerHealth = savedHealth;
 }
