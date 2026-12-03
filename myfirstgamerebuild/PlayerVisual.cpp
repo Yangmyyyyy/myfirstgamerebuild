@@ -1,4 +1,4 @@
-#include "PlayerVisual.h"
+﻿#include "PlayerVisual.h"
 #include "HeroAnimationData.h"
 #include "HeroStyle.h"
 #include "GameConfig.h"
@@ -13,20 +13,23 @@ void PlayerVisual::Load(const char* resourceDirectory)
     {
         const auto& clip = HeroAnimationData::GetClip(i);
         heroTextures[i] = LoadTexture((folder / clip.file).string().c_str());
-        if (heroTextures[i].id != 0) SetTextureFilter(heroTextures[i], TEXTURE_FILTER_POINT);
+        if (heroTextures[i].id != 0)
+            SetTextureFilter(heroTextures[i], TEXTURE_FILTER_POINT);
     }
     paletteReady = false; // 原作者配色直接显示，避免旧角色调色器改变盔甲颜色。
-
 }
 
 bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
 {
+    hitOffset = state.hitOffset;
     int flashStep = static_cast<int>(state.dashInvincibleTime / 0.08f);
     int damageStep = static_cast<int>(state.damageCooldown / 0.08f);
-    tint = ((state.dashInvincibleTime > 0 && flashStep % 2 == 0) ||
-        (state.damageCooldown > 0 && damageStep % 2 == 0)) ? YELLOW : WHITE;
+    tint = ((state.dashInvincibleTime > 0 && flashStep % 2 == 0) || (state.damageCooldown > 0 && damageStep % 2 == 0))
+               ? YELLOW
+               : WHITE;
 
-    if (state.hurtTimeLeft > 0.0f) tint = WHITE; // 显示受击姿势时保留原图配色，结束后沿用原有冷却闪烁。
+    if (state.hurtTimeLeft > 0.0f)
+        tint = WHITE; // 显示受击姿势时保留原图配色，结束后沿用原有冷却闪烁。
 
     // 使用物理报告的落地变化，只播放外观缓冲，不改速度/跳跃/碰撞。
     if (!grounded && state.grounded && (motion == Motion::Rise || motion == Motion::Fall))
@@ -35,11 +38,16 @@ bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
         landingTimeLeft = std::max(0.0f, landingTimeLeft - deltaTime);
 
     motion = Motion::Idle;
-    if (state.dead) motion = Motion::Dead;
-    else if (state.hurtTimeLeft > 0.0f) motion = Motion::Hurt; // 死亡优先，其次显示本次受击
-    else if (state.dashTimeLeft > 0) motion = Motion::Dash;
-    else if (state.parryTimeLeft > 0.0f) motion = Motion::Parry; // 弹反时间没结束，显示挥盾
-    else if (state.kickTimeLeft > 0.0f) motion = Motion::Kick; // 高于普通攻击
+    if (state.dead)
+        motion = Motion::Dead;
+    else if (state.hurtTimeLeft > 0.0f)
+        motion = Motion::Hurt; // 死亡优先，其次显示本次受击
+    else if (state.dashTimeLeft > 0)
+        motion = Motion::Dash;
+    else if (state.parryTimeLeft > 0.0f)
+        motion = Motion::Parry; // 弹反时间没结束，显示挥盾
+    else if (state.kickTimeLeft > 0.0f)
+        motion = Motion::Kick; // 高于普通攻击
     else if (state.attacking)
     {
         if (state.comboStep == 2)
@@ -55,13 +63,17 @@ bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
             motion = Motion::AttackChop; // 第一段播放竖劈
         }
     }
-    else if (!state.grounded) motion = state.velocityY < 0 ? Motion::Rise : Motion::Fall;
-    else if (state.moving) motion = state.running ? Motion::Run : Motion::Walk;
-    else if (landingTimeLeft > 0) motion = Motion::Land;
+    else if (!state.grounded)
+        motion = state.velocityY < 0 ? Motion::Rise : Motion::Fall;
+    else if (state.moving)
+        motion = state.running ? Motion::Run : Motion::Walk;
+    else if (landingTimeLeft > 0)
+        motion = Motion::Land;
 
     bool locomoting = motion == Motion::Walk || motion == Motion::Run;
     bool wasLocomoting = previousAnimation == Motion::Walk || previousAnimation == Motion::Run;
-    if (!locomoting || !wasLocomoting) locomotionPhase = 0.0f; // 停下、起跳或攻击后，下次重新迈步；走跑互切保留阶段
+    if (!locomoting || !wasLocomoting)
+        locomotionPhase = 0.0f; // 停下、起跳或攻击后，下次重新迈步；走跑互切保留阶段
     bool footstep = false;
     if (locomoting)
     {
@@ -72,32 +84,52 @@ bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
         for (int contactFrame : contactFrames)
         {
             float contactPhase = static_cast<float>(contactFrame) / frameCount;
-            if (contactPhase <= locomotionPhase) contactPhase += 1.0f; // 本轮已播过，检查下一轮
-            if (nextPhase >= contactPhase) footstep = true; // 掉帧跨过落脚帧时，也只请求播放一次
+            if (contactPhase <= locomotionPhase)
+                contactPhase += 1.0f; // 本轮已播过，检查下一轮
+            if (nextPhase >= contactPhase)
+                footstep = true; // 掉帧跨过落脚帧时，也只请求播放一次
         }
         locomotionPhase = nextPhase - static_cast<int>(nextPhase); // 绘制只读取当前轮的0到1进度
     }
-    if (motion != previousAnimation) { animationTime = 0.0f; previousAnimation = motion; }
+    if (motion != previousAnimation)
+    {
+        animationTime = 0.0f;
+        previousAnimation = motion;
+    }
     animationTime += deltaTime;
     animation = 0;
-    if (motion == Motion::Walk) animation = 1;
-    else if (motion == Motion::Run) animation = 2;
-    else if (motion == Motion::Rise) animation = 3;
-    else if (motion == Motion::Fall) animation = 8;
-    else if (motion == Motion::Hurt) animation = 10; // 原作者自带的受击图
-    else if (motion == Motion::Parry) animation = 11; // 弹反动作使用第11号盾牌图集
-    else if (motion == Motion::Kick) animation = 12; // 第13张图集为用户选定的踢击
-    else if (motion == Motion::Dead) animation = 9; // 独立死亡动画，播放结束后保持倒地。
-    else if (motion == Motion::Land) animation = 0; // 包内没有落地动画，回到待机。
-    else if (motion == Motion::Dash) animation = 4;
-    else if (motion == Motion::AttackChop) animation = 5; // 第六张纹理是竖劈图片
-    else if (motion == Motion::AttackSlash) animation = 6; // 横劈纹理与数据的编号
-    else if (motion == Motion::AttackThrust) animation = 7; // 下蹲横扫纹理与数据的编号
+    if (motion == Motion::Walk)
+        animation = 1;
+    else if (motion == Motion::Run)
+        animation = 2;
+    else if (motion == Motion::Rise)
+        animation = 3;
+    else if (motion == Motion::Fall)
+        animation = 8;
+    else if (motion == Motion::Hurt)
+        animation = 10; // 原作者自带的受击图
+    else if (motion == Motion::Parry)
+        animation = 11; // 弹反动作使用第11号盾牌图集
+    else if (motion == Motion::Kick)
+        animation = 12; // 第13张图集为用户选定的踢击
+    else if (motion == Motion::Dead)
+        animation = 9; // 独立死亡动画，播放结束后保持倒地。
+    else if (motion == Motion::Land)
+        animation = 0; // 包内没有落地动画，回到待机。
+    else if (motion == Motion::Dash)
+        animation = 4;
+    else if (motion == Motion::AttackChop)
+        animation = 5; // 第六张纹理是竖劈图片
+    else if (motion == Motion::AttackSlash)
+        animation = 6; // 横劈纹理与数据的编号
+    else if (motion == Motion::AttackThrust)
+        animation = 7; // 下蹲横扫纹理与数据的编号
 
     const auto& clip = HeroAnimationData::GetClip(animation); // 按编号取得对应动作数据
     frame = static_cast<int>(animationTime / clip.seconds) % clip.count;
     // 跳跃跟随实际物理阶段，不循环整段动画，也不再叠加预览页模拟的位移。
-    if (locomoting) frame = std::min(clip.count - 1, static_cast<int>(locomotionPhase * clip.count)); // 用共享步态进度选择走跑帧
+    if (locomoting)
+        frame = std::min(clip.count - 1, static_cast<int>(locomotionPhase * clip.count)); // 用共享步态进度选择走跑帧
     else if (motion == Motion::Parry)
     {
         float elapsed = GameConfig::ParryDuration - state.parryTimeLeft; // 总时间减剩余时间，得到已过时间
@@ -124,24 +156,27 @@ bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
             }
         }
     }
-    else if (motion == Motion::Rise) frame = std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds));
-    else if (motion == Motion::Fall) frame = std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds));
-    else if (motion == Motion::Land) frame = 0;
+    else if (motion == Motion::Rise)
+        frame = std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds));
+    else if (motion == Motion::Fall)
+        frame = std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds));
+    else if (motion == Motion::Land)
+        frame = 0;
     else if (motion == Motion::Dash)
     {
         float progress = (GameConfig::DashDuration - state.dashTimeLeft) / GameConfig::DashDuration;
         // 一次冲刺播放8个滑铲阶段：先入铲，中段贴地滑行，最后收势。
         frame = std::clamp(static_cast<int>(progress * clip.count), 0, clip.count - 1);
     }
-    else if (motion == Motion::AttackChop ||
-        motion == Motion::AttackSlash ||
-        motion == Motion::AttackThrust)
+    else if (motion == Motion::AttackChop || motion == Motion::AttackSlash || motion == Motion::AttackThrust)
     {
         float elapsed = GameConfig::AttackDuration - state.attackTimeLeft; // 本次攻击已经经过的时间
         float progress = std::clamp(elapsed / GameConfig::AttackDuration, 0.0f, 1.0f); // 总进度限制在0到1
         const float* frameWeights = GameConfig::AttackChopFrameWeights; // 默认读取第一段的帧时长表
-        if (motion == Motion::AttackSlash) frameWeights = GameConfig::AttackSlashFrameWeights;
-        else if (motion == Motion::AttackThrust) frameWeights = GameConfig::AttackThrustFrameWeights;
+        if (motion == Motion::AttackSlash)
+            frameWeights = GameConfig::AttackSlashFrameWeights;
+        else if (motion == Motion::AttackThrust)
+            frameWeights = GameConfig::AttackThrustFrameWeights;
         float frameEnd = 0.0f; // 累加每帧比例，得到这一帧结束时的进度
         frame = clip.count - 1; // 如果进度已到末尾，保留最后一帧，不循环回举剑
         for (int i = 0; i < clip.count; ++i)
@@ -154,7 +189,9 @@ bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
             }
         }
     }
-    else if (motion == Motion::Dead) frame = std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds)); // 到最后一帧后保持，不循环站起
+    else if (motion == Motion::Dead)
+        frame =
+            std::min(clip.count - 1, static_cast<int>(animationTime / clip.seconds)); // 到最后一帧后保持，不循环站起
 
     grounded = state.grounded;
     lookDirection = motion == Motion::Dash ? state.dashDirection : state.facingDirection;
@@ -171,15 +208,19 @@ Vector2 PlayerVisual::GetParrySparkOrigin(const Rectangle& player, Vector2 conta
     Vector2 shield = HeroAnimationData::ParryShieldEdges[frame];
     float offsetX = (pose.source.x + shield.x - pose.anchor.x) * clip.scale;
     float offsetY = (pose.source.y + shield.y - pose.anchor.y) * clip.scale;
-    return {
-        player.x + player.width / 2 + lookDirection * offsetX,
-        player.y + player.height + offsetY
-    };
+    return {player.x + player.width / 2 + lookDirection * offsetX, player.y + player.height + offsetY};
 }
 
-void PlayerVisual::Draw(const Rectangle& player) const
+void PlayerVisual::Draw(const Rectangle& body) const
 {
-    if (heroTextures[animation].id == 0) { DrawRectangleRec(player, tint); return; }
+    Rectangle player = body;
+    player.x += hitOffset.x;
+    player.y += hitOffset.y; // 后面整个人物一起偏移，不改变宽高、图集或锚点
+    if (heroTextures[animation].id == 0)
+    {
+        DrawRectangleRec(player, tint);
+        return;
+    }
     const auto& clip = HeroAnimationData::GetClip(animation); // 按编号取得对应动作数据
     const auto& pose = clip.frames[frame];
     Rectangle source = pose.source;
@@ -192,13 +233,20 @@ void PlayerVisual::Draw(const Rectangle& player) const
         DrawEllipse(static_cast<int>(centerX), static_cast<int>(footY), 12, 2, Fade(BLACK, 0.16f));
     // 围绕脚底锚点翻转，剑伸得更远时也不会把身体挤到碰撞框另一侧。
     float x = centerX + xFromAnchor;
-    if (lookDirection < 0) { source.width = -source.width; x = centerX - xFromAnchor - width; }
+    if (lookDirection < 0)
+    {
+        source.width = -source.width;
+        x = centerX - xFromAnchor - width;
+    }
     if (paletteReady)
     {
         int profileIndex = animation; // 移动动作先沿用原编号
-        if (animation == 5) profileIndex = 7; // 竖劈对应调色表下标7
-        else if (animation == 6) profileIndex = 5; // 横劈对应下标5
-        else if (animation == 7) profileIndex = 6; // 历史Thrust配置对应下标6，现用下蹲横扫
+        if (animation == 5)
+            profileIndex = 7; // 竖劈对应调色表下标7
+        else if (animation == 6)
+            profileIndex = 5; // 横劈对应下标5
+        else if (animation == 7)
+            profileIndex = 6; // 历史Thrust配置对应下标6，现用下蹲横扫
         const auto& profile = HeroStyle::Profiles[profileIndex]; // 读取该动作的调色配置
         SetShaderValue(paletteShader, clothGainLocation, profile.cloth, SHADER_UNIFORM_VEC3);
         SetShaderValue(paletteShader, leatherGainLocation, profile.leather, SHADER_UNIFORM_VEC3);
@@ -208,19 +256,21 @@ void PlayerVisual::Draw(const Rectangle& player) const
         BeginShaderMode(paletteShader); // 只有这一张角色贴图使用调色，平台和背景不变
     }
     DrawTexturePro(heroTextures[animation], source,
-        { x, footY + (pose.source.y - pose.anchor.y) * clip.scale, width, height },
-        { 0, 0 }, 0, tint);
-    if (paletteReady) EndShaderMode();
+                   {x, footY + (pose.source.y - pose.anchor.y) * clip.scale, width, height}, {0, 0}, 0, tint);
+    if (paletteReady)
+        EndShaderMode();
 }
 
 void PlayerVisual::Unload()
 {
     for (auto& texture : heroTextures)
     {
-        if (texture.id != 0) UnloadTexture(texture);
+        if (texture.id != 0)
+            UnloadTexture(texture);
         texture = {};
     }
-    if (paletteShader.id != 0) UnloadShader(paletteShader);
+    if (paletteShader.id != 0)
+        UnloadShader(paletteShader);
     paletteShader = {};
     paletteReady = false;
     clothGainLocation = leatherGainLocation = skinGainLocation = referenceModeLocation = -1;
@@ -232,18 +282,22 @@ void PlayerVisual::Unload()
     grounded = false;
     lookDirection = 1.0f;
     tint = WHITE;
+    hitOffset = {};
 }
 
 const char* PlayerVisual::GetMotionName() const
 {
     const char* names[] = {
-     "Idle", "Walk", "Run", "Dash", "Rise", "Fall", "Land", "Dead",
-     "AttackChop", "AttackSlash", "AttackThrust", "Hurt", "Parry", "Kick" // 调试名称与枚举顺序一致
+        "Idle", "Walk",       "Run",         "Dash",         "Rise", "Fall",  "Land",
+        "Dead", "AttackChop", "AttackSlash", "AttackThrust", "Hurt", "Parry", "Kick" // 调试名称与枚举顺序一致
     }; // 名称顺序必须与Motion中的顺序一致
     return names[static_cast<int>(motion)];
 }
 
-int PlayerVisual::GetFrame() const { return frame; }
+int PlayerVisual::GetFrame() const
+{
+    return frame;
+}
 int PlayerVisual::GetFrameCount() const
 {
     return HeroAnimationData::GetClip(animation).count; // 先取得当前动作数据，再返回它的帧数

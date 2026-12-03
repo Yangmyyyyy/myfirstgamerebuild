@@ -211,4 +211,4 @@
   <ItemGroup><ClInclude Include="KickMotion.h" /></ItemGroup>
   <ItemGroup><ClCompile Include="KeyPrompts.cpp" /><ClInclude Include="KeyPrompts.h" /></ItemGroup>
   <ItemGroup><ClCompile Include="PauseMenu.cpp" /><ClInclude Include="PauseMenu.h" /><ClCompile Include="EndingScene.cpp" /><ClInclude Include="EndingScene.h" /></ItemGroup>
-<ItemGroup><ClCompile Include="Game.cpp" /><ClInclude Include="Game.h" /></ItemGroup></Project>
+<ItemGroup><ClCompile Include="Game.cpp" /><ClInclude Include="Game.h" /></ItemGroup><ItemGroup><ClInclude Include="HitFeedback.h" /></ItemGroup></Project>

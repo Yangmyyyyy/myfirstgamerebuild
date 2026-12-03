@@ -3,6 +3,7 @@
 #include "GameConfig.h"
 #include "PlayerInput.h"
 #include "PlayerVisual.h"
+#include "HitFeedback.h"
 class World;
 class Combat;
 
@@ -14,7 +15,9 @@ public:
     void Reset(Vector2 spawn = {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2.0f,
                                 (GameConfig::ScreenHeight - GameConfig::PlayerHeight) /
                                     2.0f}); // 按当前关卡出生点重开；省略参数仍用原出生点
-    void TakeDamage(int amount);
+    void TakeDamage(int amount, float pushDirection = 0.0f); // 方向由实际来袭者提供，0时退向当前面向的反方向
+    void ClearRunInput(); // 暂停/切图/死亡时清双击记录，避免跨场景误触发
+    bool IsRunning() const { return runningDirection != 0.0f; }
     void RespawnAt(Vector2 position); // 切图或跌落复位：清动作、换位置，保留当前血量
     const Rectangle& GetBounds() const;
     int GetHealth() const;
@@ -32,9 +35,16 @@ public:
     bool ConsumeDashStarted(); // 取走本帧成功发动滑铲的通知；同一次发动只返回一次true
     float GetVelocityY() const;
     float GetFacingDirection() const;
-    PlayerVisualState GetVisualState(bool running) const;
+    PlayerVisualState GetVisualState() const; // 跑步和受击偏移都读取真实玩家状态
 
 private:
+    void UpdateRunInput(float deltaTime, const PlayerInput& input);
+    float lastTapDirection = 0.0f;
+    float tapTimeLeft = 0.0f;
+    float runningDirection = 0.0f;
+    bool previousLeft = false;
+    bool previousRight = false;
+    HitFeedback hitFeedback;
     Rectangle player = {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2,
                         (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2, GameConfig::PlayerWidth,
                         GameConfig::PlayerHeight};

@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "raylib.h"
 #include "GameConfig.h"
+#include "HitFeedback.h"
 #include "EnemyVisual.h" // 独立的哥布林动画模块
 class World; // 前置声明：告诉编译器，World是一个类
 
@@ -17,7 +18,7 @@ public:
     bool IsAttackActive() const; // 返回当前是否处于伤害生效阶段
     bool HasHitPlayer() const; // 查询：这一刀是否已经命中过玩家
     void MarkPlayerHit(); // 修改：把这一刀记为已经命中过
-    void TakeDamage(int damage); // 接收本次伤害数值，修改敌人的当前血量
+    void TakeDamage(int damage, float pushDirection = 0.0f); // 接收本次伤害数值，修改敌人的当前血量
     void OnParried(); // 敌人被成功弹反后，停止当前攻击并播放受击反应
     bool ConsumeSwingStarted(); // 这一刀首次进入真正出刀生效阶段，报告一次空挥
     bool ConsumeStaggerStarted(); // 取出一次破防开始事件，并立即清除，避免每帧重播音效
@@ -26,6 +27,7 @@ public:
                 const Rectangle& playerBounds); // 更新敌人；地面步态跨过落脚帧时返回true
 private:
     bool stationaryTraining = false; // 教学怪不巡逻、不追击，仅在近距离反复出刀
+    HitFeedback hitFeedback;
     EnemyVisual visual; // 助手代做：外观不混进用户写的巡逻/追击判断
     Rectangle body = {250, 350, 40, 40};
     int health = GameConfig::EnemyMaxHealth;

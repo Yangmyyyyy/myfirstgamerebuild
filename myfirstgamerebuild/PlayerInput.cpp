@@ -1,12 +1,14 @@
-#include "PlayerInput.h"
+﻿#include "PlayerInput.h"
 #include "raylib.h"
 
 PlayerInput ReadPlayerInput()
 {
     PlayerInput input;
-    input.left = IsKeyDown(KEY_A);
-    input.right = IsKeyDown(KEY_D);
-    input.running = IsKeyDown(KEY_LEFT_SHIFT);
+    input.left = IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT);
+    input.right = IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT);
+    input.leftPressed = IsKeyPressed(KEY_A) || IsKeyPressed(KEY_LEFT);
+    input.rightPressed = IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT);
+    // 不再读取Shift：跑步是Player记住的双击状态，C键仍是原滑铲。
     input.jumpPressed = IsKeyPressed(KEY_SPACE);
     input.jumpReleased = IsKeyReleased(KEY_SPACE);
     input.attackPressed = IsKeyPressed(KEY_J);

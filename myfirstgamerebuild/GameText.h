@@ -52,14 +52,14 @@ namespace GameText
     };
     inline constexpr const char* CreditsHelp = "ホイール / {Up} {Down}：スクロール";
     inline constexpr const char* TutorialName = "操作練習";
-    inline constexpr const char* TutorialMove = "{A} / {D} で移動。{Shift} を押しながら走る";
+    inline constexpr const char* TutorialMove = "{A} / {D} で移動。同じ方向を2回押すと走る";
     inline constexpr const char* TutorialJump = "{Space} でジャンプ。空中でもう一度押すと二段ジャンプ";
     inline constexpr const char* TutorialDash = "{C} で回避。向いている方向へ素早く移動";
     inline constexpr const char* TutorialCombat = "{J}：攻撃（続けて押すと三段） / {K}：パリィ";
     inline constexpr const char* TutorialExit = "出口で {E} を押して次のステージへ";
     // 第一张地图的空中提示。按行保存，World决定它们在世界里的固定位置。
     inline constexpr const char* WorldGuideLines[] = {
-        "{A} / {D}：移動", "{Shift}：走る",
+        "{A} / {D}：移動", "{A} / {D} 2回押す：走る",
         "{Space}：ジャンプ",
         "空中で{Space}：二段ジャンプ",
         "{C}：ダッシュ（敵をすり抜けられる）",
@@ -83,7 +83,7 @@ namespace GameText
     inline constexpr const char* Health = "体力：%d";
     inline constexpr const char* EnemyHealth = "敵の体力：%d";
     inline constexpr const char* Attacking = "攻撃中";
-    inline constexpr const char* Controls = "{A}/{D}：移動  {Shift}：走る  {Space}：ジャンプ  {C}：回避  {J}：攻撃  {K}：パリィ  {L}：キック";
+    inline constexpr const char* Controls = "{A}/{D}：移動  同じ方向を2回：走る  {Space}：ジャンプ  {C}：回避  {J}：攻撃  {K}：パリィ  {L}：キック";
     inline constexpr const char* Debug = "状態：%s  コマ：%d / %d  接地：%d  FPS：%d";
     inline constexpr const char* MotionNames[] = {
         "待機", "歩く", "走る", "回避", "上昇", "落下", "着地", "死亡",

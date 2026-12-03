@@ -1,0 +1,1 @@
+PASS current Game integration: 4118 frames, 5 pauses, intro, run/J/K/C/L, HP carry/fall/current-map retries, six enemies, victory/credits/title; 0 resource warnings.

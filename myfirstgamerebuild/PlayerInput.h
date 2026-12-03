@@ -1,10 +1,11 @@
-#pragma once
+﻿#pragma once
 // 一帧的按键快照，不是玩家状态。放开按键后下一帧会重新读取。
 struct PlayerInput
 {
     bool left = false;
     bool right = false;
-    bool running = false;
+    bool leftPressed = false; // 区分“刚按下”和一直按住，供双击识别
+    bool rightPressed = false;
     bool jumpPressed = false;
     bool jumpReleased = false;
     bool attackPressed = false;

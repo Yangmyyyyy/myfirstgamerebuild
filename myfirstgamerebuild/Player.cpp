@@ -11,7 +11,10 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     bool wasGrounded = isGrounded; // 保存本帧移动前是否落地，后面用来识别空中→地面
     dashStarted = false; // 每帧清除旧通知，只有下面成功发动时才设为true
     const auto& platforms = world.GetPlatforms(); // 引用地图，不复制所有平台
-    float playercurSpeed = GameConfig::WalkSpeed;
+    UpdateRunInput(deltaTime, input); // 先识别本帧双击，再决定走路/跑步速度
+    float playercurSpeed = IsRunning() ? GameConfig::RunSpeed : GameConfig::WalkSpeed;
+    bool wasRecoiling = hitFeedback.IsActive();
+    float hitMoveX = hitFeedback.Advance(deltaTime); // 与帧率无关，最后一帧也只消费剩余距离
     float previousKickTimeLeft = kickTimeLeft; // 先保存本帧计时减少前的值，稍后算这一帧应走的距离
     frameStartX = player.x; // 用实际位移区分行走和推墙，不只看有没有按键
     // 方向每帧从零开始。左右两个独立 if 可以同时成立，屏幕 x 向右增大，y 向下增大。
@@ -34,10 +37,6 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
             hurtTimeLeft = 0.0f;
     }
     directionX = 0.0f;
-    if (input.running)
-        playercurSpeed = GameConfig::RunSpeed;
-    else
-        playercurSpeed = GameConfig::WalkSpeed;
     if (dashTimeLeft > 0)
     {
         dashTimeLeft -= deltaTime;
@@ -125,6 +124,8 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         previousKickTimeLeft = 0.0f; // 冲刺独占横移，不能再叠加踢击前踏
         parryTimeLeft = 0.0f; // 同一帧只保留一个高优先级动作；同时按C/K/L时C优先
         directionX = 0.0f;
+        hitFeedback.Reset(); // 成功发动C可以摆脱短促后退，不留下下一帧的残余位移
+        wasRecoiling = false;
         dashStarted = true; // 冷却结束且活着，确实发动这次滑铲，才通知播放声音
         dashTimeLeft = GameConfig::DashDuration; // 设置冲刺持续时间
         dashCooldown = GameConfig::DashCooldown; // 设置冲刺冷却时间
@@ -137,6 +138,8 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
 
     if (dashTimeLeft > 0 && playerHealth > 0)
         moveX = dashDirection * GameConfig::DashSpeed * deltaTime; // 冲刺时改用锁定方向的位移
+    else if (wasRecoiling && playerHealth > 0)
+        moveX = hitMoveX; // 短促后退独占本帧横移，不与方向输入或攻击前踏叠加
     else if (previousKickTimeLeft > 0.0f && playerHealth > 0)
     {
         float previousKickElapsed = GameConfig::KickDuration - previousKickTimeLeft;
@@ -196,6 +199,8 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
 
 void Player::Reset(Vector2 spawn)
 {
+    ClearRunInput();
+    hitFeedback.Reset();
     playerHealth = GameConfig::PlayerMaxHealth; // 恢复已有复位规则，不重新加载图片
     kickTimeLeft = 0.0f;
     kickDirection = 1.0f;
@@ -221,8 +226,10 @@ void Player::Reset(Vector2 spawn)
     coyoteTimeLeft = 0.0f;
 }
 
-void Player::TakeDamage(int amount)
+void Player::TakeDamage(int amount, float pushDirection)
 {
+    if (playerHealth <= 0 || amount <= 0)
+        return; // 没有实际伤害就不启动受击反馈
     if (damageCooldown <= 0 && dashInvincibleTime == 0)
     {
         playerHealth -= amount;
@@ -230,9 +237,14 @@ void Player::TakeDamage(int amount)
             playerHealth = 0;
         if (playerHealth == 0)
         {
+            ClearRunInput();
+            hitFeedback.Reset(); // 死亡用原Death动画，不让停止更新的尸体卡在抖动偏移
             kickTimeLeft = 0.0f;
             parryTimeLeft = 0.0f; // 致命伤当帧就清除，不能靠死亡后的Update才清理
         }
+        if (playerHealth > 0)
+            hitFeedback.Start(pushDirection == 0.0f ? -facingDirection : pushDirection,
+                              GameConfig::PlayerHitBackDistance);
         damageCooldown = GameConfig::DamageCooldown;
         hurtTimeLeft = playerHealth > 0 && amount > 0 ? GameConfig::PlayerHurtDuration : 0.0f;
         // 只有这次伤害通过无敌/冷却检查且未死亡，才触发原版受击姿势。
@@ -311,13 +323,14 @@ float Player::GetFacingDirection() const
     return facingDirection;
 }
 
-PlayerVisualState Player::GetVisualState(bool running) const
+PlayerVisualState Player::GetVisualState() const
 {
     PlayerVisualState state;
     state.dead = IsDead();
     state.grounded = isGrounded;
     state.moving = directionX != 0 && player.x != frameStartX;
-    state.running = running;
+    state.running = IsRunning();
+    state.hitOffset = hitFeedback.GetDrawOffset();
     state.velocityY = velocityY;
     state.facingDirection = facingDirection;
     state.dashDirection = dashDirection;
@@ -335,4 +348,43 @@ void Player::RespawnAt(Vector2 position)
     int savedHealth = playerHealth; // 切图/跌落先记住真实HP，再用Reset统一清动作，最后还原HP
     Reset(position);
     playerHealth = savedHealth;
+}
+
+void Player::ClearRunInput()
+{
+    lastTapDirection = tapTimeLeft = runningDirection = 0.0f;
+    previousLeft = previousRight = false;
+}
+
+void Player::UpdateRunInput(float deltaTime, const PlayerInput& input)
+{
+    tapTimeLeft = std::max(0.0f, tapTimeLeft - std::max(0.0f, deltaTime));
+    if (playerHealth <= 0)
+    {
+        ClearRunInput();
+        return;
+    }
+    if (input.left && input.right)
+    {
+        lastTapDirection = tapTimeLeft = runningDirection = 0.0f; // 两个方向同时按下不猜测跑向哪里
+    }
+    else
+    {
+        if ((runningDirection < 0 && !input.left) || (runningDirection > 0 && !input.right))
+            runningDirection = 0.0f; // 松开第二次按住的方向键，就结束跑步
+        float pressed = 0.0f;
+        if (input.leftPressed && input.left && !previousLeft)
+            pressed = -1.0f;
+        if (input.rightPressed && input.right && !previousRight)
+            pressed = 1.0f;
+        if (pressed != 0.0f)
+        {
+            bool sameDirection = pressed == lastTapDirection;
+            runningDirection = sameDirection && tapTimeLeft > 0.0f ? pressed : 0.0f;
+            lastTapDirection = pressed;
+            tapTimeLeft = GameConfig::RunDoubleTapWindow;
+        }
+    }
+    previousLeft = input.left;
+    previousRight = input.right; // A和左箭头都按住时，另按同向别名不会被当成第二次点击
 }

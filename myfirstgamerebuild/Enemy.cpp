@@ -17,6 +17,7 @@ bool Enemy::HasHitPlayer() const
 }
 void Enemy::Reset(Vector2 spawn, bool stationary)
 {
+    hitFeedback.Reset();
     stationaryTraining = stationary; // 每次开局/切图重新选择行为，不继承上一张地图
     body = {spawn.x, spawn.y, 40, 40}; // 当前关卡的出生点；碰撞体尺寸保持不变
     health = GameConfig::EnemyMaxHealth; // 恢复满血
@@ -132,14 +133,18 @@ void Enemy::Unload()
 }
 void Enemy::Draw() const
 {
-    visual.Draw(body); // 零血时允许播放一次死亡，结束后隐藏。
+    Rectangle displayBody = body;
+    Vector2 offset = hitFeedback.GetDrawOffset();
+    displayBody.x += offset.x;
+    displayBody.y += offset.y;
+    visual.Draw(displayBody); // 只让模型轻抖，真实碰撞框不跟着抖动
     if (IsAttackActive()) // 只在伤害生效阶段显示红框
     {
         Rectangle attackBox = GetAttackBox(); // 调用刚写的函数，接收它返回的矩形
         DrawRectangleLinesEx(attackBox, 1.0f, RED); // 按这个范围画红框，线宽1像素
     }
 }
-void Enemy::TakeDamage(int damage) // 实现敌人的受伤功能
+void Enemy::TakeDamage(int damage, float pushDirection) // 实现敌人的受伤功能
 {
     if (health <= 0 || damage <= 0)
         return; // 死亡后不重新启动受击/死亡动画。
@@ -151,9 +156,12 @@ void Enemy::TakeDamage(int damage) // 实现敌人的受伤功能
     }
     if (health <= 0)
     {
+        hitFeedback.Reset();
         staggerTimeLeft = 0.0f; // 死亡后不保留破防计时或未消费事件
         staggerStarted = false;
     }
+    if (health > 0)
+        hitFeedback.Start(pushDirection == 0.0f ? -facingDirection : pushDirection, GameConfig::EnemyHitBackDistance);
     visual.OnDamage(health <= 0); // 眩晕中也短播原色受击；Enemy的眩晕倒计时不刷新
 }
 bool Enemy::Update(float deltaTime, const World& world,
@@ -175,6 +183,8 @@ bool Enemy::Update(float deltaTime, const World& world,
             poise = GameConfig::EnemyMaxPoise; // 眩晕结束，恢复最大韧性
         }
     }
+    bool wasRecoiling = hitFeedback.IsActive();
+    float hitMoveX = hitFeedback.Advance(deltaTime);
     const auto& platforms = world.GetPlatforms(); // 引用地图已有的平台数组，只读取，不复制
     float enemyMoveSpeed = 0.0f; // 本帧默认不移动，单位像素/秒
     if (staggerTimeLeft <= 0.0f) // 剩余时间小于或等于0，才允许执行行动逻辑
@@ -300,7 +310,8 @@ bool Enemy::Update(float deltaTime, const World& world,
         }
     } // 新增：结束“没有眩晕才允许行动”的判断
     float oldX = body.x; // 用实际位移选行走；被墙或悬崖挡住时显示待机。
-    float moveX = facingDirection * enemyMoveSpeed * deltaTime;
+    float moveX = wasRecoiling ? hitMoveX : facingDirection * enemyMoveSpeed * deltaTime;
+    // 受击后退仍通过下面的前脚支撑/墙体检测，碰到边缘不积攒位移。
     bool standingOnPlatform = false;
     bool nextFootSupported = false;
     float feetY = body.y + body.height;
