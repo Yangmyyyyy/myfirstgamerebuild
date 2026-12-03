@@ -4,7 +4,8 @@ struct PlayerInput
 {
     bool left = false;
     bool right = false;
-    bool running = false;
+    bool leftPressed = false;
+    bool rightPressed = false;
     bool jumpPressed = false;
     bool jumpReleased = false;
     bool attackPressed = false;

@@ -32,7 +32,7 @@ public:
     bool ConsumeDashStarted(); // 取走本帧成功发动滑铲的通知；同一次发动只返回一次true
     float GetVelocityY() const;
     float GetFacingDirection() const;
-    PlayerVisualState GetVisualState(bool running) const;
+    PlayerVisualState GetVisualState() const;
 
 private:
     Rectangle player = {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2,
@@ -59,6 +59,9 @@ private:
     float dashCooldown = 0.0f;
     float dashDirection = 1.0f;
     float dashInvincibleTime = 0.0f;
+    float runTapTimeLeft = 0.0f;
+    int lastRunTapDirection = 0;
+    int runDirection = 0;
     float directionX = 0.0f; // 本帧输入结果，用于动画判断
     float frameStartX = 0.0f;
 };

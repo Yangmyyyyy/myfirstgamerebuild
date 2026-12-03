@@ -500,7 +500,7 @@ void World::DrawTutorialGuides(const Font& font, const KeyPrompts& prompts) cons
         {
             const char* text = GameText::WorldGuideLines[guide.firstLine + row];
             Vector2 center = {guide.position.x, guide.position.y + row * lineSpacing};
-            bool keyInstruction = row == 0 || guide.firstLine + row == 1; // Shift是第1号文案，和A/D用同一淡金样式
+            bool keyInstruction = row == 0 || guide.firstLine + row == 1; // 跑步说明和A/D用同一淡金样式
             Color color = keyInstruction ? Color{255, 230, 157, 255} : Color{248, 246, 226, 255};
             prompts.DrawCentered(font, text, center, size, color, true); // 图标和文字固定在世界坐标，不跟玩家移动
         }

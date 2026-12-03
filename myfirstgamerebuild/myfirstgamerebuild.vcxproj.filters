@@ -144,7 +144,7 @@
   </ItemGroup>
   <ItemGroup><ClCompile Include="Boss.cpp" /><ClInclude Include="Boss.h" /></ItemGroup>
   <ItemGroup><ClCompile Include="IntroScene.cpp"><Filter>源文件</Filter></ClCompile><ClInclude Include="IntroScene.h"><Filter>头文件</Filter></ClInclude></ItemGroup>
-  <ItemGroup><ClInclude Include="KickMotion.h"><Filter>头文件</Filter></ClInclude></ItemGroup>
+  <ItemGroup><ClInclude Include="KickMotion.h"><Filter>头文件</Filter></ClInclude><ClInclude Include="HitShake.h"><Filter>头文件</Filter></ClInclude></ItemGroup>
   <ItemGroup><ClCompile Include="KeyPrompts.cpp" /><ClInclude Include="KeyPrompts.h" /></ItemGroup>
   <ItemGroup><ClCompile Include="PauseMenu.cpp" /><ClInclude Include="PauseMenu.h" /><ClCompile Include="EndingScene.cpp" /><ClInclude Include="EndingScene.h" /></ItemGroup>
 <ItemGroup><ClCompile Include="Game.cpp"><Filter>源文件</Filter></ClCompile><ClInclude Include="Game.h"><Filter>头文件</Filter></ClInclude></ItemGroup></Project>

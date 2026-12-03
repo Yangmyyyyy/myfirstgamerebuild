@@ -106,6 +106,7 @@ namespace GameConfig
     constexpr float EnemyAttackDuration = 0.72f; // 原0.48秒延长1.5倍，玩法计时与8帧动画共用
     constexpr int EnemyAttackDamage = 10; // 敌人每刀命中造成10点伤害
     constexpr float EnemyPatrolWaitDuration = 1.5f; // 每段行走结束后，原地等待1.5秒
+    constexpr float RunDoubleTapWindow = 0.25f;
     constexpr float WalkSpeed = 200.0f;
     constexpr float RunSpeed = 300.0f;
     constexpr float WalkAnimationCycle = 0.72f; // 行走左右脚完成一轮的秒数，只影响外观

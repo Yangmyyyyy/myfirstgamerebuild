@@ -1,4 +1,5 @@
 ﻿#include "EnemyVisual.h"
+#include "HitShake.h"
 #include "GameConfig.h" // 动画与敌人逻辑共用同一个攻击总时长
 #include <algorithm>
 #include <filesystem>
@@ -111,8 +112,10 @@ bool EnemyVisual::Update(float deltaTime, bool moving, bool dead, float facing,
     return false;
 }
 
-void EnemyVisual::Draw(const Rectangle& body) const
+void EnemyVisual::Draw(Rectangle body) const
 {
+    if (hurtTimeLeft > 0.0f)
+        body.x += HitShake::GetOffsetX(HurtDuration - hurtTimeLeft);
     int animation = static_cast<int>(motion);
     float staggerElapsed = GameConfig::EnemyStaggerDuration - staggerTimeLeft;
     bool staggerImpact = motion == Motion::Staggered &&

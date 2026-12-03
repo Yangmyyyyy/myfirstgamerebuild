@@ -12,7 +12,6 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
     bool wasGrounded = isGrounded; // 保存本帧移动前是否落地，后面用来识别空中→地面
     dashStarted = false; // 每帧清除旧通知，只有下面成功发动时才设为true
     const auto& platforms = world.GetPlatforms(); // 引用地图，不复制所有平台
-    float playercurSpeed = GameConfig::WalkSpeed;
     float previousKickTimeLeft = kickTimeLeft; // 先保存本帧计时减少前的值，稍后算这一帧应走的距离
     frameStartX = player.x; // 用实际位移区分行走和推墙，不只看有没有按键
     // 方向每帧从零开始。左右两个独立 if 可以同时成立，屏幕 x 向右增大，y 向下增大。
@@ -35,10 +34,27 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
             hurtTimeLeft = 0.0f;
     }
     directionX = 0.0f;
-    if (input.running)
-        playercurSpeed = GameConfig::RunSpeed;
-    else
-        playercurSpeed = GameConfig::WalkSpeed;
+    // 第二次按下同一方向才起跑，松开或同时按两边就退出跑步。
+    int heldDirection = static_cast<int>(input.right) - static_cast<int>(input.left);
+    int pressedDirection = static_cast<int>(input.rightPressed) - static_cast<int>(input.leftPressed);
+    runTapTimeLeft = std::max(0.0f, runTapTimeLeft - deltaTime);
+    if (runDirection != heldDirection)
+        runDirection = 0;
+    if (input.left && input.right)
+        runTapTimeLeft = 0.0f;
+    if (pressedDirection != 0 && pressedDirection == heldDirection)
+    {
+        if (pressedDirection == lastRunTapDirection && runTapTimeLeft > 0.0f)
+        {
+            runDirection = pressedDirection;
+            runTapTimeLeft = 0.0f; // 这对按键已消费
+        }
+        else
+        {
+            lastRunTapDirection = pressedDirection;
+            runTapTimeLeft = GameConfig::RunDoubleTapWindow;
+        }
+    }
     if (dashTimeLeft > 0)
     {
         dashTimeLeft -= deltaTime;
@@ -135,7 +151,8 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         combat.Cancel(); // 冲刺成功发动，调用这个对象的取消攻击功能
     }
     // 每轴先尝试移动，再将矩形贴到挡路平台的表面。
-    float moveX = directionX * playercurSpeed * deltaTime; // 默认使用普通横移
+    float moveSpeed = runDirection != 0 ? GameConfig::RunSpeed : GameConfig::WalkSpeed;
+    float moveX = directionX * moveSpeed * deltaTime; // 默认使用普通横移
 
     if (dashTimeLeft > 0 && playerHealth > 0)
         moveX = dashDirection * GameConfig::DashSpeed * deltaTime; // 冲刺时改用锁定方向的位移
@@ -217,6 +234,9 @@ void Player::Reset(Vector2 spawn)
     player.y = spawn.y;
     frameStartX = spawn.x;
     directionX = 0.0f;
+    runDirection = 0;
+    lastRunTapDirection = 0;
+    runTapTimeLeft = 0.0f;
     facingDirection = 1.0f;
     dashDirection = 1.0f;
     isGrounded = false;
@@ -325,13 +345,13 @@ float Player::GetFacingDirection() const
     return facingDirection;
 }
 
-PlayerVisualState Player::GetVisualState(bool running) const
+PlayerVisualState Player::GetVisualState() const
 {
     PlayerVisualState state;
     state.dead = IsDead();
     state.grounded = isGrounded;
     state.moving = directionX != 0 && player.x != frameStartX;
-    state.running = running;
+    state.running = runDirection != 0;
     state.velocityY = velocityY;
     state.facingDirection = facingDirection;
     state.dashDirection = dashDirection;

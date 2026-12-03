@@ -1,4 +1,5 @@
 #include "PlayerVisual.h"
+#include "HitShake.h"
 #include "HeroAnimationData.h"
 #include "HeroStyle.h"
 #include "GameConfig.h"
@@ -26,6 +27,9 @@ bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
     tint = ((state.dashInvincibleTime > 0 && flashStep % 2 == 0) ||
         (state.damageCooldown > 0 && damageStep % 2 == 0)) ? YELLOW : WHITE;
 
+    hitShakeOffsetX = state.hurtTimeLeft > 0.0f
+        ? HitShake::GetOffsetX(GameConfig::PlayerHurtDuration - state.hurtTimeLeft)
+        : 0.0f;
     if (state.hurtTimeLeft > 0.0f) tint = WHITE; // 显示受击姿势时保留原图配色，结束后沿用原有冷却闪烁。
 
     // 使用物理报告的落地变化，只播放外观缓冲，不改速度/跳跃/碰撞。
@@ -177,8 +181,9 @@ Vector2 PlayerVisual::GetParrySparkOrigin(const Rectangle& player, Vector2 conta
     };
 }
 
-void PlayerVisual::Draw(const Rectangle& player) const
+void PlayerVisual::Draw(Rectangle player) const
 {
+    player.x += hitShakeOffsetX;
     if (heroTextures[animation].id == 0) { DrawRectangleRec(player, tint); return; }
     const auto& clip = HeroAnimationData::GetClip(animation); // 按编号取得对应动作数据
     const auto& pose = clip.frames[frame];
@@ -232,6 +237,7 @@ void PlayerVisual::Unload()
     grounded = false;
     lookDirection = 1.0f;
     tint = WHITE;
+    hitShakeOffsetX = 0.0f;
 }
 
 const char* PlayerVisual::GetMotionName() const
@@ -266,7 +272,7 @@ int PlayerVisual::GetFrameCount() const
 // referenceMode保留新版原色与浅金刀光；tint仍负责黄白受伤/无敌闪烁。
 
 // Day10 助手修正：行走/跑步锚点按躯干，不按摆动脚；跑步使用固定地面基线保留腾空起伏。
-// 走跑共用locomotionPhase，Shift切换保留左右脚阶段；速度与碰撞仍由Player处理。
+// 走跑共用locomotionPhase，走跑切换保留左右脚阶段；速度与碰撞仍由Player处理。
 
 // Day10修正：待机/走跑/跳跃统一躯干横向参考；跳跃按躯干相对基准定位，不追随收起的脚。
 

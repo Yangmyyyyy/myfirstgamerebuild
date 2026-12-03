@@ -15,7 +15,7 @@ public:
     void OnStaggered(); // 进入破防时当帧启动受击过渡，不修改生命或韧性
     bool Update(float deltaTime, bool moving, bool dead, float facing,
         bool attacking, float timeLeft, float staggerLeft); // 本帧跨过步态落脚帧时返回true
-    void Draw(const Rectangle& body) const;
+    void Draw(Rectangle body) const;
     bool IsHurt() const { return hurtTimeLeft > 0.0f; }
 
 private:

@@ -6,7 +6,8 @@ PlayerInput ReadPlayerInput()
     PlayerInput input;
     input.left = IsKeyDown(KEY_A);
     input.right = IsKeyDown(KEY_D);
-    input.running = IsKeyDown(KEY_LEFT_SHIFT);
+    input.leftPressed = IsKeyPressed(KEY_A);
+    input.rightPressed = IsKeyPressed(KEY_D);
     input.jumpPressed = IsKeyPressed(KEY_SPACE);
     input.jumpReleased = IsKeyReleased(KEY_SPACE);
     input.attackPressed = IsKeyPressed(KEY_J);

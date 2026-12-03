@@ -396,7 +396,7 @@ void Game::UpdatePresentation(float deltaTime, const PlayerInput& input)
 {
     world.UpdateDecorations(deltaTime); // 风吹树冠继续摆动，不参与敌人/玩家的碰撞
     camera.Update(player.GetBounds(), world.GetWidth(), world.IsBossArena()); // 使用玩家处理后的最新位置
-    PlayerVisualState visualState = player.GetVisualState(input.running); // 先取得移动、跳跃等已有外观信息
+    PlayerVisualState visualState = player.GetVisualState(); // 先取得移动、跳跃等已有外观信息
     visualState.attacking = combat.IsAttacking(); // 把当前是否攻击填进外观信息
     visualState.attackTimeLeft = combat.GetTimeLeft(); // 把攻击剩余时间也填进去
     visualState.comboStep = combat.GetComboStep(); // 取得当前攻击段数，填入外观快照
