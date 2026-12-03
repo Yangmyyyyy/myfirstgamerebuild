@@ -240,9 +240,15 @@ void World::SetLevel(LevelId level)
     else
     {
         platforms = {
-            {0, 550, GameConfig::WorldWidth, 50}, // 原3000像素长图，保持原布局
-            {200, 430, 160, 20},
-            {430, 330, 160, 20}
+            {0, 550, 1600, 50}, // 出生平地：上方一只、地面一只，可自由选择战斗顺序
+            {350, 480, 180, 20}, // 单跳落脚点
+            {650, 410, 320, 20}, // 前段平台怪所在处，脚底410
+            {1480, 480, 260, 20}, // 坑口低平台，右侧伸出悬崖
+            {1740, 340, 220, 20}, // 上路：比低平台高140，可用二段跳
+            {2010, 410, 220, 20}, // 中间较低落脚点，落稳后再向上跳
+            {2300, 270, 420, 20}, // 坑上方宽平台，放第三只怪
+            {2720, 330, GameConfig::WorldWidth-2720, 270} // 右侧连续高地：三只怪与BOSS出口
+            // 1600～2720没有底部地面，掉下后回坑前安全点，不扣血。
         };
     }
     decorationTime = 0.0f;
@@ -288,17 +294,22 @@ void World::SetLevel(LevelId level)
     {
         trees = {
             {{180,550},TreeSpecies::Oak,commonTreeHeight*0.96f,0},
-            {{700,550},TreeSpecies::Birch,commonTreeHeight*1.02f,0},
-            {{1030,550},TreeSpecies::Pine,commonTreeHeight*1.10f,0},
-            {{1430,550},TreeSpecies::Oak,commonTreeHeight*1.02f,0},
-            {{1770,550},TreeSpecies::Original,98,7},
-            {{2100,550},TreeSpecies::Birch,commonTreeHeight*0.96f,0},
-            {{2470,550},TreeSpecies::Pine,commonTreeHeight*1.04f,0},
-            {{2820,550},TreeSpecies::Oak,commonTreeHeight*0.98f,0}
+            {{885,410},TreeSpecies::Birch,commonTreeHeight*0.98f,0},
+            {{1100,550},TreeSpecies::Pine,commonTreeHeight*1.06f,0},
+            {{1400,550},TreeSpecies::Oak,commonTreeHeight,0},
+            {{2600,270},TreeSpecies::Birch,commonTreeHeight*0.96f,0},
+            {{2840,330},TreeSpecies::Pine,commonTreeHeight*1.04f,0},
+            {{3250,330},TreeSpecies::Oak,commonTreeHeight*0.98f,0},
+            {{3720,330},TreeSpecies::Birch,commonTreeHeight*1.02f,0},
+            {{4200,330},TreeSpecies::Pine,commonTreeHeight*1.08f,0},
+            {{4490,330},TreeSpecies::Oak,commonTreeHeight*0.94f,0}
         };
         smallDecorations = {
-            {0,{230,430},2}, {1,{525,330},2}, {1,{840,550},2},
-            {0,{1190,550},2}, {1,{1980,550},2}, {0,{2390,550},2}
+            {1,{450,480},2}, {0,{710,410},2}, {1,{930,410},2},
+            {0,{1180,550},2}, {1,{1540,480},2}, {1,{1850,340},2},
+            {0,{2120,410},2}, {1,{2360,270},2}, {0,{2670,270},2},
+            {1,{3070,330},2}, {0,{3390,330},2}, {1,{3640,330},2},
+            {0,{3890,330},2}, {1,{4310,330},2}
         };
     }
     fallRespawnPoint = GetPlayerSpawn(); // 开新关卡才重置安全点，普通跌落不会重开关卡
@@ -316,8 +327,7 @@ Vector2 World::GetPlayerSpawn() const
 {
     if (IsTutorial()) return {100, 510}; // 教学图从左端地面开始
     if (IsBossArena()) return {90,GameConfig::BossArenaLedgeY-GameConfig::PlayerHeight}; // 左高台出生，脚底贴台面
-    return {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2.0f,
-        (GameConfig::ScreenHeight - GameConfig::PlayerHeight) / 2.0f}; // 原关卡出生点保持不变
+    return {100,550-GameConfig::PlayerHeight}; // 第二图也从左端地面进入，不再出生在半空中
 }
 
 bool World::HasBoss() const { return IsBossArena(); }
@@ -334,13 +344,20 @@ Vector2 World::GetEnemySpawn(int index) const
         if (index == 1) return {3520, 510}; // 后一只：练习パリィ
         return {2920, 510}; // 前一只：练习J攻击，两者相隔600像素
     }
-    return {250, 350}; // 原关卡哥布林的出生点
+    // 坐标是40×40身体的左上角，每个出生点脚底与所在平台顶面相等。
+    const Vector2 spawns[GameConfig::MainEnemyCount] = {
+        {780,370}, {1280,510}, {2460,230}, // 前段平台、地面、坑上方宽平台
+        {3000,290}, {3540,290}, {4060,290} // 右侧高地，间隔大于300像素初始索敌距离
+    };
+    if (IsBossArena() || index < 0 || index >= GameConfig::MainEnemyCount) return {};
+    return spawns[index];
 }
 
 Rectangle World::GetExitBounds() const
 {
     if (!HasExit()) return {}; // BOSS房不产生下一关触发区
-    return {GetWidth()-120.0f,450,120,100}; // 第一图右端3880，第二图右端2880
+    float y = IsTutorial() ? 450.0f : 230.0f; // 第二图出口随右侧330高地抬高，不能留在地下
+    return {GetWidth()-120.0f,y,120,100};
 }
 
 const char* World::GetTutorialHint(float playerX) const
@@ -357,15 +374,15 @@ void World::DrawExit(const Font& font, const KeyPrompts& prompts) const
     if (!HasExit()) return;
     Rectangle exit = GetExitBounds();
     DrawRectangleRec(exit, Fade(Color{151,211,191,255},0.25f)); // 只是提示区，不加入平台碰撞
-    DrawRectangle(static_cast<int>(exit.x),450,4,100,{70,57,49,255});
-    DrawRectangle(static_cast<int>(exit.x+exit.width-4),450,4,100,{70,57,49,255});
-    DrawRectangle(static_cast<int>(exit.x),450,static_cast<int>(exit.width),8,{132,184,186,255});
+    DrawRectangle(static_cast<int>(exit.x),static_cast<int>(exit.y),4,static_cast<int>(exit.height),{70,57,49,255});
+    DrawRectangle(static_cast<int>(exit.x+exit.width-4),static_cast<int>(exit.y),4,static_cast<int>(exit.height),{70,57,49,255});
+    DrawRectangle(static_cast<int>(exit.x),static_cast<int>(exit.y),static_cast<int>(exit.width),8,{132,184,186,255});
     DrawRectangleLinesEx(exit,2,{233,240,199,255});
     const char* label = IsTutorial() ? "{E}" : GameText::BossArenaEntrance;
     float size = IsTutorial() ? 48.0f : 24.0f;
     float textWidth = prompts.Measure(font,label,size).x;
     float x = std::clamp(exit.x+exit.width/2-textWidth/2,20.0f,GetWidth()-textWidth-20.0f);
-    prompts.Draw(font,label,{x,396},size,{255,230,157,255},true); // E也使用同一套按键图标
+    prompts.Draw(font,label,{x,exit.y-54.0f},size,{255,230,157,255},true); // E也使用同一套按键图标
 }
 
 
@@ -373,15 +390,29 @@ bool World::HasEnemies() const { return GetEnemyCount() > 0; }
 int World::GetEnemyCount() const
 {
     if (IsBossArena()) return 0; // 第三图只更新BOSS，不让隐藏的哥布林继续AI/攻击
-    return IsTutorial() ? 2 : 1;
+    return IsTutorial() ? 2 : GameConfig::MainEnemyCount;
 }
 
-void World::UpdateTutorialCheckpoint(const Rectangle& player, bool grounded)
+bool World::HasFallRespawn() const { return !IsBossArena(); }
+
+void World::UpdateFallCheckpoint(const Rectangle& player, bool grounded)
 {
-    if (!IsTutorial() || !grounded) return;
-    bool onLeftCliff = player.x >= 1500 && player.x + player.width <= 1800;
-    bool feetOnCliff = std::fabs(player.y + player.height - 330.0f) < 1.0f;
-    if (onLeftCliff && feetOnCliff) fallRespawnPoint = {1700, 290}; // 确实站上左崖才保存，避免从下方经过误设
+    if (!HasFallRespawn() || !grounded) return;
+    float feetY = player.y + player.height;
+    if (IsTutorial())
+    {
+        bool onLeftCliff = player.x >= 1500 && player.x + player.width <= 1800;
+        bool feetOnCliff = std::fabs(feetY-330.0f) < 1.0f;
+        if (onLeftCliff && feetOnCliff) fallRespawnPoint = {1700,290}; // 原教学安全点不变
+    }
+    else
+    {
+        // 只认两侧连续地面，不把狭窄浮台或从下方经过当成新的复位点。
+        bool beforePit = player.x >= 1200 && player.x + player.width <= 1600;
+        if (beforePit && std::fabs(feetY-550.0f) < 1.0f) fallRespawnPoint = {1430,510};
+        bool afterPit = player.x >= 2720 && player.x + player.width <= GetWidth();
+        if (afterPit && std::fabs(feetY-330.0f) < 1.0f) fallRespawnPoint = {2800,290};
+    }
 }
 
 Vector2 World::GetFallRespawnPoint() const { return fallRespawnPoint; }

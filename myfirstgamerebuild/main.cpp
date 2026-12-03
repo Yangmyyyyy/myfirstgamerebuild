@@ -17,7 +17,7 @@
 #include "Boss.h"
 #include "IntroScene.h"
 #include <filesystem>
-#include <array> // 固定两只敌人，避免复制持有纹理的Enemy对象
+#include <array> // 固定敌人对象地址，避免复制纹理或让命中名单失效
 
 // Day08：main只安排顺序。找具体规则时，进入对应模块的.cpp，不需要翻一个长函数。
 int main()
@@ -32,7 +32,7 @@ int main()
         resourceDir = fs::path(GetApplicationDirectory()) / "resources";
     World world;
     Player player;
-    std::array<Enemy, 2> enemies; // 首图两只，原图只使用第0只
+    std::array<Enemy, GameConfig::MaxEnemies> enemies; // 第二图六只，固定地址供每剑命中名单引用
     Enemy& enemy = enemies[0]; // 保留原Player/Hud接口需要的第一只引用，不复制对象
     Combat combat;
     ParryEffects parryEffects; // 只管理成功パリィ后的短暂火花，不参与伤害
@@ -44,7 +44,7 @@ int main()
     Boss boss; // 正式BOSS对象，调试预览入口已移除
     IntroScene intro; // 开场独立演员，只负责演出，不结算正式战斗
     gameAudio.Load(resourceDir.string().c_str()); // 新BGM和战斗音效只加载一次
-    for (Enemy& current : enemies) current.Load(resourceDir.string().c_str()); // 两个对象各加载一次，切图不重载
+    for (Enemy& current : enemies) current.Load(resourceDir.string().c_str()); // 各对象只加载一次，切图和重试不重载
     world.Load(resourceDir.string().c_str()); // 窗口创建后才加载纹理
     world.SetLevel(LevelId::Main); // 开始游戏时会切到教学图
     boss.Load(resourceDir.string().c_str()); // 原素材只加载一次，重开不重复读图
@@ -79,8 +79,8 @@ int main()
         parryEffects.Clear(); // 开始、重试或切图时，旧火花不能留在新位置
         gameAudio.StopBossSounds(); // 重试/切图前停止旧BOSS动作声
         boss.Reset(world.GetBossSpawn()); // 先切关卡，再取得该地图出生点，清BOSS血量/动作
-        for (int i=0; i<static_cast<int>(enemies.size()); ++i)
-            enemies[i].Reset(world.GetEnemySpawn(i), world.IsTutorial()); // 重试/开始/切图同时清两只的状态
+        for (int i=0; i<world.GetEnemyCount(); ++i)
+            enemies[i].Reset(world.GetEnemySpawn(i), world.IsTutorial()); // 只重置本关启用的怪；进入下一关时再按新出生点重置
     };
     auto returnToTitle = [&]()
     {
@@ -247,12 +247,12 @@ int main()
                     if (player.ConsumeJumpStarted()) gameAudio.PlayJump(); // 更新确认成功后才响，空按不响
                     if (player.ConsumeLanded()) gameAudio.PlayLand(); // 使用物理落地事件，不用动画帧猜测
                     if (player.ConsumeDashStarted()) gameAudio.PlaySlide(); // 先处理发动条件，再播放；冷却/死亡时不误响
-                    if (world.IsTutorial())
+                    if (world.HasFallRespawn())
                     {
-                        world.UpdateTutorialCheckpoint(player.GetBounds(), player.IsGrounded());
+                        world.UpdateFallCheckpoint(player.GetBounds(), player.IsGrounded());
                         if (player.GetBounds().y > world.GetHeight() + 120.0f)
                         {
-                            player.RespawnAt(world.GetFallRespawnPoint()); // 回左崖安全点，保留当前血量
+                            player.RespawnAt(world.GetFallRespawnPoint()); // 回当前关卡安全点，保留血量，也不复活已击败的小怪
                             combat.Cancel();
                         }
 

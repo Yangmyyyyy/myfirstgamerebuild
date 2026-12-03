@@ -27,8 +27,9 @@ public:
     bool HasEnemies() const;
     bool HasBoss() const; // 只在第三图放BOSS，第二图不再保留测试BOSS
     Vector2 GetBossSpawn() const; // 返回身体矩形左上角，不是贴图画布左上角
-    int GetEnemyCount() const; // 教学图两只、第二图一只、BOSS房零只普通怪
-    void UpdateTutorialCheckpoint(const Rectangle& player, bool grounded);
+    int GetEnemyCount() const; // 教学图两只、第二图六只、BOSS房零只普通怪
+    bool HasFallRespawn() const; // 教学/第二图都允许掉坑；BOSS房保留封闭边界
+    void UpdateFallCheckpoint(const Rectangle& player, bool grounded); // 只在确实踩到安全地面后保存
     Vector2 GetFallRespawnPoint() const; // 掉坑后回到最后安全点，不重开整局
     Vector2 GetPlayerSpawn() const; // 当前关卡的玩家出生点
     Vector2 GetEnemySpawn(int index = 0) const; // 当前关卡的敌人出生点

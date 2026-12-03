@@ -1,6 +1,7 @@
-#include "Enemy.h"
+﻿#include "Enemy.h"
 #include "Collision.h" // 使用已经写好的平台碰撞功能
 #include "World.h" // 引入完整定义，为后续读取平台做准备
+#include <cmath> // std::fabs检查脚底是否与平台顶面同高
 
 const Rectangle& Enemy::GetBounds() const { return body; }
 int Enemy::GetHealth() const { return health; }
@@ -304,13 +305,29 @@ bool Enemy::Update(float deltaTime, const World& world,
         enemyMoveSpeed = 0.0f; // 这两种情况下都停止横移，重力照常
     }
     } // 新增：结束“没有眩晕才允许行动”的判断
-    float oldX = body.x; // 用实际位移选行走；被墙挡住时显示待机。
-    Collision::MoveX(
-        body,                                       // 移动敌人的碰撞矩形
-        facingDirection * enemyMoveSpeed * deltaTime, // 方向×速度×本帧秒数，得到位移
-        platforms.data(),                           // 用地图平台检查碰撞
-        static_cast<int>(platforms.size())           // 平台数量
-    );
+    float oldX = body.x; // 用实际位移选行走；被墙或悬崖挡住时显示待机。
+    float moveX = facingDirection * enemyMoveSpeed * deltaTime;
+    bool standingOnPlatform = false;
+    bool nextFootSupported = false;
+    float feetY = body.y + body.height;
+    float probeX = moveX > 0.0f ? body.x + body.width + moveX + 2.0f : body.x + moveX - 2.0f;
+    for (const Rectangle& platform : platforms)
+    {
+        // 先确认现在确实踩地，再检查前脚下一步的落点。空中仍正常下落，不凭空悬停。
+        bool sameTop = std::fabs(feetY-platform.y) < 1.0f;
+        if (sameTop && body.x < platform.x+platform.width && body.x+body.width > platform.x)
+            standingOnPlatform = true;
+        if (sameTop && probeX >= platform.x && probeX < platform.x+platform.width)
+            nextFootSupported = true;
+    }
+    bool blockedByEdge = moveX != 0.0f && standingOnPlatform && !nextFootSupported;
+    if (blockedByEdge) moveX = 0.0f; // 追击也不能跳下悬崖；没有新增跨平台寻路。
+    bool blockedByWall = Collision::MoveX(body,moveX,platforms.data(),static_cast<int>(platforms.size()));
+    if ((blockedByEdge || blockedByWall) && !isChasing && !stationaryTraining && !isPatrolWaiting)
+    {
+        isPatrolWaiting = true;
+        patrolTimeLeft = GameConfig::EnemyPatrolWaitDuration; // 巡逻走到边缘/墙边，等1.5秒后沿用原规则反向。
+    }
 
     velocityY += GameConfig::Gravity * deltaTime; // 重力让向下的速度逐渐增加
 

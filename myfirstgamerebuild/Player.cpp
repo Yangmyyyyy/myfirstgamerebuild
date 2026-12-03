@@ -174,7 +174,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         if (velocityY < 0)
             velocityY = 0.0f; // 顶到窗口顶部，停止上升
     }
-    if (!world.IsTutorial() && player.y >= GameConfig::ScreenHeight - player.height) // 教学图允许掉出屏幕，由安全点复位处理
+    if (!world.HasFallRespawn() && player.y >= world.GetHeight() - player.height) // 有真实坑的关卡不托底，由主循环复位
     {
         player.y = GameConfig::ScreenHeight - player.height;
         velocityY = 0.0f; // 底部边界也必须同时修正速度

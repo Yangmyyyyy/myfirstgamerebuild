@@ -78,7 +78,9 @@ namespace GameConfig
     constexpr float ParrySuccessVolume = 0.92f; // 突出盾沿接触的金属声，保留混音余量
     constexpr int ScreenWidth = 1000;
     constexpr int ScreenHeight = 600;
-    constexpr float WorldWidth = 3000.0f;
+    constexpr float WorldWidth = 4600.0f; // 第二图：前段平台战斗、中段跨坑、右侧三怪高地
+    constexpr int MainEnemyCount = 6; // 与第二图六个出生点对应
+    constexpr int MaxEnemies = MainEnemyCount; // 固定对象地址，避免战斗命中名单引用失效
     constexpr float BossArenaWidth = 1600.0f; // 第三图：约两屏宽的小型BOSS房
     constexpr float BossArenaLedgeWidth = 200.0f; // 两侧高台各200像素宽
     constexpr float BossArenaLedgeY = 200.0f;
