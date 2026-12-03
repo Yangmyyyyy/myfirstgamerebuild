@@ -1,4 +1,4 @@
-INFO: Initializing raylib 6.2
+﻿INFO: Initializing raylib 6.2
 INFO: Platform backend: DESKTOP (GLFW)
 INFO: Supported raylib modules:
 INFO:     > rcore:..... loaded (mandatory)
@@ -8,7 +8,7 @@ INFO:     > rtextures:. loaded (optional)
 INFO:     > rtext:..... loaded (optional)
 INFO:     > rmodels:... loaded (optional)
 INFO:     > raudio:.... loaded (optional)
-INFO: DISPLAY: Device initialized successfully 
+INFO: DISPLAY: Device initialized successfully
 INFO:     > Display size: 2560 x 1440
 INFO:     > Screen size:  1000 x 600
 INFO:     > Render size:  1000 x 600

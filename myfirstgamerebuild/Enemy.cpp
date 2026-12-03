@@ -329,7 +329,7 @@ bool Enemy::Update(float deltaTime, const World& world,
     if (blockedByEdge)
         moveX = 0.0f; // 追击也不能跳下悬崖；没有新增跨平台寻路。
     bool blockedByWall = Collision::MoveX(body, moveX, platforms.data(), static_cast<int>(platforms.size()));
-    if ((blockedByEdge || blockedByWall) && !isChasing && !stationaryTraining && !isPatrolWaiting)
+    if (!wasRecoiling && (blockedByEdge || blockedByWall) && !isChasing && !stationaryTraining && !isPatrolWaiting)
     {
         isPatrolWaiting = true;
         patrolTimeLeft = GameConfig::EnemyPatrolWaitDuration; // 巡逻走到边缘/墙边，等1.5秒后沿用原规则反向。
@@ -348,7 +348,8 @@ bool Enemy::Update(float deltaTime, const World& world,
     {
         velocityY = 0.0f; // 碰到平台后停止纵向运动，避免速度持续累积
     }
-    bool footstep = visual.Update(deltaTime, body.x != oldX, false, facingDirection, isAttacking, attackTimeLeft,
-                                  staggerTimeLeft); // 动画仍用实际横移，并报告是否经过落脚帧
+    bool footstep =
+        visual.Update(deltaTime, !wasRecoiling && body.x != oldX, false, facingDirection, isAttacking, attackTimeLeft,
+                      staggerTimeLeft); // 动画仍用实际横移，并报告是否经过落脚帧
     return vertical.landed && footstep; // 脚下有平台而且步态踩地，才向主循环报告脚步
 }
