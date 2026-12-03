@@ -1,6 +1,7 @@
 ﻿#include "Enemy.h"
 #include "Collision.h" // 使用已经写好的平台碰撞功能
 #include "World.h" // 引入完整定义，为后续读取平台做准备
+#include <algorithm>
 #include <cmath> // std::fabs检查脚底是否与平台顶面同高
 
 const Rectangle& Enemy::GetBounds() const
@@ -24,6 +25,7 @@ void Enemy::Reset(Vector2 spawn, bool stationary)
 
     staggerTimeLeft = 0.0f; // 清除眩晕
     staggerStarted = false; // 清除尚未播放的破防音效事件
+    knockbackTimeLeft = 0.0f;
     velocityY = 0.0f; // 清除之前的下落速度
 
     facingDirection = stationaryTraining ? -1.0f : 1.0f; // 教学怪初始朝左迎接玩家；普通怪保持原规则
@@ -139,7 +141,7 @@ void Enemy::Draw() const
         DrawRectangleLinesEx(attackBox, 1.0f, RED); // 按这个范围画红框，线宽1像素
     }
 }
-void Enemy::TakeDamage(int damage) // 实现敌人的受伤功能
+void Enemy::TakeDamage(int damage, float hitDirection) // 实现敌人的受伤功能
 {
     if (health <= 0 || damage <= 0)
         return; // 死亡后不重新启动受击/死亡动画。
@@ -154,6 +156,8 @@ void Enemy::TakeDamage(int damage) // 实现敌人的受伤功能
         staggerTimeLeft = 0.0f; // 死亡后不保留破防计时或未消费事件
         staggerStarted = false;
     }
+    knockbackDirection = hitDirection;
+    knockbackTimeLeft = health > 0 && hitDirection != 0.0f ? GameConfig::HitKnockbackDuration : 0.0f;
     visual.OnDamage(health <= 0); // 眩晕中也短播原色受击；Enemy的眩晕倒计时不刷新
 }
 bool Enemy::Update(float deltaTime, const World& world,
@@ -301,6 +305,13 @@ bool Enemy::Update(float deltaTime, const World& world,
     } // 新增：结束“没有眩晕才允许行动”的判断
     float oldX = body.x; // 用实际位移选行走；被墙或悬崖挡住时显示待机。
     float moveX = facingDirection * enemyMoveSpeed * deltaTime;
+    bool beingKnockedBack = knockbackTimeLeft > 0.0f;
+    if (beingKnockedBack)
+    {
+        float stepTime = std::min(deltaTime, knockbackTimeLeft);
+        knockbackTimeLeft -= stepTime;
+        moveX = knockbackDirection * GameConfig::HitKnockbackDistance * (stepTime / GameConfig::HitKnockbackDuration);
+    }
     bool standingOnPlatform = false;
     bool nextFootSupported = false;
     float feetY = body.y + body.height;
@@ -318,7 +329,9 @@ bool Enemy::Update(float deltaTime, const World& world,
     if (blockedByEdge)
         moveX = 0.0f; // 追击也不能跳下悬崖；没有新增跨平台寻路。
     bool blockedByWall = Collision::MoveX(body, moveX, platforms.data(), static_cast<int>(platforms.size()));
-    if ((blockedByEdge || blockedByWall) && !isChasing && !stationaryTraining && !isPatrolWaiting)
+    if (beingKnockedBack && (blockedByEdge || blockedByWall))
+        knockbackTimeLeft = 0.0f;
+    if (!beingKnockedBack && (blockedByEdge || blockedByWall) && !isChasing && !stationaryTraining && !isPatrolWaiting)
     {
         isPatrolWaiting = true;
         patrolTimeLeft = GameConfig::EnemyPatrolWaitDuration; // 巡逻走到边缘/墙边，等1.5秒后沿用原规则反向。
@@ -337,7 +350,7 @@ bool Enemy::Update(float deltaTime, const World& world,
     {
         velocityY = 0.0f; // 碰到平台后停止纵向运动，避免速度持续累积
     }
-    bool footstep = visual.Update(deltaTime, body.x != oldX, false, facingDirection, isAttacking, attackTimeLeft,
+    bool footstep = visual.Update(deltaTime, !beingKnockedBack && body.x != oldX, false, facingDirection, isAttacking, attackTimeLeft,
                                   staggerTimeLeft); // 动画仍用实际横移，并报告是否经过落脚帧
     return vertical.landed && footstep; // 脚下有平台而且步态踩地，才向主循环报告脚步
 }

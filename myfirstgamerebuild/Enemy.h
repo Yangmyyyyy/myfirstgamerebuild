@@ -17,7 +17,7 @@ public:
     bool IsAttackActive() const; // 返回当前是否处于伤害生效阶段
     bool HasHitPlayer() const; // 查询：这一刀是否已经命中过玩家
     void MarkPlayerHit(); // 修改：把这一刀记为已经命中过
-    void TakeDamage(int damage); // 接收本次伤害数值，修改敌人的当前血量
+    void TakeDamage(int damage, float hitDirection = 0.0f); // 接收本次伤害数值，修改敌人的当前血量
     void OnParried(); // 敌人被成功弹反后，停止当前攻击并播放受击反应
     bool ConsumeSwingStarted(); // 这一刀首次进入真正出刀生效阶段，报告一次空挥
     bool ConsumeStaggerStarted(); // 取出一次破防开始事件，并立即清除，避免每帧重播音效
@@ -35,6 +35,8 @@ private:
     float facingDirection = 1.0f; // 敌人面向：1向右，-1向左
     float patrolTimeLeft = GameConfig::EnemyPatrolDuration; // 出生后先行走2秒
     bool isPatrolWaiting = false; // false表示正在走，true表示原地等待
+    float knockbackTimeLeft = 0.0f;
+    float knockbackDirection = 0.0f;
     float velocityY = 0.0f; // 敌人的纵向速度，单位像素/秒；初始没有向上或向下的速度
     bool canSeePlayer = false; // 保存索敌结果，让Update更新、Draw读取；初始未发现玩家
     bool isChasing = false; // 是否正在追击；初始没有追击

@@ -5,6 +5,16 @@
 #include "GameConfig.h"
 #include <algorithm> // std::clamp限制踏步进度
 
+namespace
+{
+float DirectionAwayFrom(const Rectangle& target, const Rectangle& source)
+{
+    float targetCenter = target.x + target.width * 0.5f;
+    float sourceCenter = source.x + source.width * 0.5f;
+    return targetCenter >= sourceCenter ? 1.0f : -1.0f;
+}
+}
+
 void Combat::UpdateTimers(float deltaTime)
 {
     if (attackTimeLeft > 0)
@@ -172,7 +182,7 @@ bool Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
     if (CheckCollisionRecs(box, enemy.GetBounds()))
     {
         int beforeHealth = enemy.GetHealth();
-        enemy.TakeDamage(GameConfig::PlayerAttackDamage);
+        enemy.TakeDamage(GameConfig::PlayerAttackDamage, attackDirection);
         // 攻击框碰到敌人，扣除配置中的伤害
 
         hitEnemies.push_back(&enemy); // 记住本次命中的是谁；同一段后续帧不再伤它
@@ -209,7 +219,7 @@ bool Combat::ResolveBossSpell(Player& player, Boss& boss)
     if (!CheckCollisionRecs(spellBox, player.GetBounds()))
         return false;
     int beforeHealth = player.GetHealth();
-    player.TakeDamage(GameConfig::BossSpellDamage); // 复用冲刺无敌与受伤冷却，K不能挡红光法术
+    player.TakeDamage(GameConfig::BossSpellDamage, DirectionAwayFrom(player.GetBounds(), boss.GetBounds())); // 复用冲刺无敌与受伤冷却，K不能挡红光法术
     boss.MarkSpellPlayerHit(); // 无敌挡住也算躲过本次，不在无敌结束后同一法术补扣血
     return player.GetHealth() < beforeHealth; // 只有真的扣血，main才播放玩家受伤声
 }
@@ -234,7 +244,7 @@ bool Combat::ResolveBossAttack(Player& player, Boss& boss)
         boss.OnParried(); // 普通砍击可弹反；没有把红光施法接进这个分支
     }
     else
-        player.TakeDamage(GameConfig::BossMeleeDamage);
+        player.TakeDamage(GameConfig::BossMeleeDamage, DirectionAwayFrom(player.GetBounds(), boss.GetBounds()));
     boss.MarkPlayerHit(); // 无敌挡住伤害也消耗本刀接触，避免结束无敌后同刀补扣血
     return player.GetHealth() < before;
 }
@@ -265,7 +275,7 @@ bool Combat::ResolveEnemyAttack(Player& player, Enemy& enemy)
         }
         else
         {
-            player.TakeDamage(GameConfig::EnemyAttackDamage); // 没在弹反，按原规则尝试扣血
+            player.TakeDamage(GameConfig::EnemyAttackDamage, DirectionAwayFrom(player.GetBounds(), enemy.GetBounds())); // 没在弹反，按原规则尝试扣血
         }
 
         enemy.MarkPlayerHit(); // 两种情况都算这一刀已结算，避免后续帧重复触发

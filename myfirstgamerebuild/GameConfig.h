@@ -2,6 +2,8 @@
 // 会经常调手感的数值集中在这里。constexpr表示编译期常量，不是每帧变化的状态。
 namespace GameConfig
 {
+    constexpr float HitKnockbackDuration = 0.10f;
+    constexpr float HitKnockbackDistance = 14.0f; // 无阻挡时水平后退的像素数
     // Day14：踢击与施法都按秒计时，换帧率不改变招式总时长。
     constexpr float KickDuration = 0.48f; // 只播放蓄力到踢出，末尾保持伸腿，不加入收腿帧
     constexpr float KickFrameWeights[] = {0.18f,0.18f,0.14f,0.07f,0.06f,0.14f,0.11f,0.12f};

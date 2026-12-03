@@ -14,7 +14,7 @@ public:
     void Reset(Vector2 spawn = {(GameConfig::ScreenWidth - GameConfig::PlayerWidth) / 2.0f,
                                 (GameConfig::ScreenHeight - GameConfig::PlayerHeight) /
                                     2.0f}); // 按当前关卡出生点重开；省略参数仍用原出生点
-    void TakeDamage(int amount);
+    void TakeDamage(int amount, float hitDirection = 0.0f);
     void RespawnAt(Vector2 position); // 切图或跌落复位：清动作、换位置，保留当前血量
     const Rectangle& GetBounds() const;
     int GetHealth() const;
@@ -48,6 +48,8 @@ private:
     bool isGrounded = false;
     int airJumpsLeft = GameConfig::AirJumps;
     float coyoteTimeLeft = 0.0f;
+    float knockbackTimeLeft = 0.0f;
+    float knockbackDirection = 0.0f;
     float hurtTimeLeft = 0.0f; // 普通受伤时短暂显示原版受击姿势
     float damageCooldown = 0.0f;
     bool jumpStarted = false;

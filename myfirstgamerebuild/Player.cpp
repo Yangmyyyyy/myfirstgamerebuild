@@ -3,6 +3,7 @@
 #include "Collision.h"
 #include "Combat.h"
 #include "KickMotion.h"
+#include <algorithm>
 
 void Player::Update(float deltaTime, const PlayerInput& input, const World& world, Combat& combat)
 {
@@ -125,6 +126,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         previousKickTimeLeft = 0.0f; // 冲刺独占横移，不能再叠加踢击前踏
         parryTimeLeft = 0.0f; // 同一帧只保留一个高优先级动作；同时按C/K/L时C优先
         directionX = 0.0f;
+        knockbackTimeLeft = 0.0f; // 成功滑铲后使用滑铲自己的位移
         dashStarted = true; // 冷却结束且活着，确实发动这次滑铲，才通知播放声音
         dashTimeLeft = GameConfig::DashDuration; // 设置冲刺持续时间
         dashCooldown = GameConfig::DashCooldown; // 设置冲刺冷却时间
@@ -151,9 +153,19 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         moveX = combat.GetAttackMoveX(deltaTime); // 地面攻击时自动前踏；普通方向输入仍锁定
     }
 
+    if (knockbackTimeLeft > 0.0f)
+    {
+        float stepTime = std::min(deltaTime, knockbackTimeLeft);
+        knockbackTimeLeft -= stepTime;
+        moveX = knockbackDirection * GameConfig::HitKnockbackDistance * (stepTime / GameConfig::HitKnockbackDuration);
+    }
+
     bool hitWallOnX = Collision::MoveX(player, moveX, platforms.data(), static_cast<int>(platforms.size()));
     if (hitWallOnX && moveX != 0)
-        dashTimeLeft = 0.0f; // 碰撞工具报告结果，玩法决定停止冲刺
+    {
+        dashTimeLeft = 0.0f;
+        knockbackTimeLeft = 0.0f;
+    }
     velocityY += GameConfig::Gravity * deltaTime; // 重力先改变纵向速度
     float impactSpeed = velocityY; // 碰撞会把速度清零，所以先保存接触前的下落速度
     Collision::VerticalResult vertical =
@@ -209,6 +221,7 @@ void Player::Reset(Vector2 spawn)
     dashDirection = 1.0f;
     isGrounded = false;
     damageCooldown = 0.0f;
+    knockbackTimeLeft = 0.0f;
     hurtTimeLeft = 0.0f; // 重开清掉上一次受击外观
     velocityY = 0.0f;
     dashTimeLeft = 0.0f;
@@ -221,9 +234,9 @@ void Player::Reset(Vector2 spawn)
     coyoteTimeLeft = 0.0f;
 }
 
-void Player::TakeDamage(int amount)
+void Player::TakeDamage(int amount, float hitDirection)
 {
-    if (damageCooldown <= 0 && dashInvincibleTime == 0)
+    if (playerHealth > 0 && amount > 0 && damageCooldown <= 0 && dashInvincibleTime == 0)
     {
         playerHealth -= amount;
         if (playerHealth < 0)
@@ -235,7 +248,8 @@ void Player::TakeDamage(int amount)
         }
         damageCooldown = GameConfig::DamageCooldown;
         hurtTimeLeft = playerHealth > 0 && amount > 0 ? GameConfig::PlayerHurtDuration : 0.0f;
-        // 只有这次伤害通过无敌/冷却检查且未死亡，才触发原版受击姿势。
+        knockbackDirection = hitDirection;
+        knockbackTimeLeft = playerHealth > 0 && hitDirection != 0.0f ? GameConfig::HitKnockbackDuration : 0.0f;
     }
 }
 
