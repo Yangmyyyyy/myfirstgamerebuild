@@ -70,6 +70,7 @@ void Game::Initialize()
 // 先释放模块资源，再关闭音频设备和窗口。
 void Game::Shutdown()
 {
+    carry.Clear(player);
     intro.Unload(); // 演出演员先释放，窗口/声音设备此时还在
     boss.Unload(); // 释放正式BOSS纹理
     hud.Unload(); // 头像、边框与空框Shader在窗口关闭前释放
@@ -93,6 +94,7 @@ void Game::Shutdown()
 // 切换关卡数据以后，再按本关出生点重置敌人/BOSS与表现事件。
 void Game::ResetActors()
 {
+    carry.Clear(player); // 在敌人Reset前清掉稳定地址上的旧搬运关系
     parryEffects.Clear(); // 开始、重试或切图时，旧火花不能留在新位置
     gameAudio.StopBossSounds(); // 重试/切图前停止旧BOSS动作声
     boss.Reset(world.GetBossSpawn()); // 先切关卡，再取得该地图出生点，清BOSS血量/动作
@@ -136,6 +138,7 @@ void Game::RetryCurrentLevel()
 // 多个入口共用返回标题清理，避免漏掉暂停、声音或攻击状态。
 void Game::ReturnToTitle()
 {
+    carry.Clear(player);
     pauseMenu.Close();
     gameAudio.StopAllEffects();
     gameAudio.SetPaused(false);
@@ -315,6 +318,9 @@ void Game::UpdatePlaying(float deltaTime)
 // 顺序保留：旧计时、敌人、玩家、跌落/切图、玩家攻击、敌人攻击、声音事件。
 void Game::UpdateBattle(float deltaTime, const PlayerInput& input)
 {
+    PlayerInput gameplayInput = input;
+    if (carry.HandleInput(input, player, enemies.data(), world.GetEnemyCount(), world, combat))
+        gameplayInput.interactPressed = false; // 同一次E不能既举/扔怪，又触发地图出口
     combat.UpdateTimers(deltaTime); // 推进攻击时间
     for (int i = 0; i < world.GetEnemyCount(); ++i)
     {
@@ -324,18 +330,22 @@ void Game::UpdateBattle(float deltaTime, const PlayerInput& input)
     }
     if (world.HasBoss())
         boss.Update(deltaTime, world, player.GetBounds()); // 与敌人同样受失败/暂停菜单控制
-    player.Update(deltaTime, input, world, combat); // 更新玩家输入和运动
+    player.Update(deltaTime, gameplayInput, world, combat); // 搬运状态先确定，再限制本帧动作
+    carry.Follow(player);
     if (player.ConsumeJumpStarted())
         gameAudio.PlayJump(); // 更新确认成功后才响，空按不响
     if (player.ConsumeLanded())
         gameAudio.PlayLand(); // 使用物理落地事件，不用动画帧猜测
     if (player.ConsumeDashStarted())
         gameAudio.PlaySlide(); // 先处理发动条件，再播放；冷却/死亡时不误响
-    UpdateLevelTravel(input);
+    UpdateLevelTravel(gameplayInput);
 
     // 先结算玩家对所有敌人的攻击，再结算敌人出刀；死亡目标不再反击。
     for (int i = 0; i < world.GetEnemyCount(); ++i)
         if (combat.ResolvePlayerAttack(player, enemies[i]))
+            gameAudio.PlayEnemyHit();
+    for (int i = 0; i < world.GetEnemyCount(); ++i)
+        if (combat.ResolvePlayerKick(player, enemies[i]))
             gameAudio.PlayEnemyHit();
     if (world.HasBoss())
         combat.ResolvePlayerKick(player, boss); // 先查真实踢中，再决定能否打断
@@ -371,6 +381,7 @@ void Game::UpdateBattle(float deltaTime, const PlayerInput& input)
                 gameAudio.PlayBossHurt();
         }
     }
+    carry.Follow(player); // 敌人伤害若导致玩家死亡，当帧解除搬运
     if (combat.ConsumeSwingStarted())
         gameAudio.PlaySwing(); // 挥出时才响，预约按键不直接播放
 }
@@ -383,6 +394,7 @@ void Game::UpdateLevelTravel(const PlayerInput& input)
         world.UpdateFallCheckpoint(player.GetBounds(), player.IsGrounded());
         if (player.GetBounds().y > world.GetHeight() + 120.0f)
         {
+            carry.Clear(player);
             player.RespawnAt(world.GetFallRespawnPoint()); // 回当前关卡安全点，保留血量，也不复活已击败的小怪
             combat.Cancel();
         }
@@ -496,10 +508,12 @@ void Game::DrawWorld()
     if (world.HasBoss())
         boss.DrawSpell(player.GetBounds()); // 法术放在人物后方，底部贴脚底但不遮住角色
     for (int i = 0; i < world.GetEnemyCount(); ++i)
-        enemies[i].Draw();
+        if (!enemies[i].IsCarried())
+            enemies[i].Draw();
     if (world.HasBoss())
         boss.Draw(); // BOSS画在玩家之前，命中反馈仍由真实状态决定
     playerVisual.Draw(player.GetBounds());
+    carry.Draw(); // 头顶小怪在双手前方，横躺且保持原比例
     parryEffects.Draw(); // 和角色同一世界相机，画在角色前方以看清接触瞬间
     if (showCollision)
     {

@@ -4,6 +4,7 @@
 #include "Player.h"
 #include "Enemy.h"
 #include "Combat.h"
+#include "CarryController.h"
 #include "ParryEffects.h"
 #include "PlayerVisual.h"
 #include "CameraController.h"
@@ -54,6 +55,7 @@ private:
     Player player;
     std::array<Enemy, GameConfig::MaxEnemies> enemies; // 固定地址供Combat记录同一剑命中的对象。
     Combat combat;
+    CarryController carry;
     ParryEffects parryEffects;
     PlayerVisual playerVisual;
     CameraController camera;

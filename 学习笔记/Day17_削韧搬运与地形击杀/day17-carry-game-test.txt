@@ -1,0 +1,2 @@
+﻿真实Game资源/流程检查：资源警告0；完整原始日志保存在本机MyFirstGame/outputs/day17-carry-game-test.log。
+PASS real Game orchestration: 8s carry pause, action locks, throw, current-level retry, death release, pit release/kill, HP carry, Boss HP, return-title cleanup, actual resource rendering.

@@ -5,6 +5,7 @@
 struct PlayerVisualState
 {
     Vector2 hitOffset = {}; // 只传给绘制的抖动，不修改真实身体矩形
+    bool carrying = false;
     bool dead = false; // 玩家是否死亡
     bool grounded = false; // 脚下是否有支撑
     bool moving = false; // 有移动输入，并且这一帧真的产生了横移
@@ -74,6 +75,8 @@ private: // 数据归对象自己管理，类外通过函数使用它们
     int frame = 0;
     bool grounded = false;
     float lookDirection = 1.0f;
+    bool carrying = false;
+    void DrawCarryPose(const Rectangle& player) const;
     Vector2 hitOffset = {};
     Color tint = WHITE;
 };

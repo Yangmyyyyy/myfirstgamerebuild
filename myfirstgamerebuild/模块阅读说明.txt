@@ -1,7 +1,7 @@
-﻿项目模块阅读说明（Day16，2026-12-03）
+﻿项目模块阅读说明（Day17，2026-12-04）
 
 本次为助手按授权完成的第一轮整理。新增Game负责总流程，已有玩法继续留在原模块。
-目前47个C++头/源文件，下方同名.h/.cpp合为一个模块说明。文件数量不代表系统数量。
+目前49个C++头/源文件，下方同名.h/.cpp合为一个模块说明。文件数量不代表系统数量。
 历史Day08说明和Day08至Day15源码复习注释完整保存在学习笔记/Day16_代码整理，历史“尚未实现”不能当作当前状态。
 
 一、每个模块管什么
@@ -9,11 +9,12 @@ main.cpp：程序入口：创建Game并返回Run的退出码。
 Game.h/.cpp：整局资源和场景调度：开始、切图、当前图重试、暂停、失败、战斗调用、音频调用与绘制顺序。
 World.h/.cpp：三张地图的平台、敌人出生点、出口、安全复位点、背景/地形/树木绘制。
 PlayerInput.h/.cpp：PlayerInput结构体保存本帧键盘快照，ReadPlayerInput读取按键。
-Player.h/.cpp：玩家HP、位置、重力、二段跳、冲刺、踢击、弹反与重置。
-Enemy.h/.cpp：哥布林巡逻/等待/索敌/追击/攻击、韧性与眩晕、防跌落。
+Player.h/.cpp：玩家HP、位置、重力、二段跳、冲刺、踢击、弹反、搬运动作锁与头顶碰撞、重置。
+Enemy.h/.cpp：哥布林巡逻/等待/索敌/追击/攻击、韧性与眩晕、举起与飞行物理、落差/深坑死亡；没有HP。
 Boss.h/.cpp：BOSS持续追击、砍击/施法交替、踢断红光前摇、HP/韧性/眩晕/死亡。
 Combat.h/.cpp：玩家三连击、生效窗口、每段每目标一次、普攻/踢击/敌人/BOSS/法术的真实接触结算。
 Collision.h/.cpp：命名空间中的分轴移动函数，修正矩形碰撞并返回hit/landed；不是实体类。
+CarryController.h/.cpp：选择附近眩晕小怪，管理举起/跟随/投掷/解除引用；E输入先消费，不穿透到出口。
 HitFeedback.h：玩家与哥布林共用的受击计时、后退累计曲线与仅用于绘制的抖动偏移；实体自己做碰撞。
 KickMotion.h：命名空间函数GetDistance计算踢击累计前踏距离，Player逐帧求差，不在此直接移动角色。
 PlayerVisual.h/.cpp：读取PlayerVisualState与Combat快照，选择骑士动作、帧、翻转与盾沿火花位置。
@@ -88,6 +89,8 @@ Player::Update移除了未使用的Enemy参数；玩家移动不需要依赖“�
 切图/重试规则：Game.cpp的EnterLevel与RetryCurrentLevel。
 玩家动作：Player.cpp；普通攻击与弹反结算：Combat.cpp；敌人巡逻/索敌：Enemy.cpp。
 骑士动作数据：HeroAnimationData.h；动画选择/播放：PlayerVisual.cpp。
+搬运/投掷：CarryController.cpp；搬运原像素举手：PlayerVisual::DrawCarryPose；小怪横躺：EnemyVisual::DrawHorizontal。
+小怪普攻只削韧，BOSS仍扣HP；落差180px/投踢速度在GameConfig.h。
 血条：Hud.cpp；标题：TitleScreen.cpp；开场：IntroScene.cpp；结尾：EndingScene.cpp。
 
 本轮仍未拆Player::Update和Enemy::Update的内部步骤，未把地图数据抽成新架构，UI/脚步仍由Game管理。

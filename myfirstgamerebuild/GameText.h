@@ -64,8 +64,10 @@ namespace GameText
         "空中で{Space}：二段ジャンプ",
         "{C}：ダッシュ（敵をすり抜けられる）",
         "{E}：次のステージへ", "出口の中で押そう",
-        "{J}：攻撃",
-        "{K}：パリィ", "（敵の武器が光り始めたら押す）"
+        "{J}：攻撃して敵を気絶させる",
+        "{K}：パリィ", "（敵の武器が光り始めたら押す）",
+        "{E}：気絶した敵を持ち上げる／投げる", "{L}：気絶した敵を蹴り飛ばす",
+        "高い場所から落として倒そう"
     };
     inline constexpr const char* IntroKickTitle = "{L}：キック";
     inline constexpr const char* IntroKickHint = "敵の詠唱を中断しよう！";

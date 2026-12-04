@@ -18,6 +18,9 @@ public:
     void TakeDamage(int amount, float pushDirection = 0.0f); // 方向由实际来袭者提供，0时退向当前面向的反方向
     void ClearRunInput(); // 暂停/切图/死亡时清双击记录，避免跨场景误触发
     bool IsRunning() const { return runningDirection != 0.0f; }
+    bool IsCarrying() const { return carrying; }
+    void SetCarrying(bool value);
+    float GetKickDirection() const { return kickDirection; }
     void RespawnAt(Vector2 position); // 切图或跌落复位：清动作、换位置，保留当前血量
     const Rectangle& GetBounds() const;
     int GetHealth() const;
@@ -38,6 +41,7 @@ public:
     PlayerVisualState GetVisualState() const; // 跑步和受击偏移都读取真实玩家状态
 
 private:
+    bool carrying = false; // 动作限制来自搬运状态，不来自某张动画图
     void UpdateRunInput(float deltaTime, const PlayerInput& input);
     float lastTapDirection = 0.0f;
     float tapTimeLeft = 0.0f;

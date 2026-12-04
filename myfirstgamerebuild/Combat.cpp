@@ -171,7 +171,7 @@ void Combat::DrawAttackBox(const Player& player) const
 
 bool Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
 {
-    if (!IsAttackActive() || player.IsDead() || player.GetDashTimeLeft() > 0 || enemy.GetHealth() <= 0)
+    if (!IsAttackActive() || player.IsCarrying() || player.IsDead() || player.GetDashTimeLeft() > 0 || enemy.IsDead() || enemy.IsCarried())
     {
         return false; // 当前不能造成伤害，直接结束本次函数调用
     }
@@ -184,19 +184,18 @@ bool Combat::ResolvePlayerAttack(const Player& player, Enemy& enemy)
 
     if (CheckCollisionRecs(box, enemy.GetBounds()))
     {
-        int beforeHealth = enemy.GetHealth();
-        enemy.TakeDamage(GameConfig::PlayerAttackDamage,
-                         HitDirection(player.GetBounds(), enemy.GetBounds(), attackDirection));
-        // 攻击框碰到敌人，扣除配置中的伤害
+        bool accepted = enemy.TakePoiseDamage(GameConfig::PlayerAttackPoiseDamage,
+                                              HitDirection(player.GetBounds(), enemy.GetBounds(), attackDirection));
+        // 攻击框碰到小怪，只扣配置中的韧性，不存在普通小怪HP
 
         hitEnemies.push_back(&enemy); // 记住本次命中的是谁；同一段后续帧不再伤它
-        return enemy.GetHealth() < beforeHealth; // 真的减少血量，才报告受击
+        return accepted; // 小怪没有HP，接收到一次剑击就播放原命中声
     }
     return false;
 }
 bool Combat::ResolvePlayerAttack(const Player& player, Boss& boss)
 {
-    if (!IsAttackActive() || hasHitBoss || player.IsDead() || player.GetDashTimeLeft() > 0 || !boss.IsReady() ||
+    if (!IsAttackActive() || hasHitBoss || player.IsCarrying() || player.IsDead() || player.GetDashTimeLeft() > 0 || !boss.IsReady() ||
         boss.IsDead())
         return false;
     if (!CheckCollisionRecs(GetAttackBox(player.GetBounds()), boss.GetBounds()))
@@ -206,9 +205,21 @@ bool Combat::ResolvePlayerAttack(const Player& player, Boss& boss)
     hasHitBoss = true; // 实际碰到才记住，没打中时后续生效帧仍可继续检查
     return boss.GetHealth() < before; // 只在真实扣血时通知播放武器命中声
 }
+bool Combat::ResolvePlayerKick(Player& player, Enemy& enemy)
+{
+    if (player.IsCarrying() || player.IsDead() || !player.IsKickActive() || player.HasKickConnected() ||
+        !enemy.IsStaggered() || enemy.IsCarried())
+        return false;
+    if (!CheckCollisionRecs(player.GetKickBox(), enemy.GetBounds()))
+        return false;
+    float direction = player.GetKickDirection();
+    enemy.Launch({direction * GameConfig::EnemyKickSpeed, -GameConfig::EnemyKickLift});
+    player.MarkKickConnected(); // 同一脚最多踢飞一只，不每帧重设初速度
+    return true;
+}
 bool Combat::ResolvePlayerKick(Player& player, Boss& boss)
 {
-    if (player.IsDead() || !player.IsKickActive() || player.HasKickConnected() || !boss.IsReady() || boss.IsDead())
+    if (player.IsCarrying() || player.IsDead() || !player.IsKickActive() || player.HasKickConnected() || !boss.IsReady() || boss.IsDead())
         return false;
     if (!CheckCollisionRecs(player.GetKickBox(), boss.GetBounds()))
         return false;

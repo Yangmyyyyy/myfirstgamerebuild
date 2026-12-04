@@ -30,11 +30,12 @@ public:
     void DrawAttackBox(const Player& player) const;
     bool ResolvePlayerAttack(const Player& player, Enemy& enemy);
     bool ResolvePlayerAttack(const Player& player, Boss& boss); // 同名重载：Boss参数走BOSS的扣血规则
+    bool ResolvePlayerKick(Player& player, Enemy& enemy); // 只有眩晕普通怪可以被踢飞
     bool ResolvePlayerKick(Player& player, Boss& boss); // 只踢断施法前摇，不扣血、不弹反蓝光
     bool ResolveBossSpell(Player& player, Boss& boss); // 红光法术不能弹反，实际接触才尝试20点伤害
     bool ResolveBossAttack(Player& player, Boss& boss); // BOSS蓝光砍击：实际接触后弹反/扣血二选一
     bool ResolveEnemyAttack(Player& player, Enemy& enemy); // 检查敌人挥刀，修改玩家血量和敌人命中记录
-    // 伤害结算函数仅在实际扣血时返回true，主循环据此播放受击音效
+    // 普通小怪返回是否接收削韧命中；玩家/BOSS仍返回实际扣血，主循环据此播放音效
 private:
     std::vector<ParryImpact> parryImpacts; // 一帧内两只怪都被弹反时，各自保留一次通知
     float attackTimeLeft = 0.0f;
@@ -42,6 +43,6 @@ private:
     std::vector<const Enemy*> hitEnemies; // 只记对象地址，不复制敌人或纹理；新段/取消时清空
     bool hasHitBoss = false; // 当前只有一个BOSS，每段攻击只允许伤它一次
     bool swingSoundPlayed = false; // 每一段只报告一次空挥音效，和是否命中分开记录
-    int comboStep = 0;        // 当前攻击段数：0表示没有连击，1第一刀、2横劈、3下蹲横扫
+    int comboStep = 0; // 当前攻击段数：0表示没有连击，1第一刀、2横劈、3下蹲横扫
     bool attackQueued = false; // 是否已经预约下一段攻击：初始没有预约
 };

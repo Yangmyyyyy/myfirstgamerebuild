@@ -7,10 +7,6 @@ const Rectangle& Enemy::GetBounds() const
 {
     return body;
 }
-int Enemy::GetHealth() const
-{
-    return health;
-}
 bool Enemy::HasHitPlayer() const
 {
     return hasHitPlayer; // 返回已经保存的真假，不改变它
@@ -20,7 +16,10 @@ void Enemy::Reset(Vector2 spawn, bool stationary)
     hitFeedback.Reset();
     stationaryTraining = stationary; // 每次开局/切图重新选择行为，不继承上一张地图
     body = {spawn.x, spawn.y, 40, 40}; // 当前关卡的出生点；碰撞体尺寸保持不变
-    health = GameConfig::EnemyMaxHealth; // 恢复满血
+    alive = true;
+    carried = launched = false;
+    velocityX = 0.0f;
+    fallPeakFeet = body.y + body.height; // 重置时不要继承上一局的落差
     poise = GameConfig::EnemyMaxPoise; // 恢复满韧性
 
     staggerTimeLeft = 0.0f; // 清除眩晕
@@ -48,34 +47,31 @@ void Enemy::MarkPlayerHit()
 {
     hasHitPlayer = true; // 记住这一刀已经命中过
 }
+void Enemy::StopAttack()
+{
+    isWindingUp = isAttacking = false;
+    windupTimeLeft = attackTimeLeft = 0.0f;
+    swingSoundPlayed = false;
+    hasHitPlayer = true; // 被打断的旧刀不能再生成伤害
+}
+void Enemy::BeginStagger()
+{
+    StopAttack();
+    poise = 0;
+    staggerTimeLeft = GameConfig::EnemyStaggerDuration;
+    staggerStarted = true;
+    visual.OnStaggered();
+}
 void Enemy::OnParried()
 {
-    if (health <= 0 || staggerTimeLeft > 0.0f)
-    {
-        return; // 死亡或已经眩晕，不重复触发或刷新破防时间
-    }
-
-    isWindingUp = false; // 退出攻击准备状态
-    poise -= GameConfig::ParryPoiseDamage; // 扣除配置中指定的韧性
-
-    if (poise < 0) // 比较当前韧性是否小于0；小于得到true，否则得到false
-    {
-        poise = 0; // 不允许韧性出现负数，最低保留0点
-    }
-    windupTimeLeft = 0.0f; // 清除剩余准备时间
-
-    isAttacking = false; // 退出出刀状态，关闭伤害生效条件
-    attackTimeLeft = 0.0f; // 清除这一刀的剩余时间
-    if (poise == 0) // 比较当前韧性是否等于0，等于得到true
-    {
-        staggerTimeLeft = GameConfig::EnemyStaggerDuration; // 从成功弹反当刻开始计算2秒现实时间
-        staggerStarted = true; // 记录一次事件，不能在每帧更新里反复设置
-        visual.OnStaggered(); // 当帧开始受击过渡，之后按眩晕时间播放整套动作
-    }
+    if (!alive || carried || IsStaggered())
+        return;
+    StopAttack();
+    poise = std::max(0, poise - GameConfig::ParryPoiseDamage);
+    if (poise == 0)
+        BeginStagger();
     else
-    {
-        visual.OnDamage(false); // 未耗尽韧性时，仍只播放普通受击
-    }
+        visual.OnDamage(false);
 }
 bool Enemy::ConsumeSwingStarted()
 {
@@ -113,7 +109,7 @@ Rectangle Enemy::GetAttackBox() const
 }
 bool Enemy::IsAttackActive() const
 {
-    if (health <= 0 || staggerTimeLeft > 0.0f || !isAttacking || visual.IsHurt())
+    if (!alive || carried || launched || staggerTimeLeft > 0.0f || !isAttacking || visual.IsHurt())
     {
         return false; // 死亡、没有出刀或正在受击，都不能造成攻击伤害
     }
@@ -133,6 +129,11 @@ void Enemy::Unload()
 }
 void Enemy::Draw() const
 {
+    if (carried || launched)
+    {
+        visual.DrawHorizontal(body);
+        return;
+    }
     Rectangle displayBody = body;
     Vector2 offset = hitFeedback.GetDrawOffset();
     displayBody.x += offset.x;
@@ -144,34 +145,122 @@ void Enemy::Draw() const
         DrawRectangleLinesEx(attackBox, 1.0f, RED); // 按这个范围画红框，线宽1像素
     }
 }
-void Enemy::TakeDamage(int damage, float pushDirection) // 实现敌人的受伤功能
+bool Enemy::TakePoiseDamage(int amount, float pushDirection)
 {
-    if (health <= 0 || damage <= 0)
-        return; // 死亡后不重新启动受击/死亡动画。
-    health -= damage; // 从当前血量中减去传进来的伤害
-
-    if (health < 0)
+    if (!alive || carried || amount <= 0)
+        return false;
+    bool wasStaggered = IsStaggered();
+    StopAttack();
+    if (!wasStaggered)
+        poise = std::max(0, poise - amount);
+    if (!launched) hitFeedback.Start(pushDirection == 0 ? -facingDirection : pushDirection, GameConfig::EnemyHitBackDistance);
+    else hitFeedback.Reset(); // 飞行中的剑击不积攒落地后才补出的后退
+    if (!wasStaggered && poise == 0)
+        BeginStagger();
+    else
+        visual.OnDamage(false); // 眩晕中再挨打仍播受击，但不延长眩晕
+    return true;
+}
+bool Enemy::TryCarry()
+{
+    if (!IsStaggered() || carried)
+        return false;
+    carried = true;
+    launched = false;
+    velocityX = velocityY = 0.0f;
+    hitFeedback.Reset();
+    StopAttack();
+    return true;
+}
+void Enemy::FollowCarrier(Vector2 center)
+{
+    if (!carried)
+        return;
+    body.x = center.x - body.width / 2;
+    body.y = center.y - body.height / 2;
+    fallPeakFeet = body.y + body.height; // 搬运本身不累计摔落距离
+}
+void Enemy::Launch(Vector2 initialVelocity)
+{
+    if (!alive)
+        return;
+    carried = false;
+    launched = true;
+    velocityX = initialVelocity.x;
+    velocityY = initialVelocity.y;
+    fallPeakFeet = body.y + body.height;
+    hitFeedback.Reset();
+    StopAttack();
+}
+void Enemy::ReleaseAt(Vector2 position, Vector2 initialVelocity)
+{
+    body.x = position.x;
+    body.y = position.y;
+    Launch(initialVelocity);
+}
+void Enemy::DieFromFall()
+{
+    alive = false;
+    carried = launched = false;
+    velocityX = velocityY = staggerTimeLeft = 0.0f;
+    staggerStarted = false;
+    hitFeedback.Reset();
+    StopAttack();
+    visual.OnDamage(true); // 只让地形致死走原死亡动画，不伪装成扣HP
+}
+void Enemy::UpdateLaunched(float deltaTime, const World& world)
+{
+    const auto& platforms = world.GetPlatforms();
+    float remaining = std::max(0.0f, deltaTime);
+    // 物理细分，较低帧率也不让快速投掷穿过20像素平台。
+    while (remaining > 0.0f && alive && launched)
     {
-        health = 0; // 血量最低为0，避免显示负数
+        float dt = std::min(remaining, 1.0f / 120.0f);
+        remaining -= dt;
+        if (Collision::MoveX(body, velocityX * dt, platforms.data(), static_cast<int>(platforms.size())))
+            velocityX = 0;
+        if (body.x < 0 || body.x > world.GetWidth() - body.width)
+        {
+            body.x = std::clamp(body.x, 0.0f, world.GetWidth() - body.width);
+            velocityX = 0; // 世界两端同样是实墙，不允许飞出水平边界
+        }
+        float drag = GameConfig::EnemyAirDrag * dt;
+        velocityX = velocityX > 0 ? std::max(0.0f, velocityX - drag) : std::min(0.0f, velocityX + drag);
+        velocityY += GameConfig::Gravity * dt;
+        fallPeakFeet = std::min(fallPeakFeet, body.y + body.height);
+        auto result = Collision::MoveY(body, velocityY * dt, platforms.data(), static_cast<int>(platforms.size()));
+        fallPeakFeet = std::min(fallPeakFeet, body.y + body.height);
+        if (result.hit)
+            velocityY = 0;
+        if (result.landed)
+        {
+            float fallHeight = body.y + body.height - fallPeakFeet;
+            if (fallHeight >= GameConfig::EnemyFatalFallHeight)
+                DieFromFall();
+            else
+            {
+                launched = false;
+                velocityX = 0;
+                fallPeakFeet = body.y + body.height;
+            }
+        }
+        if (body.y > world.GetHeight() + 120.0f)
+            DieFromFall(); // 深坑没有落地点，也要结束敌人生命
     }
-    if (health <= 0)
-    {
-        hitFeedback.Reset();
-        staggerTimeLeft = 0.0f; // 死亡后不保留破防计时或未消费事件
-        staggerStarted = false;
-    }
-    if (health > 0)
-        hitFeedback.Start(pushDirection == 0.0f ? -facingDirection : pushDirection, GameConfig::EnemyHitBackDistance);
-    visual.OnDamage(health <= 0); // 眩晕中也短播原色受击；Enemy的眩晕倒计时不刷新
 }
 bool Enemy::Update(float deltaTime, const World& world,
                    const Rectangle& playerBounds) // 与头文件声明的参数保持一致
 {
-    if (health <= 0)
+    if (!alive)
     {
         visual.Update(deltaTime, false, true, facingDirection, false, 0.0f,
                       0.0f); // 最后的0表示：死亡时不提供有效眩晕时间
         return false; // 死亡动画仍推进，没有脚步，也不执行下面的巡逻逻辑
+    }
+    if (carried)
+    {
+        visual.Update(deltaTime, false, false, facingDirection, false, 0, staggerTimeLeft);
+        return false; // 动画照常推进；不减眩晕deltaTime，不执行AI、重力和碰撞
     }
     if (staggerTimeLeft > 0.0f) // 比较剩余时间是否大于0，大于0表示眩晕尚未结束
     {
@@ -182,6 +271,12 @@ bool Enemy::Update(float deltaTime, const World& world,
             staggerTimeLeft = 0.0f; // 归零，避免保留负数
             poise = GameConfig::EnemyMaxPoise; // 眩晕结束，恢复最大韧性
         }
+    }
+    if (launched)
+    {
+        UpdateLaunched(deltaTime, world);
+        visual.Update(deltaTime, false, !alive, facingDirection, false, 0, staggerTimeLeft);
+        return false; // 受投掷物理控制时不运行巡逻，也不使用防掉崖规则
     }
     bool wasRecoiling = hitFeedback.IsActive();
     float hitMoveX = hitFeedback.Advance(deltaTime);
@@ -335,6 +430,7 @@ bool Enemy::Update(float deltaTime, const World& world,
         patrolTimeLeft = GameConfig::EnemyPatrolWaitDuration; // 巡逻走到边缘/墙边，等1.5秒后沿用原规则反向。
     }
 
+    fallPeakFeet = std::min(fallPeakFeet, body.y + body.height);
     velocityY += GameConfig::Gravity * deltaTime; // 重力让向下的速度逐渐增加
 
     Collision::VerticalResult vertical =
@@ -349,7 +445,7 @@ bool Enemy::Update(float deltaTime, const World& world,
         velocityY = 0.0f; // 碰到平台后停止纵向运动，避免速度持续累积
     }
     bool footstep =
-        visual.Update(deltaTime, !wasRecoiling && body.x != oldX, false, facingDirection, isAttacking, attackTimeLeft,
+        visual.Update(deltaTime, !wasRecoiling && body.x != oldX, !alive, facingDirection, isAttacking, attackTimeLeft,
                       staggerTimeLeft); // 动画仍用实际横移，并报告是否经过落脚帧
     return vertical.landed && footstep; // 脚下有平台而且步态踩地，才向主循环报告脚步
 }

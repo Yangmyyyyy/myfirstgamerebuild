@@ -1,4 +1,5 @@
 ﻿#include "PlayerVisual.h"
+#include "rlgl.h" // 原角色分层组合，镜像仍围绕同一个脚底锚点
 #include "HeroAnimationData.h"
 #include "HeroStyle.h"
 #include "GameConfig.h"
@@ -22,6 +23,7 @@ void PlayerVisual::Load(const char* resourceDirectory)
 bool PlayerVisual::Update(float deltaTime, const PlayerVisualState& state)
 {
     hitOffset = state.hitOffset;
+    carrying = state.carrying;
     int flashStep = static_cast<int>(state.dashInvincibleTime / 0.08f);
     int damageStep = static_cast<int>(state.damageCooldown / 0.08f);
     tint = ((state.dashInvincibleTime > 0 && flashStep % 2 == 0) || (state.damageCooldown > 0 && damageStep % 2 == 0))
@@ -216,6 +218,11 @@ void PlayerVisual::Draw(const Rectangle& body) const
     Rectangle player = body;
     player.x += hitOffset.x;
     player.y += hitOffset.y; // 后面整个人物一起偏移，不改变宽高、图集或锚点
+    if (carrying && motion != Motion::Dead)
+    {
+        DrawCarryPose(player);
+        return;
+    }
     if (heroTextures[animation].id == 0)
     {
         DrawRectangleRec(player, tint);
@@ -283,6 +290,7 @@ void PlayerVisual::Unload()
     lookDirection = 1.0f;
     tint = WHITE;
     hitOffset = {};
+    carrying = false;
 }
 
 const char* PlayerVisual::GetMotionName() const
@@ -357,3 +365,28 @@ int PlayerVisual::GetFrameCount() const
 // 头部复制原_Idle像素；身体按批准的姿势做外观修订，匹配原9色；没有再移植v4腿部。
 // 格子仍为120x80、(55,80)脚底参考、2倍显示、每帧0.04秒；操作与伤害逻辑未变。
 // 同屏和左右全帧检查通过后仍需用户确认模型观感，不将预览或构建当作用户验收。
+
+void PlayerVisual::DrawCarryPose(const Rectangle& player) const
+{
+    const auto& clip = HeroAnimationData::GetClip(animation);
+    const auto& pose = clip.frames[frame];
+    float centerX = player.x + player.width / 2;
+    float feetY = player.y + player.height;
+    if (grounded)
+        DrawEllipse(static_cast<int>(centerX), static_cast<int>(feetY), 12, 2, Fade(BLACK, .16f));
+    // 原腿部逐帧继续走/跑/跳；上半身复用原Idle盔甲、头盔，双臂单独抬到头顶。
+    // 没有重画整个人，也没有缩放身体比例；所有部件仍按原来的2倍像素显示。
+    // 负缩放会翻转三角形绕序；只在这段双面像素部件绘制时关闭背面剔除。
+    rlDrawRenderBatchActive();
+    rlDisableBackfaceCulling();
+    rlPushMatrix();
+    rlTranslatef(centerX, feetY, 0);
+    rlScalef(lookDirection < 0 ? -1.0f : 1.0f, 1, 1);
+    DrawTexturePro(heroTextures[animation], {pose.source.x, 68, 120, 12}, {-110, -24, 240, 24}, {0, 0}, 0, tint);
+    DrawTexturePro(heroTextures[0], {44, 54, 7, 15}, {-12, -54, 14, 30}, {7, 1}, 160, tint);
+    DrawTexturePro(heroTextures[0], {44, 54, -7, 15}, {12, -54, 14, 30}, {7, 1}, 200, tint);
+    DrawTexturePro(heroTextures[0], {50, 42, 14, 26}, {-10, -76, 28, 52}, {0, 0}, 0, tint);
+    rlPopMatrix();
+    rlDrawRenderBatchActive();
+    rlEnableBackfaceCulling();
+}

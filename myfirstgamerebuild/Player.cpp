@@ -73,7 +73,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         previousKickTimeLeft = 0.0f; // 死亡后不再应用本帧踢击位移
         parryTimeLeft = 0.0f; // 死亡后清除弹反
     }
-    else if (input.parryPressed && parryTimeLeft <= 0.0f && dashTimeLeft <= 0.0f)
+    else if (!carrying && input.parryPressed && parryTimeLeft <= 0.0f && dashTimeLeft <= 0.0f)
     {
         kickTimeLeft = 0.0f; // 弹反成功发动时，先关掉踢击判定，动作不叠加
         previousKickTimeLeft = 0.0f; // 同时取消踢击前踏，不留下待补位移
@@ -81,7 +81,8 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         combat.Cancel(); // 弹反发动时，取消普通攻击和连击预约
     }
 
-    if (playerHealth > 0 && input.kickPressed && kickTimeLeft <= 0.0f && parryTimeLeft <= 0.0f && dashTimeLeft <= 0.0f)
+    if (!carrying && playerHealth > 0 && input.kickPressed && kickTimeLeft <= 0.0f && parryTimeLeft <= 0.0f &&
+        dashTimeLeft <= 0.0f)
     {
         kickTimeLeft = GameConfig::KickDuration;
         previousKickTimeLeft = kickTimeLeft; // 新踢击从进度0开始，不拿上一脚的时间相减
@@ -89,7 +90,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         kickConnected = false;
         combat.Cancel(); // 踢击与冲刺/弹反一样，可以取消普通攻击和连击预约
     }
-    if (parryTimeLeft <= 0.0f && kickTimeLeft <= 0.0f)
+    if (!carrying && parryTimeLeft <= 0.0f && kickTimeLeft <= 0.0f)
     {
         combat.TryStart(input.attackPressed, playerHealth > 0, dashTimeLeft, facingDirection);
         // 没在弹反时，才允许处理普通攻击输入
@@ -118,7 +119,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         if (directionX != 0)
             facingDirection = directionX; // 有左右输入才更新，松手后保留最后朝向
     }
-    if (input.dashPressed && dashCooldown <= 0 && playerHealth > 0)
+    if (!carrying && input.dashPressed && dashCooldown <= 0 && playerHealth > 0)
     {
         kickTimeLeft = 0.0f; // 冲刺取消踢击，清掉它的生效窗口
         previousKickTimeLeft = 0.0f; // 冲刺独占横移，不能再叠加踢击前踏
@@ -154,13 +155,18 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         moveX = combat.GetAttackMoveX(deltaTime); // 地面攻击时自动前踏；普通方向输入仍锁定
     }
 
-    bool hitWallOnX = Collision::MoveX(player, moveX, platforms.data(), static_cast<int>(platforms.size()));
+    float carryHeadroom = carrying ? GameConfig::CarryHeight - 20.0f : 0.0f;
+    Rectangle movementBody = {player.x,player.y-carryHeadroom,player.width,player.height+carryHeadroom};
+    // 搬运时物理包围骑士和头顶小怪；伤害判定仍用原来的骑士身体。
+    bool hitWallOnX = Collision::MoveX(movementBody, moveX, platforms.data(), static_cast<int>(platforms.size()));
+    player.x = movementBody.x;
     if (hitWallOnX && moveX != 0)
         dashTimeLeft = 0.0f; // 碰撞工具报告结果，玩法决定停止冲刺
     velocityY += GameConfig::Gravity * deltaTime; // 重力先改变纵向速度
     float impactSpeed = velocityY; // 碰撞会把速度清零，所以先保存接触前的下落速度
     Collision::VerticalResult vertical =
-        Collision::MoveY(player, velocityY * deltaTime, platforms.data(), static_cast<int>(platforms.size()));
+        Collision::MoveY(movementBody, velocityY * deltaTime, platforms.data(), static_cast<int>(platforms.size()));
+    player.y = movementBody.y + carryHeadroom;
     isGrounded = vertical.landed;
     landed = playerHealth > 0 && !wasGrounded && vertical.landed &&
              impactSpeed >= GameConfig::LandSoundMinSpeed; // 下落后首次踩地才响；顶头不算落地
@@ -173,9 +179,9 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
         player.x = 0;
     if (player.x > world.GetWidth() - player.width)
         player.x = world.GetWidth() - player.width; // 限制在关卡右端
-    if (player.y < 0)
+    if (player.y < carryHeadroom)
     {
-        player.y = 0;
+        player.y = carryHeadroom;
         if (velocityY < 0)
             velocityY = 0.0f; // 顶到窗口顶部，停止上升
     }
@@ -199,6 +205,7 @@ void Player::Update(float deltaTime, const PlayerInput& input, const World& worl
 
 void Player::Reset(Vector2 spawn)
 {
+    carrying = false;
     ClearRunInput();
     hitFeedback.Reset();
     playerHealth = GameConfig::PlayerMaxHealth; // 恢复已有复位规则，不重新加载图片
@@ -330,6 +337,7 @@ PlayerVisualState Player::GetVisualState() const
     state.grounded = isGrounded;
     state.moving = directionX != 0 && player.x != frameStartX;
     state.running = IsRunning();
+    state.carrying = carrying;
     state.hitOffset = hitFeedback.GetDrawOffset();
     state.velocityY = velocityY;
     state.facingDirection = facingDirection;
@@ -387,4 +395,13 @@ void Player::UpdateRunInput(float deltaTime, const PlayerInput& input)
     }
     previousLeft = input.left;
     previousRight = input.right; // A和左箭头都按住时，另按同向别名不会被当成第二次点击
+}
+
+void Player::SetCarrying(bool value)
+{
+    carrying = value;
+    if (!value)
+        return;
+    kickTimeLeft = parryTimeLeft = dashTimeLeft = dashInvincibleTime = 0.0f;
+    kickConnected = false; // 举怪时关闭旧脚框/盾窗/滑铲，不影响跳跃、重力和双击跑步
 }

@@ -93,7 +93,17 @@ constexpr float PlayerHurtDuration = 0.18f; // 原版单帧受击姿势的显示
 constexpr float ParrySparkDuration = 0.24f; // 像素火花只持续0.24秒，不改变战斗时间
 constexpr float ParryDuration = 0.5f; // 每次弹反的有效时间，单位秒，先用这个数值测试
 constexpr int PlayerMaxHealth = 100;
-constexpr int EnemyMaxHealth = 100;
+// 普通小怪不再拥有HP；普通剑击削韧，死亡交给地形摔落。
+constexpr int PlayerAttackPoiseDamage = 20;
+constexpr float EnemyFatalFallHeight = 180.0f; // 脚底从下落最高点到落地点的高度差
+constexpr float EnemyKickSpeed = 520.0f;
+constexpr float EnemyKickLift = 180.0f;
+constexpr float EnemyThrowSpeed = 420.0f;
+constexpr float EnemyThrowLift = 170.0f;
+constexpr float EnemyAirDrag = 180.0f; // 水平速度每秒衰减，不是瞬间固定传送
+constexpr float CarryReach = 76.0f;
+constexpr float CarryHeight = 104.0f; // 以骑士脚底为基准，小怪横躺中心在此高度
+
 constexpr int EnemyMaxPoise = 100; // 敌人的最大韧性，初始设为100点
 constexpr int ParryPoiseDamage = 100; // 成功弹反一次，削减敌人100点韧性
 constexpr float EnemyStaggerDuration = 2.0f; // 破防总计2秒现实时间，包含受击与恢复动作
